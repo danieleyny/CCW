@@ -260,6 +260,9 @@ export async function auditUnconfirmedReferenceDeliveries(admin: DB, now = new D
     .from("reference_requests")
     .select("id, resend_email_id")
     .in("email_delivery_status", ["accepted", "scheduled", "sent"])
+    // Historical rows predate provider-id tracking, so their delivery cannot
+    // be audited. Only warn on new attempts that can be reconciled to Resend.
+    .not("resend_email_id", "is", null)
     .lt("email_last_attempt_at", cutoff)
     .is("revoked_at", null)
 
