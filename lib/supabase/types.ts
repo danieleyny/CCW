@@ -3926,6 +3926,10 @@ export type Database = {
           created_at: string
           document_id: string | null
           emailed: boolean
+          email_delivery_detail: string | null
+          email_delivery_status: string
+          email_delivery_updated_at: string | null
+          email_last_attempt_at: string | null
           expires_at: string
           id: string
           notarized_at: string | null
@@ -3933,6 +3937,7 @@ export type Database = {
           nudge_token: string | null
           opened_at: string | null
           reference_id: string
+          resend_email_id: string | null
           revoked_at: string | null
           sent_at: string | null
           status: Database["public"]["Enums"]["reference_req_status"]
@@ -3948,6 +3953,10 @@ export type Database = {
           created_at?: string
           document_id?: string | null
           emailed?: boolean
+          email_delivery_detail?: string | null
+          email_delivery_status?: string
+          email_delivery_updated_at?: string | null
+          email_last_attempt_at?: string | null
           expires_at?: string
           id?: string
           notarized_at?: string | null
@@ -3955,6 +3964,7 @@ export type Database = {
           nudge_token?: string | null
           opened_at?: string | null
           reference_id: string
+          resend_email_id?: string | null
           revoked_at?: string | null
           sent_at?: string | null
           status?: Database["public"]["Enums"]["reference_req_status"]
@@ -3970,6 +3980,10 @@ export type Database = {
           created_at?: string
           document_id?: string | null
           emailed?: boolean
+          email_delivery_detail?: string | null
+          email_delivery_status?: string
+          email_delivery_updated_at?: string | null
+          email_last_attempt_at?: string | null
           expires_at?: string
           id?: string
           notarized_at?: string | null
@@ -3977,6 +3991,7 @@ export type Database = {
           nudge_token?: string | null
           opened_at?: string | null
           reference_id?: string
+          resend_email_id?: string | null
           revoked_at?: string | null
           sent_at?: string | null
           status?: Database["public"]["Enums"]["reference_req_status"]

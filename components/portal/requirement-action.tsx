@@ -36,8 +36,8 @@ export type RefPersonState = "not_invited" | "invited" | "opened" | "submitted" 
 export interface ReferenceProgress {
   /** How many notarized references this track needs (4 carry / 2 premises). */
   required: number
-  /** `emailed` = the invite actually delivered; `token` powers a per-row copy-link. */
-  people: { name: string; state: RefPersonState; emailed?: boolean; token?: string | null }[]
+  /** `emailed` = recipient mail server accepted it; provider acceptance alone is not delivery. */
+  people: { name: string; state: RefPersonState; emailed?: boolean; deliveryStatus?: string | null; token?: string | null }[]
   invitedCount: number
   notarizedCount: number
 }
@@ -347,18 +347,22 @@ export function RequirementAction({
     const soleOccupancy = action.roster === "cohabitants" && !!generated
     // References already invited → the primary button becomes a reminder resend.
     const refsInvited = action.roster === "references" && (referenceProgress?.invitedCount ?? 0) > 0
-    // Reference SEND TRUTH (finding 3): among the invited references, how many actually
-    // got an email vs still need their link copied. Drives the card's three states.
+    // Provider acceptance is not delivery. Keep pending and failed invitations
+    // separate so this card never claims an inbox received a message prematurely.
     const invitedRefPeople = (referenceProgress?.people ?? []).filter((p) => p.state !== "not_invited")
-    const notEmailedRefs = invitedRefPeople.filter((p) => !p.emailed)
-    const someEmailed = invitedRefPeople.some((p) => p.emailed)
+    const awaitingRefPeople = invitedRefPeople.filter((p) => p.state === "invited")
+    const failedDeliveryRefs = awaitingRefPeople.filter((p) => ["skipped", "bounced", "complained", "failed", "suppressed"].includes(p.deliveryStatus ?? ""))
+    const delayedDeliveryRefs = awaitingRefPeople.filter((p) => p.deliveryStatus === "delayed")
+    const pendingDeliveryRefs = awaitingRefPeople.filter((p) => ["accepted", "scheduled", "sent"].includes(p.deliveryStatus ?? ""))
     const referenceStatusCopy = !refsInvited
       ? "Each reference writes and notarizes their own letter through a private link. This completes when the notarized letters are uploaded."
-      : notEmailedRefs.length === 0
-        ? "We've emailed your references — they each write and notarize their own letter through a private link. This completes when the notarized letters are uploaded. Send a reminder if they're taking a while."
-        : someEmailed
-          ? `We emailed some of your references. We couldn't email ${notEmailedRefs.map((p) => p.name).join(", ")} — copy their link below and send it yourself. This completes when the notarized letters are uploaded.`
-          : "Your reference links are ready, but we couldn't email them — copy each link below and send it yourself. This completes when the notarized letters are uploaded."
+      : failedDeliveryRefs.length > 0
+        ? `We couldn't deliver the invitation to ${failedDeliveryRefs.map((p) => p.name).join(", ")}. Check the address, resend, or copy the private link below. This completes when the notarized letters are uploaded.`
+        : delayedDeliveryRefs.length > 0
+          ? `Delivery to ${delayedDeliveryRefs.map((p) => p.name).join(", ")} is delayed. You can wait for another attempt or copy the private link below. This completes when the notarized letters are uploaded.`
+          : pendingDeliveryRefs.length > 0
+            ? "Your reference emails were accepted and are awaiting delivery confirmation. You can copy each private link below as a backup."
+            : "Your reference emails were delivered. Each reference completes their own letter through the private link; this finishes when the notarized copies are uploaded."
 
     return (
       <div className="mt-3 space-y-2">

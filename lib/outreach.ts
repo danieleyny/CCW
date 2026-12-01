@@ -21,6 +21,7 @@ import { newReferenceToken, tokenExpiry } from "@/lib/references/process"
 import { BRANDS } from "@/config/brands"
 import { brandUrl } from "@/lib/brand/origin"
 import { caseBrandFor } from "@/lib/brand/case"
+import { recordReferenceDelivery } from "@/lib/references/delivery"
 
 type DB = SupabaseClient<Database>
 
@@ -39,7 +40,7 @@ async function applicantNameFor(admin: DB, caseId: string): Promise<string | nul
 export interface InviteResult {
   /** The private link, whether or not email delivery was possible. */
   link: string
-  /** True only when an email was actually delivered (provider accepted it). */
+  /** True when the provider accepted the message. Delivery is tracked separately. */
   emailed: boolean
   /**
    * True when there was an address on file to send to — even if delivery then
@@ -68,7 +69,9 @@ export async function inviteReference(admin: DB, referenceId: string): Promise<I
     .maybeSingle()
 
   let token: string
+  let requestId: string
   if (existing) {
+    requestId = existing.id
     token = existing.revoked_at ? newReferenceToken() : existing.token
     await admin
       .from("reference_requests")
@@ -85,15 +88,21 @@ export async function inviteReference(admin: DB, referenceId: string): Promise<I
       .eq("id", existing.id)
   } else {
     token = newReferenceToken()
-    await admin.from("reference_requests").insert({
-      reference_id: referenceId,
-      case_id: ref.case_id,
-      token,
-      nudge_token: newReferenceToken(),
-      status: "sent",
-      sent_at: new Date().toISOString(),
-      expires_at: tokenExpiry(),
-    })
+    const { data: created, error } = await admin
+      .from("reference_requests")
+      .insert({
+        reference_id: referenceId,
+        case_id: ref.case_id,
+        token,
+        nudge_token: newReferenceToken(),
+        status: "sent",
+        sent_at: new Date().toISOString(),
+        expires_at: tokenExpiry(),
+      })
+      .select("id")
+      .single()
+    if (error || !created) throw new Error(error?.message ?? "Could not create the reference invitation")
+    requestId = created.id
   }
 
   const brandKey = await caseBrandFor(admin, ref.case_id)
@@ -124,11 +133,40 @@ export async function inviteReference(admin: DB, referenceId: string): Promise<I
     html,
     text,
   })
-  // emailed reflects ACTUAL delivery, not "an address exists": if the send was a
-  // no-op (no key) or errored, the applicant is told to copy the link instead. Persist it
-  // so the card/progress can be honest on reload (the row already says status:'sent').
-  const emailed = res.skipped === false && !("error" in res)
-  await admin.from("reference_requests").update({ emailed }).eq("reference_id", referenceId)
+  // The send API accepting a message is only the first delivery state. Persist
+  // its provider id so signed webhooks can later prove delivered/delayed/bounced.
+  const providerId = res.skipped === false && !("error" in res) ? res.id ?? null : null
+  const emailed = !!providerId
+  const deliveryStatus = emailed ? "accepted" : res.skipped ? "skipped" : "failed"
+  const detail = res.skipped
+    ? "Email delivery is not configured."
+    : "error" in res
+      ? String(res.error?.message ?? "The email provider rejected the send request.")
+      : providerId
+        ? null
+        : "The email provider did not return a message id."
+  const attemptedAt = new Date().toISOString()
+  await admin
+    .from("reference_requests")
+    .update({
+      emailed,
+      resend_email_id: providerId,
+      email_delivery_status: deliveryStatus,
+      email_delivery_updated_at: attemptedAt,
+      email_delivery_detail: detail,
+      email_last_attempt_at: attemptedAt,
+    })
+    .eq("id", requestId)
+  if (!emailed) {
+    await recordReferenceDelivery(admin, requestId, deliveryStatus, {
+      providerEmailId: providerId,
+      occurredAt: attemptedAt,
+      detail,
+      // A manual resend is a new attempt and should be able to raise a fresh
+      // alert even when the previous attempt failed in the same way.
+      alertKey: `${requestId}:${deliveryStatus}:${attemptedAt}`,
+    })
+  }
   // reason distinguishes "we couldn't send" (delivery not configured) from "that address
   // was rejected" (the provider tried and refused) — different messages to the applicant.
   const reason = emailed ? undefined : res.skipped ? ("not_configured" as const) : ("rejected" as const)

@@ -156,7 +156,7 @@ export default async function CaseFilePage({
     supabase
       .from("reference_requests")
       .select(
-        "reference_id, status, sent_at, opened_at, answered_at, notarized_at, revoked_at, expires_at",
+        "reference_id, status, sent_at, opened_at, answered_at, notarized_at, revoked_at, expires_at, email_delivery_status, email_delivery_detail",
       )
       .eq("case_id", id),
     supabase.from("cohabitants").select("*").eq("case_id", id),
@@ -806,6 +806,7 @@ export default async function CaseFilePage({
               <TableBody>
                 {(refsRes.data ?? []).map((r) => {
                   const req = refReqByRef.get(r.id);
+                  const deliveryFailure = ["skipped", "bounced", "complained", "failed", "suppressed"].includes(req?.email_delivery_status ?? "");
                   const linkStatus = req?.revoked_at
                     ? "revoked"
                     : req?.notarized_at
@@ -814,6 +815,12 @@ export default async function CaseFilePage({
                         ? "submitted"
                         : req?.opened_at
                           ? "opened"
+                          : deliveryFailure
+                            ? "delivery failed"
+                            : req?.email_delivery_status === "delayed"
+                              ? "delivery delayed"
+                              : req?.email_delivery_status === "delivered"
+                                ? "email delivered"
                           : req?.sent_at
                             ? "sent"
                             : "not sent";
@@ -824,7 +831,14 @@ export default async function CaseFilePage({
                         {r.relationship ?? "—"}
                       </TableCell>
                       <TableCell>{r.is_family ? "Family" : "Unrelated"}</TableCell>
-                      <TableCell className="capitalize">{linkStatus}</TableCell>
+                      <TableCell className={deliveryFailure ? "capitalize text-staff-red" : "capitalize"}>
+                        {linkStatus}
+                        {deliveryFailure && req?.email_delivery_detail && (
+                          <span className="mt-0.5 block max-w-xs text-[11px] normal-case text-staff-muted">
+                            {req.email_delivery_detail}
+                          </span>
+                        )}
+                      </TableCell>
                       <TableCell>{r.notarized ? "Yes" : "No"}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1.5">

@@ -5,6 +5,7 @@ import { notifyClient } from "@/lib/email"
 import { runReminderEngine } from "@/lib/reminders/engine"
 import { caseBrandFor } from "@/lib/brand/case"
 import { brandUrl } from "@/lib/brand/origin"
+import { auditUnconfirmedReferenceDeliveries } from "@/lib/references/delivery"
 
 /**
  * Daily cron entry point. The engine does the idempotent work (reminder_log gate
@@ -14,6 +15,7 @@ import { brandUrl } from "@/lib/brand/origin"
 export async function runReminders() {
   const admin = createAdminClient()
   const fired = await runReminderEngine(admin)
+  const referenceDeliveryAlerts = await auditUnconfirmedReferenceDeliveries(admin)
 
   let emailed = 0
   for (const f of fired) {
@@ -34,5 +36,5 @@ export async function runReminders() {
   const byRule: Record<string, number> = {}
   for (const f of fired) byRule[f.ruleKey] = (byRule[f.ruleKey] ?? 0) + 1
 
-  return { notificationsFired: fired.length, emailed, byRule }
+  return { notificationsFired: fired.length, emailed, referenceDeliveryAlerts, byRule }
 }

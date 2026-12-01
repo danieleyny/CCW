@@ -265,7 +265,7 @@ export async function loadRequirementView(db: DB, myCase: MyCase): Promise<Requi
   if (reqRows.some((r) => isRefRoster(r.req_code))) {
     const [{ data: refs }, { data: refReqs }] = await Promise.all([
       db.from("character_references").select("id, name, received, notarized").eq("case_id", myCase.id).order("created_at"),
-      db.from("reference_requests").select("reference_id, status, revoked_at, emailed, token").eq("case_id", myCase.id),
+      db.from("reference_requests").select("reference_id, status, revoked_at, emailed, email_delivery_status, token").eq("case_id", myCase.id),
     ])
     const reqByRef = new Map((refReqs ?? []).map((r) => [r.reference_id, r]))
     const people = (refs ?? []).map((r) => {
@@ -277,9 +277,9 @@ export async function loadRequirementView(db: DB, myCase: MyCase): Promise<Requi
       else if (active && rr!.status === "opened") state = "opened"
       else if (active && rr!.status !== "pending") state = "invited"
       else state = "not_invited"
-      // `emailed` = the invite email ACTUALLY delivered (not just "a link exists"), so the
-      // card can be honest; `token` powers a per-row copy-link (findings 3 + 5).
-      return { name: r.name, state, emailed: active ? !!rr!.emailed : false, token: active ? rr!.token ?? null : null }
+      const deliveryStatus = active ? rr!.email_delivery_status : null
+      const delivered = ["delivered", "opened", "clicked"].includes(deliveryStatus ?? "")
+      return { name: r.name, state, emailed: delivered, deliveryStatus, token: active ? rr!.token ?? null : null }
     })
     referenceProgress = {
       // Track-aware: carry_guard / special_carry_guard need TWO references, not four.

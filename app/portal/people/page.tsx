@@ -1,4 +1,4 @@
-import { Send, CheckCircle2, Ban } from "lucide-react"
+import { Send, CheckCircle2, Ban, AlertTriangle } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
 import { getMyCase } from "@/lib/portal"
 import { cohabitantState } from "@/lib/cohabitants/process"
@@ -36,6 +36,9 @@ function emailMismatch(onFile?: string | null, confirmed?: string | null): boole
   if (!onFile || !confirmed) return false
   return onFile.trim().toLowerCase() !== confirmed.trim().toLowerCase()
 }
+
+const deliveryProblemStatuses = new Set(["skipped", "delayed", "bounced", "complained", "failed", "suppressed"])
+const hardDeliveryFailureStatuses = new Set(["skipped", "bounced", "complained", "failed", "suppressed"])
 
 export default async function PeoplePage({
   searchParams,
@@ -82,10 +85,14 @@ export default async function PeoplePage({
       .order("created_at"),
     supabase
       .from("reference_requests")
-      .select("reference_id, status, token, confirmed_email")
+      .select("reference_id, status, token, confirmed_email, emailed, email_delivery_status, email_delivery_detail")
       .eq("case_id", myCase.id),
   ])
   const reqByRef = new Map((reqs.data ?? []).map((r) => [r.reference_id, r]))
+  const deliveryProblems = (refs.data ?? []).filter((r) => {
+    const status = reqByRef.get(r.id)?.email_delivery_status
+    return deliveryProblemStatuses.has(status ?? "") && !r.received && !r.notarized
+  })
 
   return (
     <div>
@@ -110,23 +117,44 @@ export default async function PeoplePage({
               <p className="mb-3 text-xs text-muted-foreground">
                 {t.outreachDescription}
               </p>
+              {deliveryProblems.length > 0 && (
+                <div className="mb-3 flex gap-2 rounded-lg border border-warn/35 bg-warn/10 p-3 text-sm text-warn">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                  <p>
+                    {deliveryProblems.length === 1 ? t.referenceDeliveryNoticeOne : interpolate(t.referenceDeliveryNoticeMany, { count: String(deliveryProblems.length) })}
+                  </p>
+                </div>
+              )}
               <ul className="space-y-2">
                 {(refs.data ?? []).map((r) => {
                   const req = reqByRef.get(r.id)
                   const reqSt = req?.status
+                  const deliveryStatus = req?.email_delivery_status
+                  const hardDeliveryFailure = hardDeliveryFailureStatuses.has(deliveryStatus ?? "")
+                  const delayedDelivery = deliveryStatus === "delayed"
                   const label = r.notarized
                     ? t.notarized
                     : r.received
                       ? t.responded
                       : reqSt === "opened"
                         ? t.openedLink
+                        : hardDeliveryFailure
+                          ? t.deliveryFailed
+                          : delayedDelivery
+                            ? t.deliveryDelayed
+                            : deliveryStatus === "delivered"
+                              ? t.emailDelivered
                         : reqSt
-                          ? t.invited
+                          ? t.emailSent
                           : t.notInvited
                   const tone = r.notarized
                     ? "bg-ok/12 text-ok"
                     : r.received
                       ? "bg-signal-dim text-signal"
+                      : hardDeliveryFailure
+                        ? "bg-danger/12 text-danger"
+                        : delayedDelivery
+                          ? "bg-warn/12 text-warn"
                       : "bg-surface-2 text-text-mid"
                   return (
                     <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3 text-sm">
@@ -140,6 +168,12 @@ export default async function PeoplePage({
                         {emailMismatch(r.contact_email, req?.confirmed_email) && (
                           <span className="mt-0.5 block text-[11px] text-warn">
                             {interpolate(t.differentEmail, { email: req?.confirmed_email ?? "" })}
+                          </span>
+                        )}
+                        {!r.received && deliveryProblemStatuses.has(deliveryStatus ?? "") && (
+                          <span className={`mt-0.5 block text-[11px] ${hardDeliveryFailure ? "text-danger" : "text-warn"}`}>
+                            {hardDeliveryFailure ? t.deliveryFailedHelp : t.deliveryDelayedHelp}
+                            {req?.email_delivery_detail ? ` ${req.email_delivery_detail}` : ""}
                           </span>
                         )}
                       </span>
