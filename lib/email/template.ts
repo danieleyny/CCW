@@ -28,6 +28,8 @@ export interface RenderEmailOpts {
   recipientReason?: string
   /** If set, renders a clickable "Unsubscribe" link in the footer (marketing mail). */
   unsubscribeUrl?: string
+  /** Physical mailing address, required on promotional messages. */
+  mailingAddress?: string
 }
 
 // Literal hex — email clients need real values, not CSS vars. Pulled from the
@@ -102,7 +104,7 @@ function button(label: string, url: string, colors: EmailColors): string {
 }
 
 export function renderEmail(opts: RenderEmailOpts): { html: string; text: string } {
-  const { preheader, eyebrow, heading, paragraphs, cta, footnote, recipientReason, unsubscribeUrl } = opts
+  const { preheader, eyebrow, heading, paragraphs, cta, footnote, recipientReason, unsubscribeUrl, mailingAddress } = opts
   const brand = BRANDS[opts.brand]
   const C = opts.brand === "fl" ? FL_COLORS : GLN_COLORS
 
@@ -136,6 +138,9 @@ export function renderEmail(opts: RenderEmailOpts): { html: string; text: string
     recipientReason || unsubscribeUrl
       ? `<p style="font-family:${FONT};font-size:12px;line-height:1.5;color:${C.faint};margin:0 0 12px;">${esc(recipientReason ?? "")}${unsubHtml}</p>`
       : ""
+  const mailingAddressHtml = mailingAddress
+    ? `<p style="font-family:${FONT};font-size:12px;line-height:1.5;color:${C.faint};margin:0 0 12px;">${esc(mailingAddress)}</p>`
+    : ""
 
   // Preheader: hidden, followed by whitespace so the client preview shows only it.
   const preheaderHtml = preheader
@@ -188,6 +193,7 @@ ${preheaderHtml}
           ${footerMark} ${esc(brand.name)} · ${esc(brand.legalName)}
         </p>
         ${reasonHtml}
+        ${mailingAddressHtml}
         <p style="font-family:${FONT};font-size:11px;line-height:1.55;color:${C.faint};margin:0 0 8px;">${legalLinks}</p>
         <p style="font-family:${FONT};font-size:11px;line-height:1.55;color:${C.faint};margin:0;">${esc(brand.disclaimer)}</p>
       </td></tr>
@@ -207,6 +213,7 @@ ${preheaderHtml}
   textParts.push("—", brand.name)
   if (recipientReason) textParts.push(recipientReason)
   if (unsubscribeUrl) textParts.push(`Unsubscribe: ${unsubscribeUrl}`)
+  if (mailingAddress) textParts.push(mailingAddress)
   textParts.push("", brand.disclaimer)
   const text = textParts.join("\n")
 

@@ -125,7 +125,7 @@ export default async function InstructorProfilePage({
       <RelatedLinks
         links={[
           { label: "All NYC firearms instructors", href: "/instructors" },
-          { label: "The 18-hour CCIA course, explained", href: "/18-hour-ccia-course-nyc" },
+          { label: "The 18-hour CCIA course, explained", href: "/blog/18-hour-ccia-course-nyc" },
           { label: "Everything a NYC gun license requires", href: "/requirements" },
           { label: "How the whole process works", href: "/how-it-works" },
         ]}

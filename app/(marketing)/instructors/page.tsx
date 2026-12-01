@@ -109,7 +109,7 @@ export default async function InstructorsPage() {
 
       <RelatedLinks
         links={[
-          { label: "The 18-hour CCIA course, explained", href: "/18-hour-ccia-course-nyc" },
+          { label: "The 18-hour CCIA course, explained", href: "/blog/18-hour-ccia-course-nyc" },
           { label: "Everything a NYC gun license requires", href: "/requirements" },
           { label: "How the whole process works", href: "/how-it-works" },
           { label: "What it costs", href: "/cost" },

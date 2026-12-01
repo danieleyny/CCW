@@ -4,6 +4,7 @@ import { runReminders } from "@/lib/reminders"
 import { runRenewals } from "@/lib/renewals"
 import { runRetention } from "@/lib/retention"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { retryEligibilityFollowups } from "@/lib/marketing/eligibility-followup"
 
 /** Constant-time bearer-token comparison (SEC-24). */
 function bearerMatches(header: string | null, secret: string): boolean {
@@ -48,7 +49,18 @@ export async function GET(request: NextRequest) {
       retention = { error: "retention failed" }
     }
 
-    return NextResponse.json({ ok: true, reminders, renewals, retention })
+    // Retry only follow-ups that were already claimed during an eligibility
+    // submission but could not be delivered. Keep this isolated so marketing
+    // delivery can never take operational case reminders down.
+    let eligibilityFollowups: Awaited<ReturnType<typeof retryEligibilityFollowups>> | { error: string }
+    try {
+      eligibilityFollowups = await retryEligibilityFollowups(createAdminClient())
+    } catch (err) {
+      console.error("[cron] eligibility follow-up retry failed:", err)
+      eligibilityFollowups = { error: "eligibility follow-up retry failed" }
+    }
+
+    return NextResponse.json({ ok: true, reminders, renewals, retention, eligibilityFollowups })
   } catch (err) {
     console.error("[cron] failed:", err)
     return NextResponse.json({ ok: false, error: "Cron failed" }, { status: 500 })

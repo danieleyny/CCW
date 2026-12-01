@@ -132,6 +132,14 @@ const nextConfig: NextConfig = {
       { source: "/blog/nyc-ccw-requirements-2026", destination: "/requirements", permanent: true },
       { source: "/blog/how-long-does-nyc-ccw-take", destination: "/timeline", permanent: true },
       { source: "/blog/documents-you-need-for-nyc-ccw", destination: "/requirements", permanent: true },
+      // Legacy root-level article URLs → their current canonical blog URLs.
+      // Search Console still sees these from older internal links and crawls.
+      { source: "/18-hour-ccia-course-nyc", destination: "/blog/18-hour-ccia-course-nyc", permanent: true },
+      {
+        source: "/nyc-gun-license-social-media-disclosure",
+        destination: "/blog/nyc-gun-license-social-media-disclosure",
+        permanent: true,
+      },
       // 1b. partner profile → its canonical vanity URL (exactly one canonical URL;
       // both spellings resolve). Each new partner gets the same explicit pair.
       { source: "/partners/ethanbrecher", destination: "/ethanbrecher", permanent: true },

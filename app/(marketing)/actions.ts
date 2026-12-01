@@ -10,6 +10,7 @@ import { honeypotTripped } from "@/lib/honeypot"
 import { notifyFormspree } from "@/lib/formspree"
 import { BRANDS } from "@/config/brands"
 import { getRequestBrandKey } from "@/lib/brand/server"
+import { sendEligibilityFollowup } from "@/lib/marketing/eligibility-followup"
 
 export type LeadState = { ok?: boolean; error?: string }
 
@@ -152,13 +153,13 @@ export async function captureLead(
   // creates an account, the applicant chooses the legal path before a checklist
   // is materialized.
 
-  await admin.from("tasks").insert({
+  const { data: leadTask } = await admin.from("tasks").insert({
     case_id: kase?.id ?? null,
     title: `New lead: ${v.name}`,
     description: v.message || `Source: ${leadSource}`,
     priority: 1,
     status: "open",
-  })
+  }).select("id").maybeSingle()
 
   if (v.consultAt) {
     await admin.from("appointments").insert({
@@ -209,6 +210,36 @@ export async function captureLead(
     html,
     text,
   })
+
+  // The result screen promises a follow-up. For clean, unclaimed GLN
+  // eligibility leads, send that single message automatically and audit it.
+  // Attorney-review answers stay on the human review path, and existing account
+  // holders remain in their normal portal communication flow.
+  const needsAttorneyReview = eligibility.convictions === "yes" || eligibility.history === "yes"
+  if (
+    v.source === "eligibility_quiz" &&
+    requestBrand === "gln" &&
+    !claimed?.id &&
+    !needsAttorneyReview
+  ) {
+    const firstName = v.name.trim().split(/\s+/)[0] || "there"
+    const followup = await sendEligibilityFollowup(admin, {
+      clientId: client.id,
+      email: v.email,
+      firstName,
+      brand: requestBrand,
+    })
+    if (followup.status === "failed" && leadTask?.id) {
+      await admin
+        .from("tasks")
+        .update({
+          title: `Follow up with new lead: ${v.name}`,
+          description: `${v.message || `Source: ${leadSource}`}\nAutomatic email: ${followup.reason.replaceAll("_", " ")}.`,
+          priority: 2,
+        })
+        .eq("id", leadTask.id)
+    }
+  }
 
   return { ok: true }
 }

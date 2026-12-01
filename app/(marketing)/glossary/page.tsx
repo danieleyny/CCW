@@ -34,7 +34,7 @@ const TERMS: Term[] = [
     term: "18-hour course",
     definition:
       "New York's required firearms-safety training for a carry license: 16 hours of classroom instruction plus 2 hours of live-fire, with a written test passed at 80% or higher, taught by a state-approved instructor.",
-    path: "/18-hour-ccia-course-nyc",
+    path: "/blog/18-hour-ccia-course-nyc",
   },
   {
     term: "Carry license",
@@ -106,7 +106,7 @@ const TERMS: Term[] = [
     term: "Live-fire",
     definition:
       "The 2-hour range portion of the 18-hour training, where you demonstrate safe, competent handling of a handgun in person.",
-    path: "/18-hour-ccia-course-nyc",
+    path: "/blog/18-hour-ccia-course-nyc",
   },
   {
     term: "Notarization",
@@ -166,7 +166,7 @@ const TERMS: Term[] = [
     term: "Social-media disclosure",
     definition:
       "A three-year list of your social media accounts, which the application asks you to compile and submit.",
-    path: "/nyc-gun-license-social-media-disclosure",
+    path: "/blog/nyc-gun-license-social-media-disclosure",
   },
   {
     term: "Special Carry license",
