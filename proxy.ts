@@ -121,9 +121,13 @@ export async function proxy(request: NextRequest) {
     path.startsWith("/sponsor/")
 
   if (!user && isGated) {
+    // Keep the original query string inside the post-login destination. Portal
+    // deep links use it to focus the exact task after authentication (URL hash
+    // fragments never reach Proxy, so they cannot be relied on here).
+    const redirectTarget = `${path}${request.nextUrl.search}`
     const url = request.nextUrl.clone()
     url.pathname = "/auth/login"
-    url.searchParams.set("redirect", path)
+    url.searchParams.set("redirect", redirectTarget)
     return applyPreviewCookie(NextResponse.redirect(url))
   }
 
