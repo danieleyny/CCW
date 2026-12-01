@@ -11,6 +11,7 @@ import { evaluatePreFilingGate } from "@/lib/qa-gate";
 import { money, formatDate, formatDateTime, daysSince, daysUntil } from "@/lib/format";
 import { RematerializeButton } from "@/components/admin/rematerialize-button";
 import { DocumentReview, type DocRow } from "@/components/admin/document-review";
+import { StaffReferenceUpload } from "@/components/admin/staff-reference-upload";
 import { RequirementsReview, type CaseReqRow } from "@/components/admin/requirements-review";
 import { ConciergeCockpit } from "@/components/admin/concierge-cockpit";
 import { DisclosureReview, type DisclosureRow } from "@/components/admin/disclosure-review";
@@ -842,6 +843,9 @@ export default async function CaseFilePage({
                       <TableCell>{r.notarized ? "Yes" : "No"}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1.5">
+                          {req?.answered_at && !req.revoked_at && !r.notarized && (
+                            <StaffReferenceUpload caseId={id} referenceId={r.id} />
+                          )}
                           {r.contact_email && !r.notarized && (
                             <form action={sendReferenceRequest}>
                               <input type="hidden" name="referenceId" value={r.id} />
