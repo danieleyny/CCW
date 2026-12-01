@@ -180,6 +180,8 @@ export interface WizardAnswers {
   // Q30–31 — safeguarding method + the designated safeguard person
   safeguardMethod?: string
   safeguardAddress?: string
+  /** NYPD requires the designated safeguard person to reside in New York State. */
+  safeguardState?: "NY"
   safeguardRelation?: string
   safeguardPhone?: string
   // Step 4 — disclosure interview

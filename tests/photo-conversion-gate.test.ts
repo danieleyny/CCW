@@ -18,7 +18,7 @@ function readyValues(): ApplicationValues {
     cellPhone: "5165550123", email: "robert@example.com",
     residenceHistory: [{ fromMonth: "2020-01" }], employmentHistory: [{ fromMonth: "2020-01" }],
     safeguardMethod: "In a locked safe", safeguardName: "Pat Calder", safeguardEmail: "pat@example.com",
-    safeguardIs21: "Yes", licenseType: "Premises",
+    safeguardIs21: "Yes", safeguardState: "NY", licenseType: "Premises",
   } as unknown as ApplicationValues
 }
 // Every disclosure answered "no" (non-LEO, so Q16 isn't asked; Q6 not asked when Q5 is no).

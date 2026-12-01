@@ -7,6 +7,8 @@ import { sniffFileType } from "@/lib/files/magic"
 import { notifyCaseParties } from "@/lib/notify"
 import { rateLimit } from "@/lib/rate-limit"
 import { safeguardTokenActive } from "@/lib/safeguard/invite"
+import { resolveFacts } from "@/lib/facts/resolve"
+import { safeguardResidencyIssue } from "@/lib/safeguard/residency"
 
 /** Stamp the first open of a safeguard link (best-effort; drives "opened" state). */
 export async function markSafeguardOpened(token: string): Promise<void> {
@@ -40,6 +42,8 @@ export async function uploadSignedSafeguard(token: string, formData: FormData): 
     .eq("token", token)
     .maybeSingle()
   if (!invite || !safeguardTokenActive(invite)) return { error: "This link is invalid or has expired." }
+  const residencyIssue = safeguardResidencyIssue((await resolveFacts(admin, invite.case_id))["safeguard.state"])
+  if (residencyIssue) return { error: residencyIssue }
 
   const { data: kase } = await admin.from("cases").select("client_id").eq("id", invite.case_id).single()
   if (!kase?.client_id) return { error: "Case not found." }
@@ -105,6 +109,8 @@ export async function uploadSafeguardId(token: string, formData: FormData): Prom
     .eq("token", token)
     .maybeSingle()
   if (!invite || !safeguardTokenActive(invite)) return { error: "This link is invalid or has expired." }
+  const residencyIssue = safeguardResidencyIssue((await resolveFacts(admin, invite.case_id))["safeguard.state"])
+  if (residencyIssue) return { error: residencyIssue }
 
   const { data: kase } = await admin.from("cases").select("client_id").eq("id", invite.case_id).single()
   if (!kase?.client_id) return { error: "Case not found." }

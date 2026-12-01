@@ -2,6 +2,7 @@ import { PORTAL_DISCLOSURES } from "@/lib/disclosures/portal-questions"
 import { requiredUploadSlotsFor } from "@/config/portal-steps"
 import { SPECIAL_CARRY_GUARD_STATEMENT_CONFLICT } from "@/lib/disclosures/portal-forms"
 import type { ApplicationValues } from "@/lib/forms/application"
+import { isNewYorkState } from "@/lib/safeguard/residency"
 
 /**
  * Portal readiness (PORTAL_ALIGNMENT_REBUILD Part 9), split into two gates:
@@ -73,6 +74,7 @@ export function computePortalReadiness(
   // confirmation AND an explicit "No" block — an under-21 safeguard is disqualifying,
   // so it must be corrected before the portal will accept the entry.
   need(v.safeguardIs21 === "Yes", "Confirm the safeguard person is at least 21", DETAILS)
+  need(isNewYorkState(v.safeguardState), "Confirm the safeguard person is a New York State resident", DETAILS)
 
   // Disclosures — every asked question answered (Q6 only if Q5 yes; Q16 LEO only,
   // filtered out for non-LEO so absent is fine).

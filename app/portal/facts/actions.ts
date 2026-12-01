@@ -7,6 +7,7 @@ import { factDef } from "@/lib/facts/registry"
 import { setCaseSsn } from "@/lib/facts/ssn"
 import { resolveFacts } from "@/lib/facts/resolve"
 import { safeguardFactWriteConflict } from "@/lib/safeguard/self-designation"
+import { safeguardResidencyIssue } from "@/lib/safeguard/residency"
 import { logActivity } from "@/lib/activity"
 
 /** The safeguard identity fields the self-designation guard applies to. */
@@ -52,6 +53,11 @@ export async function setCaseFact(
   if (SAFEGUARD_IDENTITY_KEYS.has(key)) {
     const conflict = safeguardFactWriteConflict(key, value, await resolveFacts(admin, caseId))
     if (conflict) return { error: conflict }
+  }
+
+  if (key === "safeguard.state") {
+    const residencyIssue = safeguardResidencyIssue(value)
+    if (residencyIssue) return { error: residencyIssue }
   }
 
   const overrideReq = opts?.reqCode ?? ""

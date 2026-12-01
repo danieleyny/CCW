@@ -4,6 +4,8 @@ import { safeguardTokenActive, findSafeguardInviteByToken } from "@/lib/safeguar
 import { SafeguardFlow } from "@/components/public/safeguard-flow"
 import { BrandProvider } from "@/components/brand/brand-provider"
 import type { BrandKey } from "@/config/brands"
+import { resolveFacts } from "@/lib/facts/resolve"
+import { safeguardResidencyIssue } from "@/lib/safeguard/residency"
 
 export const metadata = { title: "Safeguarding acknowledgement", robots: { index: false, follow: false } }
 
@@ -27,6 +29,19 @@ export default async function SafeguardPage({ params }: { params: Promise<{ toke
         <p className="mt-2 text-sm text-muted-foreground">
           If you just received it, wait a moment and refresh this page. If it still doesn&apos;t open, the
           link may have expired or been mistyped — please ask the applicant to resend it.
+        </p>
+      </Shell>
+    )
+  }
+
+  const residencyIssue = safeguardResidencyIssue((await resolveFacts(admin, invite.case_id))["safeguard.state"])
+  if (residencyIssue) {
+    return (
+      <Shell>
+        <h1 className="text-xl font-semibold">The applicant needs to update this safeguard request</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          NYPD requires the designated safeguard person to be a New York State resident. Ask the applicant to
+          confirm your New York State address and resend the link before you complete this form.
         </p>
       </Shell>
     )

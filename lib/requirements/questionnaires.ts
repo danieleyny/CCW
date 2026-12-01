@@ -197,6 +197,7 @@ export const QUESTIONNAIRES: Record<string, Questionnaire> = {
         safeguardFirstName: first,
         safeguardLastName: last,
         safeguardStreet: ctx.intake.safeguardAddress ?? "",
+        safeguardState: ctx.intake.safeguardState ?? "",
         safeguardHomePhone: ctx.intake.safeguardPhone ?? "",
       }
     },
@@ -210,9 +211,16 @@ export const QUESTIONNAIRES: Record<string, Questionnaire> = {
       { name: "safeguardStreet", label: "Their street address", type: "text", required: true, fact: "safeguard.street" },
       { name: "safeguardApt", label: "Apt", type: "text", fact: "safeguard.apt" },
       { name: "safeguardCity", label: "City", type: "text", required: true, fact: "safeguard.city" },
-      // The filing surface is the ONLINE portal, which allows any state ("ideally" NY).
-      // NYPD's paper form says "must" — we keep that as a caution, not a hard block.
-      { name: "safeguardZip", label: "ZIP", type: "text", required: true, fact: "safeguard.zip", help: "Ideally a New York State resident. The NYPD paper acknowledgement says the person must be a NY State resident; the online portal accepts any state. If they're out of state, your consultant will confirm it with the License Division." },
+      {
+        name: "safeguardState",
+        label: "State",
+        type: "select",
+        options: [{ value: "NY", label: "New York (NY)" }],
+        required: true,
+        fact: "safeguard.state",
+        help: "NYPD requires the designated safeguard person to be a New York State resident.",
+      },
+      { name: "safeguardZip", label: "ZIP", type: "text", required: true, fact: "safeguard.zip", help: "Enter the ZIP code for their New York State residence." },
       { name: "safeguardHomePhone", label: "Home phone", type: "text" },
       { name: "safeguardCellPhone", label: "Cell phone", type: "text", fact: "safeguard.phone" },
       { name: "safeguardBusinessPhone", label: "Business phone", type: "text" },

@@ -40,10 +40,17 @@ describe("#12 safeguard-acknowledgement fields are bound to their facts", () => 
   it("every bound fact actually exists in the registry", () => {
     for (const f of fields) if (f.fact) expect(FACTS.some((d) => d.key === f.fact)).toBe(true)
   })
-  it("the NY-ZIP copy is softened to a caution, not a hard 'must'", () => {
+  it("requires New York residency and binds the state to the shared fact", () => {
+    const state = fields.find((f) => f.name === "safeguardState")!
     const zip = fields.find((f) => f.name === "safeguardZip")!
+    expect(state).toMatchObject({
+      required: true,
+      fact: "safeguard.state",
+      options: [{ value: "NY", label: "New York (NY)" }],
+    })
+    expect(state.help).toContain("requires")
     expect(zip.label).toBe("ZIP")
-    expect(zip.help).toContain("Ideally")
+    expect(zip.help).toContain("New York State residence")
   })
 })
 

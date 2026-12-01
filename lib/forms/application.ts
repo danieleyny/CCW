@@ -130,7 +130,7 @@ export function buildApplicationValues(
     safeguardAddress: f("safeguard.street") || f("safeguard.address") || (intake.safeguardAddress ?? ""),
     safeguardApt: f("safeguard.apt"),
     safeguardCity: f("safeguard.city"),
-    safeguardState: f("safeguard.state"),
+    safeguardState: f("safeguard.state") || (intake.safeguardState ?? ""),
     safeguardZip: f("safeguard.zip"),
     safeguardEmail: f("safeguard.email"),
     safeguardPhone: f("safeguard.phone") || (intake.safeguardPhone ?? ""),

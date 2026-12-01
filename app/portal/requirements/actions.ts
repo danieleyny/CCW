@@ -23,6 +23,7 @@ import { setCaseSsn, getCaseSsn, ssnConfigured } from "@/lib/facts/ssn"
 import { maybeAdvanceStage } from "@/lib/cases/advance"
 import { inviteSafeguard, loadSafeguardInvite } from "@/lib/safeguard/invite"
 import { safeguardInviteConflict } from "@/lib/safeguard/self-designation"
+import { safeguardResidencyIssue } from "@/lib/safeguard/residency"
 import { toUserFacingError } from "@/lib/schema-health"
 import { peopleFromAnswers, livesAlone, syncReferences, syncCohabitants } from "@/lib/requirements/roster"
 import { recomputeReferenceRequirement } from "@/lib/references/process"
@@ -67,6 +68,13 @@ export async function saveRequirementAnswers(
   const actor = await authorizeCaseActor(caseId)
   if (!actor) return { error: "No case found" }
   if (!actionFor(reqCode)) return { error: "Unknown requirement" }
+
+  if (reqCode === "SFG-01") {
+    const residencyIssue = safeguardResidencyIssue(answers.safeguardState)
+    if (residencyIssue) return { error: residencyIssue }
+    // Store the canonical value even if an older client submitted "New York".
+    answers = { ...answers, safeguardState: "NY" }
+  }
 
   // Co-authored documents (the Letter of Necessity): on a sponsored case the actor may
   // write ONLY their own party's fields, so an applicant save can't wipe the employer's
@@ -220,6 +228,11 @@ export async function generateRequirementDocument(
   // the owner and a full-scope sponsor, who has no direct table grants). The
   // ACTOR was authorized above.
   const admin = createAdminClient()
+  if (reqCode === "SFG-01") {
+    const facts = await resolveFacts(admin, actor.caseId)
+    const residencyIssue = safeguardResidencyIssue(facts["safeguard.state"])
+    if (residencyIssue) return { error: residencyIssue }
+  }
   if (reqCode === "COH-02") {
     const { count } = await admin
       .from("cohabitants")
@@ -1105,6 +1118,8 @@ export async function sendSafeguardInvite(
   // to the applicant themselves. The safeguard person cannot be the applicant (NYPD step 7).
   const conflict = safeguardInviteConflict(f)
   if (conflict) return { error: conflict }
+  const residencyIssue = safeguardResidencyIssue(f["safeguard.state"])
+  if (residencyIssue) return { error: residencyIssue }
   const res = await inviteSafeguard(admin, actor.caseId, email)
   if (!res) return { error: "Couldn't send the link. Please try again." }
   await logActivity({

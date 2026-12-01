@@ -26,6 +26,7 @@ import { CountyInput } from "@/components/portal/county-input"
 import { SectionHeader } from "@/components/portal/section-header"
 import {
   eligibilityStepIssues,
+  safeguardStepIssues,
   disclosureStepIssues,
   historyStepIssues,
   requiredReferences,
@@ -45,6 +46,7 @@ import {
   SAFEGUARD_NOT_YOU_NOTE,
   type SelfDesignationField,
 } from "@/lib/safeguard/self-designation"
+import { SAFEGUARD_NY_RESIDENCY_ERROR, isNewYorkState } from "@/lib/safeguard/residency"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -144,7 +146,7 @@ export function IntakeWizard({
       })
     }
     // Step 3 — the safeguard person cannot be the applicant. Block Next while it conflicts.
-    if (n === 3) return safeguardSelfConflicts(a, applicant).map(selfDesignationMessage)
+    if (n === 3) return [...safeguardStepIssues(a), ...safeguardSelfConflicts(a, applicant).map(selfDesignationMessage)]
     if (n === 4) return disclosureStepIssues(a)
     if (n === 5) return historyStepIssues(a, { isRenewal, applicationType })
     return []
@@ -1073,6 +1075,9 @@ function StepHousehold({ a, patch, applicant }: StepProps & { applicant: Applica
   const conflicts = safeguardSelfConflicts(a, applicant)
   const nameConflict = conflicts.includes("name")
   const phoneConflict = conflicts.includes("phone")
+  const safeguardStarted = [a.safeguardName, a.safeguardAddress, a.safeguardRelation, a.safeguardPhone]
+    .some((value) => typeof value === "string" && value.trim() !== "")
+  const residencyMissing = safeguardStarted && !isNewYorkState(a.safeguardState)
   return (
     <div className="space-y-4">
       <h2 className="text-lg font-semibold">Household &amp; safeguard</h2>
@@ -1163,16 +1168,37 @@ function StepHousehold({ a, patch, applicant }: StepProps & { applicant: Applica
             <Input value={a.safeguardRelation ?? ""} placeholder="Spouse, sibling…" onChange={(e) => patch({ safeguardRelation: e.target.value })} />
           </Field>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
           <Field label="Address">
             <Input
               list="known-addresses"
               value={a.safeguardAddress ?? ""}
-              placeholder="Street, City, State, Zip"
+              placeholder="Street, City, ZIP"
               onChange={(e) => patch({ safeguardAddress: e.target.value })}
             />
-            <UseHomeAddress a={a} current={a.safeguardAddress} onUse={(v) => patch({ safeguardAddress: v })} />
+            {isNewYorkState(a.legalState) && (
+              <UseHomeAddress
+                a={a}
+                current={a.safeguardAddress}
+                onUse={(v) => patch({ safeguardAddress: v, safeguardState: "NY" })}
+              />
+            )}
           </Field>
+          <Field label="State" required hint="NYPD requires this person to reside in New York State.">
+            <select
+              value={a.safeguardState ?? ""}
+              onChange={(e) => patch({ safeguardState: e.target.value === "NY" ? "NY" : undefined })}
+              className={cn(SELECT_CLASS, residencyMissing && "border-danger/60 focus-visible:ring-danger/30")}
+              aria-invalid={residencyMissing || undefined}
+              data-intake-invalid={residencyMissing || undefined}
+            >
+              <option value="">Select…</option>
+              <option value="NY">New York (NY)</option>
+            </select>
+            {residencyMissing && <p className="mt-1 text-[11px] text-danger">{SAFEGUARD_NY_RESIDENCY_ERROR}</p>}
+          </Field>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Telephone">
             <Input
               value={a.safeguardPhone ?? ""}

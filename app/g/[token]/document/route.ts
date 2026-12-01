@@ -2,6 +2,8 @@ import { type NextRequest } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { fillTemplate } from "@/lib/forms/fill"
 import { safeguardTokenActive, safeguardFillValues, findSafeguardInviteByToken } from "@/lib/safeguard/invite"
+import { resolveFacts } from "@/lib/facts/resolve"
+import { safeguardResidencyIssue } from "@/lib/safeguard/residency"
 
 /**
  * The safeguard person's acknowledgement, pre-filled from what the applicant entered.
@@ -22,6 +24,9 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ tok
   })
   if (!invite || !safeguardTokenActive(invite))
     return new Response("We couldn't open this document just now. If you just received the link, wait a moment and try again — otherwise ask the applicant to resend it.", { status: 404 })
+
+  const residencyIssue = safeguardResidencyIssue((await resolveFacts(admin, invite.case_id))["safeguard.state"])
+  if (residencyIssue) return new Response(residencyIssue, { status: 409 })
 
   const values = await safeguardFillValues(admin, invite.case_id)
   const filled = await fillTemplate("nypd_safeguard_acknowledgement", values)

@@ -17,6 +17,7 @@
 import { z } from "zod"
 import { ageFromDob, type WizardAnswers } from "./answers"
 import { PORTAL_DISCLOSURES } from "@/lib/disclosures/portal-questions"
+import { SAFEGUARD_NY_RESIDENCY_ERROR, isNewYorkState } from "@/lib/safeguard/residency"
 import {
   APPLICATION_TYPES,
   applicationTypeFromLegacy,
@@ -166,6 +167,7 @@ export const wizardAnswersSchema = z
     // Q30–31 safeguarding
     safeguardMethod: narrative.optional(),
     safeguardAddress: short.optional(),
+    safeguardState: z.enum(["NY"]).optional(),
     safeguardRelation: z.string().max(100).optional(),
     safeguardPhone: z.string().max(40).optional(),
     // Step 4 — disclosures
@@ -317,6 +319,7 @@ export function completionIssues(a: WizardAnswers, opts: CompletionOpts = {}): s
   return [
     ...eligibilityStepIssues(a, opts).map((m) => `${m} (step 1)`),
     ...householdStepIssues(a).map((m) => `${m} (step 3)`),
+    ...safeguardStepIssues(a).map((m) => `${m} (step 3)`),
     ...disclosureStepIssues(a).map((m) => `${m} (step 4)`),
     ...historyStepIssues(a, opts).map((m) => `${m} (step 5)`),
   ]
@@ -335,4 +338,14 @@ export function householdStepIssues(a: WizardAnswers): string[] {
   }
   const invalidEmail = rows.findIndex((person) => !z.string().email().safeParse(person.email?.trim()).success)
   return invalidEmail === -1 ? [] : [`Household member #${invalidEmail + 1} needs a valid email address.`]
+}
+
+/** Once a safeguard nomination is started, NY residency must be confirmed. */
+export function safeguardStepIssues(a: WizardAnswers): string[] {
+  const safeguardStarted = [a.safeguardName, a.safeguardAddress, a.safeguardRelation, a.safeguardPhone]
+    .some((value) => typeof value === "string" && value.trim() !== "")
+  if (safeguardStarted && !isNewYorkState(a.safeguardState)) {
+    return [SAFEGUARD_NY_RESIDENCY_ERROR]
+  }
+  return []
 }
