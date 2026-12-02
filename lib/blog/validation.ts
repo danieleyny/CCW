@@ -57,12 +57,27 @@ export function markdownSafetyIssues(content: string) {
 export const GENERATED_ARTICLE_MIN_WORDS = 700
 export const ARTICLE_QUALITY_MIN_SCORE = 90
 /**
- * The root layout appends ` · Gun License NYC` (18 characters) to public
- * page titles. Keeping the article portion at 52 characters or fewer prevents
- * the rendered browser/search title from exceeding the 70-character audit
- * ceiling.
+ * Public article pages use an absolute browser title, so the root brand suffix
+ * is not appended. Sixty characters remains the recommended search-display
+ * target; eighty is a hard editorial ceiling that keeps useful question-style
+ * titles intact instead of silently truncating pasted recommendations.
  */
-export const ARTICLE_TITLE_MAX_LENGTH = 52
+export const ARTICLE_TITLE_MIN_LENGTH = 25
+export const ARTICLE_TITLE_RECOMMENDED_LENGTH = 60
+export const ARTICLE_TITLE_MAX_LENGTH = 80
+
+export function fitArticleTitle(value: string, limit = ARTICLE_TITLE_RECOMMENDED_LENGTH) {
+  const normalized = value.trim().replace(/\s+/g, " ")
+  if (normalized.length <= limit) return normalized
+
+  const candidate = normalized.slice(0, limit + 1)
+  const lastSpace = candidate.lastIndexOf(" ")
+  let fitted = (lastSpace >= ARTICLE_TITLE_MIN_LENGTH ? candidate.slice(0, lastSpace) : normalized.slice(0, limit))
+    .replace(/[,:;\s–—-]+$/u, "")
+    .trim()
+  if (normalized.endsWith("?") && fitted.length < limit) fitted += "?"
+  return fitted
+}
 
 const CANONICAL_ORIGIN = "https://gunlicensenyc.com"
 const PROHIBITED_MARKETING_LANGUAGE = /\b(?:guarantee|expedite|fast[- ]track|approval rate|insider)\b/i
@@ -128,8 +143,8 @@ export function generatedDraftIssues(
 ) {
   const issues = markdownSafetyIssues(content)
   const title = options.title?.trim() ?? ""
-  if (title && (title.length < 25 || title.length > ARTICLE_TITLE_MAX_LENGTH)) {
-    issues.push(`The article title must be 25–${ARTICLE_TITLE_MAX_LENGTH} characters so the full search title is not truncated.`)
+  if (title && (title.length < ARTICLE_TITLE_MIN_LENGTH || title.length > ARTICLE_TITLE_MAX_LENGTH)) {
+    issues.push(`The article title must be ${ARTICLE_TITLE_MIN_LENGTH}–${ARTICLE_TITLE_MAX_LENGTH} characters.`)
   }
   const words = articleWordCount(content)
   if (words < GENERATED_ARTICLE_MIN_WORDS) {
@@ -214,10 +229,17 @@ export function publicationReadiness(input: PublicationInput) {
   const checks: ArticleQualityCheck[] = [
     {
       key: "title",
-      label: `Search-safe article title (25–${ARTICLE_TITLE_MAX_LENGTH} characters)`,
-      passed: title.length >= 25 && title.length <= ARTICLE_TITLE_MAX_LENGTH,
+      label: `Complete article title (${ARTICLE_TITLE_MIN_LENGTH}–${ARTICLE_TITLE_MAX_LENGTH} characters)`,
+      passed: title.length >= ARTICLE_TITLE_MIN_LENGTH && title.length <= ARTICLE_TITLE_MAX_LENGTH,
       blocking: true,
       weight: 9,
+    },
+    {
+      key: "title_focus",
+      label: `Search title is focused (${ARTICLE_TITLE_RECOMMENDED_LENGTH} characters or fewer)`,
+      passed: title.length <= ARTICLE_TITLE_RECOMMENDED_LENGTH,
+      blocking: false,
+      weight: 3,
     },
     { key: "slug", label: "Clean article URL", passed: /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(input.slug), blocking: true, weight: 4 },
     { key: "slug_focus", label: "Article URL is concise (75 characters or fewer)", passed: input.slug.length <= 75, blocking: false, weight: 2 },

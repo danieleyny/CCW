@@ -6,6 +6,7 @@ import { z } from "zod"
 import { logActivity } from "@/lib/activity"
 import { SEO_KINDS, SEO_STATUSES } from "@/lib/admin/seo"
 import { requireAdmin } from "@/lib/auth"
+import { ARTICLE_TITLE_MAX_LENGTH, ARTICLE_TITLE_MIN_LENGTH } from "@/lib/blog/validation"
 import { createClient } from "@/lib/supabase/server"
 
 const optionalText = (max: number) =>
@@ -20,7 +21,9 @@ const optionalHttpsUrl = z.preprocess(
 )
 
 const createSchema = z.object({
-  title: z.string().trim().min(5, "Enter a specific article title.").max(180),
+  title: z.string().trim()
+    .min(ARTICLE_TITLE_MIN_LENGTH, `Use at least ${ARTICLE_TITLE_MIN_LENGTH} characters for a specific article title.`)
+    .max(ARTICLE_TITLE_MAX_LENGTH, `Keep the article title to ${ARTICLE_TITLE_MAX_LENGTH} characters or fewer.`),
   kind: z.enum(SEO_KINDS),
   targetQuery: optionalText(180),
   summary: optionalText(1200),

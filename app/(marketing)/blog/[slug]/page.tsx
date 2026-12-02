@@ -20,13 +20,14 @@ export async function generateMetadata({
   const { slug } = await params
   const post = await getPost(slug)
   if (!post) return {}
-  return buildMetadata({
+  const metadata = buildMetadata({
     title: post.meta.title,
     description: post.meta.description,
     path: `/blog/${slug}`,
     type: "article",
     ogTitle: post.meta.title,
   })
+  return { ...metadata, title: { absolute: post.meta.title } }
 }
 
 export default async function Article({

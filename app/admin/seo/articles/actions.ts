@@ -11,6 +11,7 @@ import { boldHeadingLines, normalizeArticleMarkdown } from "@/lib/blog/normalize
 import {
   ARTICLE_QUALITY_MIN_SCORE,
   ARTICLE_TITLE_MAX_LENGTH,
+  ARTICLE_TITLE_MIN_LENGTH,
   markdownSafetyIssues,
   parseSourceUrls,
   publicationReadiness,
@@ -30,7 +31,9 @@ const nullableText = (max: number) => z.preprocess(
 
 const createSchema = z.object({
   seoItemId: z.preprocess((value) => typeof value === "string" && value ? value : null, uuid.nullable()),
-  title: z.string().trim().min(25).max(ARTICLE_TITLE_MAX_LENGTH),
+  title: z.string().trim()
+    .min(ARTICLE_TITLE_MIN_LENGTH, `Use at least ${ARTICLE_TITLE_MIN_LENGTH} characters for the article title.`)
+    .max(ARTICLE_TITLE_MAX_LENGTH, `Keep the article title to ${ARTICLE_TITLE_MAX_LENGTH} characters or fewer.`),
   description: z.string().trim().min(70).max(160),
   kind: z.enum(["applicant_question", "official_update", "guide", "article_refresh", "news_analysis"]),
   targetQuery: nullableText(180),
@@ -43,7 +46,9 @@ const createSchema = z.object({
 
 const editorSchema = z.object({
   id: uuid,
-  title: z.string().trim().min(25).max(ARTICLE_TITLE_MAX_LENGTH),
+  title: z.string().trim()
+    .min(ARTICLE_TITLE_MIN_LENGTH, `Use at least ${ARTICLE_TITLE_MIN_LENGTH} characters for the article title.`)
+    .max(ARTICLE_TITLE_MAX_LENGTH, `Keep the article title to ${ARTICLE_TITLE_MAX_LENGTH} characters or fewer.`),
   slug: z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(120),
   description: z.string().trim().max(180),
   tag: z.string().trim().min(2).max(50),

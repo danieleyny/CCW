@@ -35,7 +35,10 @@ import type { BlogPostRow, SeoContentRow } from "@/lib/admin/articles"
 import {
   ARTICLE_QUALITY_MIN_SCORE,
   ARTICLE_TITLE_MAX_LENGTH,
+  ARTICLE_TITLE_MIN_LENGTH,
+  ARTICLE_TITLE_RECOMMENDED_LENGTH,
   articleWordCount,
+  fitArticleTitle,
   publicationReadiness,
 } from "@/lib/blog/validation"
 import { cn } from "@/lib/utils"
@@ -97,6 +100,7 @@ export function ArticleStudio({ article, seoItem, notice, error, aiEnabled }: { 
   const [sourceNotes, setSourceNotes] = useState(article.source_notes ?? "")
   const [needsLegalReview, setNeedsLegalReview] = useState(article.needs_legal_review)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
+  const titleRef = useRef<HTMLInputElement>(null)
   const published = article.status === "published"
   const words = articleWordCount(content)
   const sourceUrls = useMemo(() => sources.split(/[\n,]/).map((value) => value.trim()).filter((value) => value.startsWith("https://")), [sources])
@@ -113,6 +117,14 @@ export function ArticleStudio({ article, seoItem, notice, error, aiEnabled }: { 
     window.addEventListener("beforeunload", warn)
     return () => window.removeEventListener("beforeunload", warn)
   }, [dirty])
+
+  useEffect(() => {
+    titleRef.current?.setCustomValidity(
+      title.length > ARTICLE_TITLE_MAX_LENGTH
+        ? `Keep the article title to ${ARTICLE_TITLE_MAX_LENGTH} characters or fewer.`
+        : ""
+    )
+  }, [title])
 
   function insertMarkdown(prefix: string, suffix = "", placeholder = "text") {
     const element = bodyRef.current
@@ -154,8 +166,9 @@ export function ArticleStudio({ article, seoItem, notice, error, aiEnabled }: { 
 
             <div className="mt-6 space-y-5">
               <div>
-                <div className="flex items-center justify-between gap-3"><label htmlFor="article-title" className="text-sm font-semibold text-[var(--text-hi)]">Article title <span className={cn("ml-2 text-xs font-normal", title.length >= 25 && title.length <= ARTICLE_TITLE_MAX_LENGTH ? "text-[#18794E]" : "text-[var(--text-low)]")}>{title.length}/{ARTICLE_TITLE_MAX_LENGTH}</span></label><CopyValueButton value={title} label="article title" /></div>
-                <input id="article-title" name="title" required minLength={25} maxLength={ARTICLE_TITLE_MAX_LENGTH} value={title} onChange={(event) => setTitle(event.target.value)} disabled={published} className="mt-2 min-h-12 w-full rounded-xl border border-[var(--hairline)] bg-white px-4 text-lg disabled:bg-[var(--surface-2)]" />
+                <div className="flex items-center justify-between gap-3"><label htmlFor="article-title" className="text-sm font-semibold text-[var(--text-hi)]">Article title <span className={cn("ml-2 text-xs font-normal", title.length > ARTICLE_TITLE_MAX_LENGTH ? "text-red-600" : title.length > ARTICLE_TITLE_RECOMMENDED_LENGTH ? "text-[#8A5B00]" : title.length >= ARTICLE_TITLE_MIN_LENGTH ? "text-[#18794E]" : "text-[var(--text-low)]")}>{title.length}/{ARTICLE_TITLE_MAX_LENGTH}</span></label><CopyValueButton value={title} label="article title" /></div>
+                <input ref={titleRef} id="article-title" name="title" required minLength={ARTICLE_TITLE_MIN_LENGTH} value={title} onChange={(event) => setTitle(event.target.value)} disabled={published} aria-invalid={title.length > ARTICLE_TITLE_MAX_LENGTH} aria-describedby="article-title-help" className={cn("mt-2 min-h-12 w-full rounded-xl border bg-white px-4 text-lg disabled:bg-[var(--surface-2)]", title.length > ARTICLE_TITLE_MAX_LENGTH ? "border-red-300" : "border-[var(--hairline)]")} />
+                <div id="article-title-help" className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs leading-5 text-[var(--text-low)]"><span>{title.length > ARTICLE_TITLE_MAX_LENGTH ? `Nothing was cut off. Shorten by ${title.length - ARTICLE_TITLE_MAX_LENGTH} characters before saving.` : title.length > ARTICLE_TITLE_RECOMMENDED_LENGTH ? `${ARTICLE_TITLE_RECOMMENDED_LENGTH} or fewer is recommended for search display; this title is still allowed.` : `${ARTICLE_TITLE_RECOMMENDED_LENGTH} characters or fewer is ideal for search display.`}</span>{!published && title.length > ARTICLE_TITLE_RECOMMENDED_LENGTH ? <button type="button" onClick={() => setTitle(fitArticleTitle(title))} className="min-h-9 rounded-lg border border-[var(--hairline)] bg-white px-3 font-semibold text-[var(--text-hi)] hover:bg-[var(--surface-2)]">Fit to {ARTICLE_TITLE_RECOMMENDED_LENGTH}</button> : null}</div>
               </div>
               <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px]">
                 <div>

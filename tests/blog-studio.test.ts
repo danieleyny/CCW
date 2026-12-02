@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest"
 import {
   ARTICLE_TITLE_MAX_LENGTH,
+  ARTICLE_TITLE_RECOMMENDED_LENGTH,
   articleWordCount,
+  fitArticleTitle,
   generatedDraftIssues,
   markdownSafetyIssues,
   parseSourceUrls,
@@ -79,11 +81,32 @@ describe("article studio guardrails", () => {
     expect(publicationReadiness({ ...base, factCheckedAt: "2026-11-25", legalReviewedAt: "2026-11-25" }).score).toBeGreaterThanOrEqual(90)
   })
 
-  it("blocks article titles that would make the rendered search title too long", () => {
+  it("blocks article titles only beyond the hard editorial ceiling", () => {
     const title = "X".repeat(ARTICLE_TITLE_MAX_LENGTH + 1)
     expect(generatedDraftIssues("## One\n\n## Two\n\n## Sources", { title })).toEqual(expect.arrayContaining([
-      expect.stringMatching(/full search title/),
+      expect.stringMatching(/article title/),
     ]))
+  })
+
+  it("accepts longer question titles while recommending a focused search title", () => {
+    const title = "X".repeat(ARTICLE_TITLE_RECOMMENDED_LENGTH + 5)
+    const report = publicationReadiness({
+      title,
+      slug: "longer-question-title",
+      description: "A clear and properly sized search description for this verified licensing guide.",
+      content: "",
+      sourceUrls: [],
+      sourceNotes: "",
+      needsLegalReview: false,
+    })
+    expect(report.checks.find((check) => check.key === "title")?.passed).toBe(true)
+    expect(report.checks.find((check) => check.key === "title_focus")?.passed).toBe(false)
+  })
+
+  it("fits pasted recommendations at a word boundary without silent clipping", () => {
+    const fitted = fitArticleTitle("What New York City concealed carry applicants should know about proof of residence?")
+    expect(fitted.length).toBeLessThanOrEqual(ARTICLE_TITLE_RECOMMENDED_LENGTH)
+    expect(fitted).toBe("What New York City concealed carry applicants should know?")
   })
 
   it("blocks structurally weak copy even when it is long enough", () => {

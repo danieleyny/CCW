@@ -5,6 +5,7 @@ import { generateText, Output } from "ai"
 import { z } from "zod"
 import {
   ARTICLE_TITLE_MAX_LENGTH,
+  ARTICLE_TITLE_RECOMMENDED_LENGTH,
   generatedDraftIssues,
   slugifyArticle,
   unsupportedNumericClaims,
@@ -284,7 +285,7 @@ Non-negotiable rules:
 - Do not add facts from memory. If the supplied evidence is insufficient, choose a narrower topic.
 - Use ordinary Markdown only: no HTML, JSX, MDX, images, code fences or tables.
 - Write 900–1,300 words. Start with an exact ## The short answer heading followed by one 2–3 sentence paragraph that directly answers the title question from the supplied evidence. Do not repeat the article title in the body.
-- Write a specific article title between 25 and ${ARTICLE_TITLE_MAX_LENGTH} characters. This limit includes room for the site-name suffix in search results.
+- Write a specific article title between 25 and ${ARTICLE_TITLE_RECOMMENDED_LENGTH} characters. Titles up to ${ARTICLE_TITLE_MAX_LENGTH} characters are accepted, but the shorter target is preferred for search display.
 - Use at least three level-two headings written exactly as ## Heading. Never add a level-one # heading or use bold paragraphs as headings.
 - Write every section title as ## Title on its own line. For document lists use - **Item** — short description; for steps use 1. **Step** — short description; for callouts use > **Label:** text.
 - If the article explains who submits the application, include ## Your role in the application and state that the applicant submits their own application.
