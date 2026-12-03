@@ -40,12 +40,19 @@ export function PrepareInvestigationForms() {
         <ul className="mt-2 space-y-1 text-xs">
           {forms.map((f) => (
             <li key={f.url}>
-              <a href={f.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-signal underline">
+              <a href={f.url} download className="inline-flex items-center gap-1 text-signal underline">
                 <Download className="size-3" /> {f.name}
               </a>
             </li>
           ))}
         </ul>
+      )}
+      {forms.length > 0 && (
+        <p className="mt-2 text-xs text-text-mid">
+          Save the HIPAA form first, then open it in a PDF app to fill it in and save a copy.
+          Sign it and upload the signed copy to your checklist. Adobe Acrobat Reader can help
+          if your phone only offers Print.
+        </p>
       )}
     </div>
   )

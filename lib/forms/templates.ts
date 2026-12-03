@@ -478,10 +478,10 @@ export const FORM_TEMPLATES: Record<string, FormTemplate> = {
     }),
   },
 
-  // ── HIPAA medical release — ENCRYPTED, no fields for pdf-lib → download only ─
+  // ── HIPAA medical release — saveable copy of the official OCA 960 ─
   nypd_hipaa_release: {
     key: "nypd_hipaa_release",
-    file: "hippa-med.pdf",
+    file: "hipaa-oca-960-saveable.pdf",
     officialTitle: "H.I.P.P.A. Medical Release",
     issuingAuthority: "NYPD License Division",
     sourceUrl: `${BASE}/hippa-med`,

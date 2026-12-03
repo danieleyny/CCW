@@ -293,10 +293,15 @@ export function RequirementAction({
               </a>
             </Button>
             <Button asChild variant="outline" size="sm">
-              <a href="/portal/forms/release-medical" target="_blank" rel="noreferrer">
-                <Download className="size-4" /> HIPAA medical release
+              <a href="/portal/forms/release-medical" download="hipaa-medical-release.pdf">
+                <Download className="size-4" /> Download HIPAA medical release
               </a>
             </Button>
+            <p className="text-xs text-text-mid sm:col-span-2">
+              Save the blank form to your device first. Open it in a PDF app, complete it,
+              then save a copy with your answers. Sign it and upload the signed copy here.
+              If your phone only offers Print, use a PDF app such as Adobe Acrobat Reader.
+            </p>
           </div>
         )}
 

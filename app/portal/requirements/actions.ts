@@ -977,11 +977,10 @@ export async function prepareInvestigationForms(
   const f = await resolveFacts(admin, actor.caseId)
   const vals = { fullName: f["applicant.fullName"] || actor.clientName, address: f["applicant.fullAddress"], dob: f["applicant.dob"] }
 
-  // The employment form is fillable; the HIPAA release is encrypted (no fields for
-  // pdf-lib) so we hand over the blank official PDF to complete by hand.
+  // The HIPAA release is provided blank for the applicant to complete themselves.
   const specs = [
     { key: "nypd_employment_record_request", type: "employment_authorization" as const, file: "employment-record-request.pdf", label: "Employment record request", fill: true },
-    { key: "nypd_hipaa_release", type: "hipaa_release" as const, file: "hipaa-medical-release.pdf", label: "HIPAA medical release (blank — complete by hand)", fill: false },
+    { key: "nypd_hipaa_release", type: "hipaa_release" as const, file: "hipaa-medical-release.pdf", label: "Download HIPAA medical release", fill: false },
   ]
 
   // Clear any prior copies so re-preparing doesn't pile up duplicates.
@@ -1014,7 +1013,7 @@ export async function prepareInvestigationForms(
       template_key: spec.key,
       template_sha256: doc.sha256,
     })
-    const { data: signed } = await admin.storage.from("documents").createSignedUrl(path, 300)
+    const { data: signed } = await admin.storage.from("documents").createSignedUrl(path, 300, { download: spec.file })
     if (signed?.signedUrl) out.push({ name: spec.label, url: signed.signedUrl })
   }
 

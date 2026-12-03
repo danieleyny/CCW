@@ -102,8 +102,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ key
       break
     }
     case "release-medical": {
-      // The HIPAA medical release (OCA Form 960) — encrypted, no fillable fields and a
-      // full-SSN field we intentionally never prefill. Hand over the blank official PDF.
+      // OCA Form 960 is delivered blank; the full-SSN field is never prefilled.
+      // The bundled copy preserves the official form fields while allowing users to save.
       const doc = rawTemplate("nypd_hipaa_release")
       if (!doc) return new Response("Unknown document", { status: 404 })
       pdf = doc.bytes
