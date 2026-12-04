@@ -26,6 +26,7 @@ export async function payPending(paymentId: string): Promise<CheckoutResult> {
     .maybeSingle() // RLS → only the client's own payment
   if (!payment) return { error: "Payment not found" }
   if (payment.status === "paid") return { error: "Already paid" }
+  if (payment.package_key === "armed_guard") return { error: "Please use the armed-guard enrollment page to pay." }
 
   const stripe = getStripe()
   if (!stripe) return { disabled: true }

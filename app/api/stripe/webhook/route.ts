@@ -11,6 +11,7 @@ import { sendEmail } from "@/lib/email"
 import { renderEmail } from "@/lib/email/template"
 import { BRANDS } from "@/config/brands"
 import { brandUrl } from "@/lib/brand/origin"
+import { ARMED_GUARD_PACKAGE_KEY, verifyGuardPayment } from "@/lib/armed-guard/checkout"
 
 /**
  * Stripe webhook handler — scaffolded behind the STRIPE_ENABLED flag. When
@@ -52,6 +53,87 @@ export async function POST(request: NextRequest) {
   // The generated database types intentionally lag the just-added training
   // migration during rollout; keep the privileged training branch isolated.
   const trainingDb = supabase as any
+
+  // Guard fulfillment is deliberately processed before the legacy event ledger:
+  // that ledger records receipt before side effects and would otherwise swallow
+  // a retried event after a temporary database failure. The guard RPC itself
+  // locks rows and is idempotent, so a 500 can safely trigger a Stripe retry.
+  if (["checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed"].includes(event.type)) {
+    const session = event.data.object as Stripe.Checkout.Session
+    if (session.metadata?.package_key === ARMED_GUARD_PACKAGE_KEY) {
+      const paymentId = session.metadata.payment_id
+      if (!paymentId) return NextResponse.json({ error: "Missing guard payment id" }, { status: 400 })
+      const { data: payment, error: paymentError } = await supabase.from("payments")
+        .select("id, case_id, client_id, amount_cents, brand, package_key, stripe_session_id, status")
+        .eq("id", paymentId).maybeSingle()
+      if (paymentError) return NextResponse.json({ error: "Payment lookup failed" }, { status: 500 })
+      const { data: enrollment, error: enrollmentError } = await supabase.from("armed_guard_enrollments")
+        .select("id, case_id, client_id").eq("payment_id", paymentId).maybeSingle()
+      if (enrollmentError) return NextResponse.json({ error: "Enrollment lookup failed" }, { status: 500 })
+      if (!payment || !enrollment || payment.case_id !== enrollment.case_id || payment.client_id !== enrollment.client_id) {
+        console.error("[armed-guard] webhook payment/enrollment mismatch")
+        return NextResponse.json({ error: "Enrollment mismatch" }, { status: 400 })
+      }
+      if (event.type === "checkout.session.async_payment_failed") {
+        if (session.id !== payment.stripe_session_id || session.metadata.case_id !== enrollment.case_id ||
+            session.metadata.client_id !== enrollment.client_id || session.metadata.brand !== "gln") {
+          return NextResponse.json({ error: "Failed payment mismatch" }, { status: 400 })
+        }
+        if (payment.status === "paid") return NextResponse.json({ received: true })
+        const failed = await supabase.from("armed_guard_enrollments").update({ status: "review" })
+          .eq("id", enrollment.id).in("status", ["pending", "checkout_started"])
+        if (failed.error) return NextResponse.json({ error: "Could not record failed payment" }, { status: 500 })
+        // Keep the case locked. A person must reconcile before any new attempt;
+        // no success or confirmation is shown to the applicant.
+        const title = "Review failed armed-guard payment"
+        const { data: existing } = await supabase.from("tasks").select("id").eq("case_id", enrollment.case_id)
+          .eq("title", title).eq("status", "open").limit(1).maybeSingle()
+        if (!existing) {
+          const { error } = await supabase.from("tasks").insert({ case_id: enrollment.case_id, title,
+            description: "Stripe reported that the guard payment failed. Check payment status before offering another checkout.", priority: 1, status: "open" })
+          if (error) return NextResponse.json({ error: "Could not record failed payment" }, { status: 500 })
+        }
+        return NextResponse.json({ received: true })
+      }
+      if (session.payment_status === "unpaid") return NextResponse.json({ received: true, pending: true })
+      const verified = verifyGuardPayment({
+        paymentId: payment.id, caseId: enrollment.case_id, clientId: enrollment.client_id,
+        sessionId: session.id, expectedSessionId: payment.stripe_session_id ?? "",
+        packageKey: payment.package_key, brand: payment.brand, amountCents: session.amount_total ?? -1,
+        expectedAmountCents: payment.amount_cents, paymentStatus: session.payment_status,
+        currency: session.currency, metadata: session.metadata,
+      })
+      if (!verified.accepted) {
+        console.error("[armed-guard] payment verification failed", verified.reason)
+        const title = "URGENT: review armed-guard payment mismatch"
+        const { data: existing } = await supabase.from("tasks").select("id").eq("case_id", enrollment.case_id)
+          .eq("title", title).eq("status", "open").limit(1).maybeSingle()
+        if (!existing) {
+          const { error } = await supabase.from("tasks").insert({ case_id: enrollment.case_id, title,
+            description: "Stripe reported a payment that did not match the expected guard enrollment. Reconcile the payment before granting access.", priority: 1, status: "open" })
+          if (error) return NextResponse.json({ error: "Could not record mismatch" }, { status: 500 })
+        }
+        const review = await supabase.from("armed_guard_enrollments").update({ status: "review" })
+          .eq("id", enrollment.id).in("status", ["pending", "checkout_started"])
+        if (review.error) return NextResponse.json({ error: "Could not record review" }, { status: 500 })
+        return NextResponse.json({ received: true, review: true })
+      }
+      const intent = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id ?? ""
+      const { error } = await supabase.rpc("fulfill_guard_payment", { p_payment_id: payment.id, p_session_id: session.id, p_payment_intent: intent })
+      if (error) {
+        console.error("[armed-guard] fulfillment failed", error.code)
+        return NextResponse.json({ error: "Fulfillment failed" }, { status: 500 })
+      }
+      try {
+        await maybeAdvanceStage(supabase, enrollment.case_id, "signed_up_paid", "armed_guard.payment_confirmed")
+        await autoAssignConciergeAgent(supabase, enrollment.case_id)
+      } catch (error) {
+        console.error("[armed-guard] post-payment routing failed", error instanceof Error ? error.name : "unknown")
+        return NextResponse.json({ error: "Post-payment routing failed" }, { status: 500 })
+      }
+      return NextResponse.json({ received: true })
+    }
+  }
 
   // SEC-23 — idempotency ledger. Stripe delivers each event at-least-once (and
   // an attacker who replays a captured body can't pass signature verification,

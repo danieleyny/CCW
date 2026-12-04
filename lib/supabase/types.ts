@@ -111,6 +111,32 @@ export type Database = {
           },
         ]
       }
+      armed_guard_enrollments: {
+        Row: {
+          id: string; profile_id: string; client_id: string; case_id: string
+          payment_id: string | null; employer_name: string; residence: string
+          employer_support: string; guard_registration: string; pistol_license: string
+          status: string; created_at: string; updated_at: string
+        }
+        Insert: {
+          id?: string; profile_id: string; client_id: string; case_id: string
+          payment_id?: string | null; employer_name: string; residence: string
+          employer_support: string; guard_registration: string; pistol_license: string
+          status?: string; created_at?: string; updated_at?: string
+        }
+        Update: {
+          id?: string; profile_id?: string; client_id?: string; case_id?: string
+          payment_id?: string | null; employer_name?: string; residence?: string
+          employer_support?: string; guard_registration?: string; pistol_license?: string
+          status?: string; created_at?: string; updated_at?: string
+        }
+        Relationships: [
+          { foreignKeyName: "armed_guard_enrollments_case_id_fkey"; columns: ["case_id"]; isOneToOne: true; referencedRelation: "cases"; referencedColumns: ["id"] },
+          { foreignKeyName: "armed_guard_enrollments_client_id_fkey"; columns: ["client_id"]; isOneToOne: false; referencedRelation: "clients"; referencedColumns: ["id"] },
+          { foreignKeyName: "armed_guard_enrollments_payment_id_fkey"; columns: ["payment_id"]; isOneToOne: true; referencedRelation: "payments"; referencedColumns: ["id"] },
+          { foreignKeyName: "armed_guard_enrollments_profile_id_fkey"; columns: ["profile_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ]
+      }
       appointments: {
         Row: {
           case_id: string | null
@@ -6234,6 +6260,17 @@ export type Database = {
             Returns: string
           }
       case_client_is_me: { Args: { p_case_id: string }; Returns: boolean }
+      create_guard_enrollment: {
+        Args: {
+          p_profile_id: string; p_case_id: string; p_employer_name: string; p_residence: string
+          p_employer_support: string; p_guard_registration: string; p_pistol_license: string
+        }
+        Returns: string
+      }
+      fulfill_guard_payment: {
+        Args: { p_payment_id: string; p_session_id: string; p_payment_intent: string }
+        Returns: string
+      }
       case_visible: { Args: { p_case_id: string }; Returns: boolean }
       choose_instructor: {
         Args: { p_instructor_id: string; p_offer_id: string }

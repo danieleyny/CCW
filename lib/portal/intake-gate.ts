@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import type { MyCase } from "@/lib/portal"
 import type { CaseStageKey } from "@/config/stages"
+import { guardCaseAccess } from "@/lib/armed-guard/access"
 
 /**
  * Soft onboarding gate. A brand-new applicant is carried straight to the ONE
@@ -29,6 +30,7 @@ const EARLY_STAGES: CaseStageKey[] = ["lead"]
 // are account-data pages that must always be reachable (a new applicant may open
 // "Your details" to enter their facts before, or instead of stepping through, intake).
 const EXEMPT_PREFIXES = [
+  "/portal/armed-guard",
   "/portal/license-path",
   "/portal/choose-path",
   "/portal/intake",
@@ -75,6 +77,22 @@ export async function resolveOnboardingRedirect(
   pathname: string,
   myCase: MyCase
 ): Promise<string | null> {
+  if (!pathname.startsWith("/portal/armed-guard") && !pathname.startsWith("/portal/profile") && !pathname.startsWith("/portal/privacy")) {
+    const access = await guardCaseAccess(myCase.id)
+    if (access.guard && !access.allowed) return "/portal/armed-guard"
+    // A paid self-funded guard must enter their own guard intake, even before
+    // the employer has been connected. Do not route them to the CCW selector.
+    if (access.guard && access.allowed && pathname !== "/portal/intake" && !pathname.startsWith("/portal/intake/")) {
+      const db = await createClient()
+      const { data: intake } = await db.from("intake_sessions").select("completed_at").eq("case_id", myCase.id).maybeSingle()
+      if (!intake?.completed_at) return "/portal/intake"
+      // Guard-specific document and checklist pages have not yet been walked;
+      // keep applicants on their own workspace rather than silently showing the
+      // regular concealed-carry portal. Messaging stays available.
+      if (!pathname.startsWith("/portal/messages")) return "/portal/armed-guard"
+      return null
+    }
+  }
   // Cheap, pure short-circuit first.
   if (EXEMPT_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null
 

@@ -28,7 +28,11 @@ export function ArmedGuardInterestForm() {
   if (state.ok) return (
     <div role="status" className="rounded-xl border border-ok/30 bg-ok/8 p-6">
       <h2 className="font-display text-2xl">Your request is in.</h2>
-      <p className="mt-3 text-text-mid">Our team will review your information and contact you to discuss the right next step and enrollment. No payment has been taken.</p>
+      {state.signinSent ? (
+        <p className="mt-3 text-text-mid">Check your email for a secure sign-in link. After signing in, you can continue your enrollment. No payment has been taken yet.</p>
+      ) : (
+        <p className="mt-3 text-text-mid">We couldn&apos;t send your sign-in link just now. Our team will contact you to help you continue. No payment has been taken.</p>
+      )}
     </div>
   )
   return (
@@ -54,7 +58,7 @@ export function ArmedGuardInterestForm() {
       </div>
       <p className="text-sm text-text-mid">Please don’t include identification numbers, medical details, or legal history in this form.</p>
       {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
-      <Button type="submit" size="lg" disabled={pending}>{pending ? "Sending…" : "Request next steps"}</Button>
+      <Button type="submit" size="lg" disabled={pending}>{pending ? "Sending…" : "Continue"}</Button>
     </form>
   )
 }

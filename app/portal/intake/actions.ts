@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { maybeAdvanceStage } from "@/lib/cases/advance"
 import { requireRole } from "@/lib/auth"
 import { logActivity } from "@/lib/activity"
+import { guardCaseAccess } from "@/lib/armed-guard/access"
 import { eligibilityGate, type WizardAnswers } from "@/lib/intake/answers"
 import { wizardAnswersSchema, completionIssues } from "@/lib/intake/schema"
 import { processIntake, evaluateSubmissionGuard, type SubmissionGuard } from "@/lib/intake/process"
@@ -36,6 +37,7 @@ async function ownedCase(caseId: string) {
     .select("id, client_id, is_renewal, license_track, application_type")
     .eq("id", caseId)
     .maybeSingle()
+  if (data && !(await guardCaseAccess(caseId)).allowed) return null
   return data
 }
 
@@ -63,6 +65,7 @@ function withCanonicalApplicationType(
 /** Get-or-create the resumable intake session for a case. */
 export async function ensureIntakeSession(caseId: string) {
   await requireRole(["client"])
+  if (!(await ownedCase(caseId))) throw new Error("Case unavailable")
   const supabase = await createClient()
   const { data: existing } = await supabase
     .from("intake_sessions")
@@ -239,6 +242,7 @@ export async function updateDisclosureNarrative(
   narrative: string
 ): Promise<SubmissionGuard> {
   await requireRole(["client"])
+  if (!(await ownedCase(caseId))) throw new Error("Case unavailable")
   if (typeof narrative !== "string" || narrative.length > 8000) throw new Error("Invalid narrative")
   const supabase = await createClient()
   const { error } = await supabase

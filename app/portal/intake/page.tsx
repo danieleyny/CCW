@@ -6,6 +6,7 @@ import type { WizardAnswers } from "@/lib/intake/answers"
 import { ensureIntakeSession } from "./actions"
 import { IntakeWizard } from "@/components/portal/intake/intake-wizard"
 import { AI_ENABLED } from "@/lib/ai"
+import { guardCaseAccess } from "@/lib/armed-guard/access"
 import { redirect } from "next/navigation"
 import {
   applicationTypeToLegacyLicenseType,
@@ -36,7 +37,9 @@ export default async function IntakePage() {
       .is("revoked_at", null)
       .limit(1)
       .maybeSingle()
-  if (!myCase.application_type && !sp) redirect("/portal/license-path")
+  const guardAccess = await guardCaseAccess(myCase.id)
+  if (!guardAccess.allowed) redirect("/portal/armed-guard")
+  if (!myCase.application_type && !sp && !guardAccess.guard) redirect("/portal/license-path")
 
   const session = await ensureIntakeSession(myCase.id)
   const completed = !!session.completed_at
@@ -131,6 +134,11 @@ export default async function IntakePage() {
             application, though, is yours — only you can answer these questions, so we start here.
             It takes a few minutes and saves as you go.
           </p>
+        </div>
+      )}
+      {guardAccess.guard && !sp && (
+        <div className="mb-5 rounded-lg border border-brass/30 bg-brass/[0.06] p-4 text-sm">
+          Your personal armed-guard intake can begin now. Our team will confirm the application category and employer paperwork before preparing the final checklist.
         </div>
       )}
       <div className="mb-5">

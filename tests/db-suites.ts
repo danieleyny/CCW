@@ -9,6 +9,11 @@
  * land in the parallel "unit" project and reintroduce the flake.
  */
 export const DB_TEST_FILES = [
+  "tests/armed-guard-email-verification.test.ts",
+  "tests/armed-guard-enrollment-atomic.test.ts",
+  "tests/armed-guard-enrollment-rls.test.ts",
+  "tests/armed-guard-webhook.test.ts",
+  "tests/armed-guard-lead-preservation.test.ts",
   "tests/concierge-reminders.test.ts",
   "tests/concierge-scope.test.ts",
   "tests/concierge-unlock.test.ts",

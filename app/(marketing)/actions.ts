@@ -76,29 +76,29 @@ export async function captureLead(
 
   // Reuse an unclaimed lead with the same email so re-submitting the quiz (or
   // coming back later) doesn't pile up duplicate records.
-  const { data: existing } = await admin
+  let existingQuery = admin
     .from("clients")
     .select("id")
-    .ilike("email", v.email)
     .eq("signup_brand", requestBrand)
     .is("profile_id", null)
     .order("created_at", { ascending: false })
     .limit(1)
-    .maybeSingle()
+  existingQuery = v.source === "armed_guard_interest" ? existingQuery.eq("email", v.email) : existingQuery.ilike("email", v.email)
+  const { data: existing } = await existingQuery.maybeSingle()
 
   // Someone who ALREADY HAS AN ACCOUNT (a claimed client) submitting this public
   // form must NOT spawn a duplicate client + lead case — that's how an applicant
   // ends up with two cases, and a trainer/consultant can get assigned to the empty
   // one by mistake. Attach the inquiry to their existing case, and never overwrite
   // a real account's record from an unauthenticated form.
-  const { data: claimed } = await admin
+  let claimedQuery = admin
     .from("clients")
     .select("id")
-    .ilike("email", v.email)
     .not("profile_id", "is", null)
     .order("created_at", { ascending: false })
     .limit(1)
-    .maybeSingle()
+  claimedQuery = v.source === "armed_guard_interest" ? claimedQuery.eq("email", v.email) : claimedQuery.ilike("email", v.email)
+  const { data: claimed } = await claimedQuery.maybeSingle()
 
   const clientFields = {
     full_name: v.name,
@@ -116,6 +116,10 @@ export async function captureLead(
   if (claimed?.id) {
     // Existing account — attach the inquiry to it, never update it from here.
     client = claimed
+  } else if (existing?.id && v.source === "armed_guard_interest") {
+    // A public guard inquiry must not overwrite a pre-existing lead's contact
+    // or eligibility information. The new inquiry remains in its staff task.
+    client = existing
   } else if (existing?.id) {
     const { data, error } = await admin.from("clients").update(clientFields).eq("id", existing.id).select("id").single()
     if (error || !data) return { error: error?.message ?? "Could not save your details" }

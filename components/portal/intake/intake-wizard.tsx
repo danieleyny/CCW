@@ -241,7 +241,9 @@ export function IntakeWizard({
               ? "premises"
               : "concealed_carry",
       })
-      toast.success("Your personalized requirements were generated.")
+      toast.success(licenseTrack === "sponsored_unresolved"
+        ? "Your answers were saved. Your team will confirm your application category."
+        : "Your personalized requirements were generated.")
       router.refresh()
     } catch {
       toast.error("Generation failed. Try again.")
@@ -416,7 +418,7 @@ export function IntakeWizard({
             <StepDisclosures a={a} patch={patch} aiEnabled={aiEnabled} attempted={stepErrors.length > 0} />
           )}
           {step === 5 && (
-            <StepHistory a={a} patch={patch} attempted={stepErrors.length > 0} isRenewal={isRenewal} applicationType={applicationType} />
+            <StepHistory a={a} patch={patch} attempted={stepErrors.length > 0} isRenewal={isRenewal} applicationType={applicationType} licenseTrack={licenseTrack} />
           )}
           {step === 6 && <StepReview a={a} />}
         </div>
@@ -811,7 +813,7 @@ function StepEligibility({
           >
             <option value="">Select…</option>
             <option value="nyc">NYC resident / place of business</option>
-            <option value="non_resident">Outside NYC with a NY county carry licence (Special Carry)</option>
+            <option value="non_resident">{isGuardTrack ? "Outside New York City" : "Outside NYC with a NY county carry licence (Special Carry)"}</option>
           </select>
           )}
         </Field>
@@ -819,9 +821,13 @@ function StepEligibility({
       {isGuardTrack ? (
         <Field
           label="License type"
-          hint="Your company sponsors this licence. The Carry Guard track is set from your sponsorship — you don't choose it here."
+          hint={licenseTrack === "sponsored_unresolved"
+            ? "Your team will confirm the correct guard category and any required employer sponsorship."
+            : "The guard category is based on your case and sponsorship; you don't choose it here."}
         >
-          <div className={cn(SELECT_CLASS, "flex items-center bg-surface-2/40 text-text-mid")}>Carry Guard</div>
+          <div className={cn(SELECT_CLASS, "flex items-center bg-surface-2/40 text-text-mid")}>
+            {licenseTrack === "sponsored_unresolved" ? "Armed guard — category pending" : licenseTrack === "special_carry_guard" ? "Special Carry Guard" : "Carry Guard"}
+          </div>
         </Field>
       ) : selectedType ? (
         <Field
@@ -1513,12 +1519,16 @@ function StepHistory({
   attempted,
   isRenewal,
   applicationType,
-}: StepProps & { attempted: boolean; isRenewal: boolean; applicationType: ApplicationType | null }) {
+  licenseTrack,
+}: StepProps & { attempted: boolean; isRenewal: boolean; applicationType: ApplicationType | null; licenseTrack: string | null }) {
   const refs = a.references ?? []
   // Track-aware, same source as historyStepIssues: 4 carry / 2 premises / 0 renewal.
   const selectedType = applicationType ?? applicationTypeFromLegacy(a)
   const premisesApplication = isPremisesApplication(selectedType)
-  const refsNeeded = requiredReferences(a, { isRenewal, applicationType: selectedType })
+  const guardTrack = licenseTrack === "carry_guard" || licenseTrack === "special_carry_guard" || licenseTrack === "sponsored_unresolved"
+  const unresolvedGuard = licenseTrack === "sponsored_unresolved"
+  const refsNeeded = requiredReferences(a, { isRenewal, applicationType: selectedType,
+    licenseTrack: guardTrack ? licenseTrack as "carry_guard" | "special_carry_guard" | "sponsored_unresolved" : undefined })
   const social: SocialAccount[] = a.socialAccounts ?? []
   const resHist = a.residenceHistory ?? []
   const empHist = a.employmentHistory ?? []
@@ -1677,7 +1687,7 @@ function StepHistory({
 
       {/* Training is carry-only. Premise Residence applicants should never be
           asked for a course that is not part of their selected path. */}
-      {!premisesApplication && (
+      {!premisesApplication && !guardTrack && (
       <div className="space-y-3">
         <Field
           label="Firearms-safety training (16hr classroom + 2hr live-fire)"
@@ -1730,9 +1740,11 @@ function StepHistory({
       {/* References — optional at intake */}
       <div className="space-y-2">
         <Label className="text-xs">
-          Character references{refsNeeded > 0 ? ` (${refsNeeded} needed before filing)` : " (not required for renewals)"}
+          Character references{unresolvedGuard ? " (requirements to be confirmed)" : refsNeeded > 0 ? ` (${refsNeeded} needed before filing)` : " (not required for renewals)"}
         </Label>
-        {refsNeeded > 0 && (
+        {unresolvedGuard ? (
+          <p className="rounded-md border border-signal/30 bg-signal/5 p-3 text-xs text-text-mid">You can add references later. Your team will confirm the requirements for your application category.</p>
+        ) : refsNeeded > 0 && (
           <p className="rounded-md border border-signal/30 bg-signal/5 p-3 text-xs text-text-mid">
             <b>You can do this later.</b> Your license needs {refsNeeded === 2 ? "two" : "four"} people of good character,
             but you don&apos;t need them now — add any you already have, then finish the rest anytime from
@@ -1774,7 +1786,7 @@ function StepHistory({
 
       {/* Preserve historical carry intake behavior while keeping the new
           Premise Residence path limited to its own relevant information. */}
-      {!premisesApplication && (
+      {!premisesApplication && !guardTrack && (
       <div className="space-y-2">
         <Label className="text-xs">Social-media accounts (last 3 years)</Label>
         <Hint>
