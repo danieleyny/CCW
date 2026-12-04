@@ -31,6 +31,12 @@ describe.skipIf(!reachable)("guard email ownership in local Supabase", () => {
     const claims = await client.auth.getClaims()
     expect(claims.error).toBeNull()
     expect(claims.data?.claims.amr).toEqual(expect.arrayContaining([expect.objectContaining({ method: "otp" })]))
+    const password = `Local-test-${randomUUID()}!`
+    expect((await client.auth.updateUser({ password })).error).toBeNull()
+    await client.auth.signOut()
+    const passwordLogin = await anonClient().auth.signInWithPassword({ email, password })
+    expect(passwordLogin.error).toBeNull()
+    expect(passwordLogin.data.user?.id).toBe(createdUserId)
     const replay = await anonClient().auth.verifyOtp({ token_hash: token!, type: tokenType as "signup" | "magiclink" })
     expect(replay.error).toBeTruthy()
   })

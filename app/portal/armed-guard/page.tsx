@@ -1,7 +1,6 @@
 import Link from "next/link"
 import { requireRole } from "@/lib/auth"
 import { createClient } from "@/lib/supabase/server"
-import { createAdminClient } from "@/lib/supabase/admin"
 import { hasRecentOtp } from "@/lib/armed-guard/identity"
 import { GuardEnrollmentForm } from "@/components/portal/guard-enrollment-form"
 import { GuardCheckoutButton } from "@/components/portal/guard-checkout-button"
@@ -21,21 +20,12 @@ export default async function ArmedGuardPage({ searchParams }: { searchParams: P
     const verified = user.user?.id === auth.userId && !!user.user.email && !user.user.phone &&
       claims?.claims.sub === auth.userId && hasRecentOtp(claims?.claims.amr)
     if (!verified) return <div className="space-y-4"><h1 className="text-2xl font-semibold">Armed guard enrollment</h1>
-      <p>Please use the secure email link from your interest request to start enrollment.</p>
+      <p>Please use a secure email verification link to start enrollment.</p>
       <Link className="underline" href="/armed-guard-interest">Request a new sign-in link</Link></div>
-    const admin = createAdminClient()
-    const { data: lead } = await admin.from("clients").select("eligibility")
-      .eq("email", user.user!.email!.trim().toLowerCase()).eq("signup_brand", "gln")
-      .or(`profile_id.is.null,profile_id.eq.${auth.userId}`)
-      .order("created_at", { ascending: false }).limit(1).maybeSingle()
-    const payload = lead?.eligibility && typeof lead.eligibility === "object" && !Array.isArray(lead.eligibility)
-      ? lead.eligibility.guard_interest : null
-    const initial = payload && typeof payload === "object" && !Array.isArray(payload)
-      ? Object.fromEntries(Object.entries(payload).filter((entry): entry is [string, string] => typeof entry[1] === "string")) : {}
-    return <div className="mx-auto max-w-xl space-y-6"><h1 className="font-display text-3xl">Continue your armed guard request</h1>
-      <p>Confirm these details, then continue to secure payment. The service fee is $1,000; government and training fees are separate.</p>
+    return <div className="mx-auto max-w-xl space-y-6"><h1 className="font-display text-3xl">Set up your armed guard account</h1>
+      <p>Enter your name and choose a password, then continue to secure payment. The service fee is $1,000; government and training fees are separate.</p>
       <p className="text-sm text-text-mid">We&apos;ll review employer support and the appropriate application path. You submit your own application.</p>
-      <GuardEnrollmentForm initial={initial} /></div>
+      <GuardEnrollmentForm /></div>
   }
 
   if (enrollment.status === "paid") {

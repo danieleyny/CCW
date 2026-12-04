@@ -114,19 +114,19 @@ export type Database = {
       armed_guard_enrollments: {
         Row: {
           id: string; profile_id: string; client_id: string; case_id: string
-          payment_id: string | null; employer_name: string; residence: string
+          payment_id: string | null; employer_name: string | null; residence: string | null
           employer_support: string; guard_registration: string; pistol_license: string
           status: string; created_at: string; updated_at: string
         }
         Insert: {
           id?: string; profile_id: string; client_id: string; case_id: string
-          payment_id?: string | null; employer_name: string; residence: string
+          payment_id?: string | null; employer_name?: string | null; residence?: string | null
           employer_support: string; guard_registration: string; pistol_license: string
           status?: string; created_at?: string; updated_at?: string
         }
         Update: {
           id?: string; profile_id?: string; client_id?: string; case_id?: string
-          payment_id?: string | null; employer_name?: string; residence?: string
+          payment_id?: string | null; employer_name?: string | null; residence?: string | null
           employer_support?: string; guard_registration?: string; pistol_license?: string
           status?: string; created_at?: string; updated_at?: string
         }
@@ -6262,7 +6262,7 @@ export type Database = {
       case_client_is_me: { Args: { p_case_id: string }; Returns: boolean }
       create_guard_enrollment: {
         Args: {
-          p_profile_id: string; p_case_id: string; p_employer_name: string; p_residence: string
+          p_profile_id: string; p_case_id: string; p_employer_name: string | null; p_residence: string | null
           p_employer_support: string; p_guard_registration: string; p_pistol_license: string
         }
         Returns: string

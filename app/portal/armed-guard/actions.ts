@@ -14,11 +14,8 @@ import { brandUrl } from "@/lib/brand/origin"
 import { ARMED_GUARD_PACKAGE_KEY, ARMED_GUARD_PRICE_CENTS } from "@/lib/armed-guard/checkout"
 
 const selection = z.object({
-  employer: z.string().trim().min(2).max(160),
-  residence: z.enum(["nyc", "ny_outside", "outside_ny"]),
-  employerSupport: z.enum(["yes", "no", "unsure"]),
-  guardRegistration: z.enum(["yes", "no", "unsure"]),
-  pistolLicense: z.enum(["yes", "no", "unsure"]),
+  fullName: z.string().trim().min(2).max(160),
+  password: z.string().min(8).max(128),
 })
 
 export type GuardSetupState = { error?: string }
@@ -27,7 +24,7 @@ export async function prepareGuardEnrollment(_prev: GuardSetupState, form: FormD
   const auth = await requireRole(["client"])
   if (await getRequestBrandKey() !== "gln") return { error: "Please continue on Gun License NYC." }
   const values = selection.safeParse(Object.fromEntries(form))
-  if (!values.success) return { error: "Please complete each field." }
+  if (!values.success) return { error: "Enter your name and a password of at least 8 characters." }
   const supabase = await createClient()
   const [{ data: userData }, { data: claims }] = await Promise.all([supabase.auth.getUser(), supabase.auth.getClaims()])
   if (!userData.user?.email || userData.user.id !== auth.userId || claims?.claims.sub !== auth.userId ||
@@ -44,23 +41,23 @@ export async function prepareGuardEnrollment(_prev: GuardSetupState, form: FormD
   if (claimed?.some((row) => row.profile_id !== auth.userId)) {
     return { error: "An existing account needs review. Please contact our team before continuing." }
   }
-  const { data: lead } = await admin.from("clients").select("full_name")
-    .eq("email", email).eq("signup_brand", "gln").is("profile_id", null)
-    .order("created_at", { ascending: false }).limit(1).maybeSingle()
+  // A recent email OTP proves the caller controls this address before a
+  // password is set or an existing lead can be linked to their account.
+  const passwordResult = await supabase.auth.updateUser({ password: values.data.password })
+  if (passwordResult.error) return { error: "We couldn't set your password. Please request a new secure email link and try again." }
   try {
     await ensureClientCaseForProfile(admin, {
-      profileId: auth.userId, email, fullName: lead?.full_name || auth.profile.full_name || email, brand: "gln", exactLeadEmail: true,
+      profileId: auth.userId, email, fullName: values.data.fullName, brand: "gln", exactLeadEmail: true,
     })
   } catch {
     return { error: "We couldn't set up your account. Please contact our team." }
   }
   const kase = await getMyCase()
   if (!kase || kase.brand !== "gln") return { error: "We couldn't locate your Gun License NYC case." }
-  const v = values.data
   const { error } = await admin.rpc("create_guard_enrollment", {
-    p_profile_id: auth.userId, p_case_id: kase.id, p_employer_name: v.employer,
-    p_residence: v.residence, p_employer_support: v.employerSupport,
-    p_guard_registration: v.guardRegistration, p_pistol_license: v.pistolLicense,
+    p_profile_id: auth.userId, p_case_id: kase.id, p_employer_name: null,
+    p_residence: null, p_employer_support: "unsure",
+    p_guard_registration: "unsure", p_pistol_license: "unsure",
   })
   if (error) return { error: "Your existing application needs a team review before guard enrollment. Please contact us." }
   redirect("/portal/armed-guard")

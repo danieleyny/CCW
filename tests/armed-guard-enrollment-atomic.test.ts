@@ -10,7 +10,7 @@ let enrollmentId = ""
 let paymentId = ""
 let otherCaseId = ""
 let existingPaymentId = ""
-const fields = { p_employer_name: "Example Security", p_residence: "nyc", p_employer_support: "unsure", p_guard_registration: "yes", p_pistol_license: "unsure" }
+const fields = { p_employer_name: null, p_residence: null, p_employer_support: "unsure", p_guard_registration: "unsure", p_pistol_license: "unsure" }
 
 describe.skipIf(!reachable)("atomic armed-guard enrollment (local only)", () => {
   beforeAll(async () => {
@@ -39,11 +39,13 @@ describe.skipIf(!reachable)("atomic armed-guard enrollment (local only)", () => 
     enrollmentId = first.data!
     const again = await admin.rpc("create_guard_enrollment", args)
     expect(again.data).toBe(enrollmentId)
-    const result = await admin.from("armed_guard_enrollments").select("payment_id, status").eq("id", enrollmentId).single()
+    const result = await admin.from("armed_guard_enrollments").select("payment_id, status, employer_name, residence").eq("id", enrollmentId).single()
     paymentId = result.data?.payment_id ?? ""
     const payments = await admin.from("payments").select("amount_cents, currency, status, package_key").eq("case_id", caseId)
     expect(payments.data).toEqual([{ amount_cents: 100000, currency: "usd", status: "pending", package_key: "armed_guard" }])
     expect(result.data?.status).toBe("pending")
+    expect(result.data?.employer_name).toBeNull()
+    expect(result.data?.residence).toBeNull()
   })
   it("does not repurpose an existing payment or allow direct client execution", async () => {
     const args = { p_profile_id: profileId, p_case_id: otherCaseId, ...fields }
