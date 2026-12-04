@@ -166,7 +166,7 @@ export async function processIntake(
   // V3-P1 — renewal comes from the case, not the wizard.
   const { data: kase } = await admin
     .from("cases")
-    .select("is_renewal, client_id, application_type")
+    .select("is_renewal, client_id, application_type, license_track")
     .eq("id", caseId)
     .maybeSingle()
   const isRenewal = !!kase?.is_renewal
@@ -190,9 +190,18 @@ export async function processIntake(
     .from("case_sponsorships")
     .select("id")
     .eq("case_id", caseId)
+    .is("revoked_at", null)
     .limit(1)
     .maybeSingle()
   const isSponsored = !!sponsorship
+  // An independently paying guard may not yet have an employer sponsorship.
+  // That is NOT a concealed-carry election. Hold the NYPD requirements until a
+  // real sponsorship is recorded instead of silently generating the wrong set.
+  const isGuardAwaitingSponsor = !isSponsored && (
+    kase?.license_track === "sponsored_unresolved" ||
+    kase?.license_track === "carry_guard" ||
+    kase?.license_track === "special_carry_guard"
+  )
   let armed: ArmedTrackResult | null = null
   if (isSponsored) {
     armed = resolveArmedTrack(answers)
@@ -205,8 +214,9 @@ export async function processIntake(
   }
 
   let result: { applicable: number }
-  if (isSponsored && !armed!.isArmedGuard) {
-    // Unresolved — seed only the company packet, hold the applicant NYPD set.
+  if (isGuardAwaitingSponsor || (isSponsored && !armed!.isArmedGuard)) {
+    // Unresolved — hold the applicant NYPD set. If a sponsor exists, its
+    // company packet is materialized below; otherwise do not invent one.
     result = { applicable: 0 }
   } else {
     result = await materializeCaseRequirements(
@@ -367,7 +377,7 @@ function trackFromAnswers(
 
 export interface SubmissionGuard {
   ok: boolean
-  blockers: { kind: "disclosure_narrative" | "requirements_pending"; detail: string }[]
+  blockers: { kind: "disclosure_narrative" | "requirements_pending" | "track_unresolved"; detail: string }[]
   emptyNarrativeCount: number
   pendingCount: number
 }
@@ -377,6 +387,11 @@ export interface SubmissionGuard {
  * narrative is empty or any applicable requirement is still pending.
  */
 export async function evaluateSubmissionGuard(db: DB, caseId: string): Promise<SubmissionGuard> {
+  const { data: kase, error: caseError } = await db
+    .from("cases")
+    .select("license_track")
+    .eq("id", caseId)
+    .maybeSingle()
   const { data: disc } = await db
     .from("disclosures")
     .select("id, narrative")
@@ -390,6 +405,18 @@ export async function evaluateSubmissionGuard(db: DB, caseId: string): Promise<S
   const pending = (reqs ?? []).filter((r) => r.status === "pending")
 
   const blockers: SubmissionGuard["blockers"] = []
+  let missingGuardSponsor = false
+  if (kase && (kase.license_track === "carry_guard" || kase.license_track === "special_carry_guard")) {
+    const { data, error } = await db.from("case_sponsorships").select("id")
+      .eq("case_id", caseId).is("revoked_at", null).limit(1).maybeSingle()
+    missingGuardSponsor = !!error || !data
+  }
+  if (caseError || !kase || kase.license_track === "sponsored_unresolved" || missingGuardSponsor) {
+    blockers.push({
+      kind: "track_unresolved",
+      detail: "The application category is not yet confirmed. Your team will help you determine the next step.",
+    })
+  }
   if (emptyNarr.length) {
     blockers.push({
       kind: "disclosure_narrative",

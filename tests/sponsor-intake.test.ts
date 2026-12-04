@@ -6,7 +6,8 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { adminClient, supabaseReachable } from "./helpers/supabase"
-import { processIntake } from "@/lib/intake/process"
+import { evaluateSubmissionGuard, processIntake } from "@/lib/intake/process"
+import { evaluatePreFilingGate } from "@/lib/qa-gate"
 import type { WizardAnswers } from "@/lib/intake/answers"
 
 const reachable = await supabaseReachable()
@@ -105,5 +106,42 @@ describe.skipIf(!reachable)("sponsored armed-guard intake", () => {
     // …but the applicant's NYPD-specific armed credentials are NOT.
     expect(present.has("GRD-01")).toBe(false)
     expect(present.has("FRM-01")).toBe(false)
+  })
+
+  it("does not produce a concealed-carry checklist for a guard awaiting employer sponsorship", async () => {
+    const { data: kase, error } = await admin.from("cases").insert({
+      client_id: clientId, stage: "lead", license_track: "sponsored_unresolved",
+    }).select("id").single()
+    expect(error).toBeNull()
+    const caseId = kase!.id
+    caseIds.push(caseId)
+    await processIntake(admin, caseId, "nyc", {
+      residence: "nyc", borough: "Brooklyn", legalState: "NY", licenseType: "carry",
+    })
+    const rows = await codes(caseId)
+    const present = new Set(rows.map((r) => r.req_code))
+    expect(present.has("TRN-01")).toBe(false)
+    expect(present.has("REF-01")).toBe(false)
+    expect(present.has("GRD-01")).toBe(false)
+    const updated = await admin.from("cases").select("license_track, application_type").eq("id", caseId).single()
+    expect(updated.data?.license_track).toBe("sponsored_unresolved")
+    expect(updated.data?.application_type).toBeNull()
+    const guard = await evaluateSubmissionGuard(admin, caseId)
+    expect(guard.ok).toBe(false)
+    expect(guard.blockers.some((blocker) => blocker.kind === "track_unresolved")).toBe(true)
+  })
+
+  it("blocks filing readiness when a guard category has no confirmed sponsor", async () => {
+    const { data: kase, error } = await admin.from("cases").insert({
+      client_id: clientId, stage: "lead", license_track: "carry_guard", application_type: "carry_guard",
+    }).select("id").single()
+    expect(error).toBeNull()
+    caseIds.push(kase!.id)
+    const gate = await evaluatePreFilingGate(admin, kase!.id)
+    expect(gate.ok).toBe(false)
+    expect(gate.blockers.some((b) => b.kind === "track_unresolved" && b.detail.includes("sponsorship"))).toBe(true)
+    const intakeGuard = await evaluateSubmissionGuard(admin, kase!.id)
+    expect(intakeGuard.ok).toBe(false)
+    expect(intakeGuard.blockers.some((b) => b.kind === "track_unresolved")).toBe(true)
   })
 })

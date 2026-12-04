@@ -80,6 +80,16 @@ export async function evaluatePreFilingGate(db: DB, caseId: string): Promise<Gat
         "This armed-guard case's licence category is not yet resolved. Confirm the applicant's category (home-county licence, or the License Division for a non-resident) before assembling or filing.",
     })
   }
+  if (kase.license_track === "carry_guard" || kase.license_track === "special_carry_guard") {
+    const { data: sponsorship, error } = await db.from("case_sponsorships").select("id")
+      .eq("case_id", caseId).is("revoked_at", null).limit(1).maybeSingle()
+    if (error || !sponsorship) {
+      blockers.push({
+        kind: "track_unresolved",
+        detail: "Employer sponsorship has not been confirmed for this armed-guard case.",
+      })
+    }
+  }
 
   // 1. Every BLOCKING requirement satisfied (advisory rows can never block).
   //    `pending` AND `rejected` both count as open — a rejected blocking doc is
