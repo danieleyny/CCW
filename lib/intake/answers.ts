@@ -226,6 +226,28 @@ export function formatLegalAddress(a: WizardAnswers): string {
   return [street, a.legalCity?.trim(), stateZip].filter(Boolean).join(", ")
 }
 
+/**
+ * A datalist selection supplies a single display string, not structured
+ * address fields. Only recognize our own exact suggestion; never guess how to
+ * split a manually entered or browser-supplied address.
+ */
+export function updateResidenceStreet(
+  row: AddressHistoryEntry,
+  value: string,
+  a: WizardAnswers,
+): AddressHistoryEntry {
+  const home = formatLegalAddress(a)
+  if (!a.legalStreet?.trim() || !home || value !== home) return { ...row, address: value }
+  return {
+    ...row,
+    address: a.legalStreet,
+    apt: a.legalApt ?? "",
+    city: a.legalCity ?? "",
+    state: a.legalState ?? "",
+    zip: a.legalZip ?? "",
+  }
+}
+
 /** One readable line per account for the social-media disclosure PDF. */
 export function formatSocialAccounts(a: WizardAnswers): string {
   const rows = (a.socialAccounts ?? []).filter((s) => s.handle?.trim())
