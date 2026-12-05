@@ -21,6 +21,8 @@ import { OtherBrandGate } from "@/components/portal/other-brand-gate"
 import type { BrandKey } from "@/config/brands"
 import { hasPaidPackage } from "@/lib/packages"
 import { isFirearmAppHost } from "@/lib/firearm-site"
+import { guardCheckoutRedirect } from "@/lib/armed-guard/checkout-routing"
+import { GuardCheckoutRedirect } from "@/components/portal/armed-guard/guard-checkout-redirect"
 
 export default async function PortalLayout({
   children,
@@ -38,14 +40,21 @@ export default async function PortalLayout({
   if (myCase && (myCase.brand as BrandKey) !== requestBrand) {
     return <OtherBrandGate caseBrand={myCase.brand as BrandKey} />
   }
-  if (myCase) {
+  const supabase = await createClient()
+  const { data: guardEnrollment } = myCase
+    ? await supabase.from("armed_guard_enrollments").select("status").eq("case_id", myCase.id)
+      .order("created_at", { ascending: false }).limit(1).maybeSingle()
+    : { data: null }
+  const guardCheckoutMode = !!guardEnrollment && guardEnrollment.status !== "paid"
+  const guardRedirect = guardCheckoutRedirect(pathname, guardCheckoutMode)
+  if (guardRedirect) redirect(guardRedirect)
+  if (myCase && !guardCheckoutMode) {
     const onboardingRedirect = await resolveOnboardingRedirect(pathname, myCase)
     if (onboardingRedirect) redirect(onboardingRedirect)
   }
 
   // Unread count for the bottom-nav "More" pill (Messages lives there on mobile).
   // RLS-scoped to this user, same source the NotificationBell reads.
-  const supabase = await createClient()
   const assistantAvailable = Boolean(
     myCase &&
     isFirearmAppHost(requestHeaders.get("host")) &&
@@ -79,8 +88,9 @@ export default async function PortalLayout({
       className="portal-v2 flex min-h-svh flex-col bg-background text-foreground"
       // The tab bar's height, exposed so pages with their own sticky action bar
       // (intake) can extend their bottom padding past it.
-      style={{ "--shell-bottom": "calc(60px + env(safe-area-inset-bottom))" } as React.CSSProperties}
+      style={{ "--shell-bottom": guardCheckoutMode ? "0px" : "calc(60px + env(safe-area-inset-bottom))", ...(guardCheckoutMode ? { backgroundColor: "#F7F4EE" } : {}) } as React.CSSProperties}
     >
+      {guardCheckoutMode && <GuardCheckoutRedirect />}
       <header
         className="portal-v2-header sticky top-0 z-40 border-b border-hairline"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
@@ -88,8 +98,13 @@ export default async function PortalLayout({
         <div className="portal-v2-header-inner mx-auto flex w-full max-w-[1120px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           {/* The wordmark never wraps: at 390px the language selector squeezed
               it onto three lines, so the lockup shrinks a step instead. */}
-          <BrandLogo href="/portal" tone="ink" size="sm" accessibleLabel={null} />
+          <BrandLogo href={guardCheckoutMode ? "/portal/armed-guard" : "/portal"} tone="ink" size="sm" accessibleLabel={null} />
           <div className="portal-v2-header-actions flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {guardCheckoutMode ? <>
+              <span className="text-xs sm:text-sm"><span className="hidden sm:inline">Questions? </span><Link href="/contact" className="font-semibold underline">Contact us</Link></span>
+              <UserAvatar name={profile.full_name} avatar={avatar} size={32} />
+              <AccountActions signOutOnly signOutLabel={t.common.signOut} />
+            </> : <>
             <LocaleSwitcher current={locale} label={t.common.language} />
             <NotificationBell locale={locale} messages={t.ui} />
             <Link
@@ -109,13 +124,14 @@ export default async function PortalLayout({
             <div className="hidden md:block">
               <AccountActions signOutLabel={t.common.signOut} switchLabel={t.ui.switchAccount} />
             </div>
+            </>}
           </div>
         </div>
-            <PortalTopNav
+            {!guardCheckoutMode && <PortalTopNav
               concierge={isConcierge}
               brand={(myCase?.brand as BrandKey | undefined) ?? requestBrand}
               assistantAvailable={assistantAvailable}
-            />
+            />}
       </header>
 
       {/* Single bottom pad: clear the tab bar (var --shell-bottom) plus breathing
@@ -123,7 +139,7 @@ export default async function PortalLayout({
           On intake the tab bar is hidden and the wizard's own sticky action bar
           carries the safe area, so we don't reserve tab-bar space there. */}
       <main
-        className={`mx-auto w-full max-w-[1120px] flex-1 px-4 py-8 sm:px-6 md:pb-10 lg:px-8 lg:py-11 ${
+        className={`mx-auto w-full ${guardCheckoutMode ? "max-w-[1280px]" : "max-w-[1120px]"} flex-1 px-4 py-8 sm:px-6 md:pb-10 lg:px-8 lg:py-11 ${
           pathname.startsWith("/portal/intake") ? "pb-0" : "pb-[calc(var(--shell-bottom)+24px)]"
         }`}
       >
@@ -131,19 +147,19 @@ export default async function PortalLayout({
       </main>
 
       {/* Desktop only — on mobile these live in the More sheet (Profile & your data). */}
-      <footer className="mx-auto hidden w-full max-w-[1120px] gap-4 px-6 pb-7 text-xs text-text-low md:flex lg:px-8">
+      {!guardCheckoutMode && <footer className="mx-auto hidden w-full max-w-[1120px] gap-4 px-6 pb-7 text-xs text-text-low md:flex lg:px-8">
         <Link href="/portal/profile" className="underline hover:text-text-mid">
           {t.common.profile}
         </Link>
         <Link href="/portal/privacy" className="underline hover:text-text-mid">
           {t.portal.yourData}
         </Link>
-      </footer>
+      </footer>}
 
       {/* Intake is a focused task flow with its own sticky action bar — two
           stacked bottom bars is one too many. The soft intake gate already keeps
           a new applicant here, and the wizard has a "Save & exit" out. */}
-      {!pathname.startsWith("/portal/intake") && (
+      {!guardCheckoutMode && !pathname.startsWith("/portal/intake") && (
         <PortalBottomNav
           unread={unread ?? 0}
           concierge={isConcierge}

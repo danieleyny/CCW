@@ -77,7 +77,7 @@ export async function resolveOnboardingRedirect(
   pathname: string,
   myCase: MyCase
 ): Promise<string | null> {
-  if (!pathname.startsWith("/portal/armed-guard") && !pathname.startsWith("/portal/profile") && !pathname.startsWith("/portal/privacy")) {
+  if (!pathname.startsWith("/portal/armed-guard") && !pathname.startsWith("/portal/profile") && !pathname.startsWith("/portal/privacy") && !pathname.startsWith("/portal/messages")) {
     const access = await guardCaseAccess(myCase.id)
     if (access.guard && !access.allowed) return "/portal/armed-guard"
     // A paid self-funded guard must enter their own guard intake, even before

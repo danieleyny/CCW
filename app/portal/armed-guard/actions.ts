@@ -1,6 +1,7 @@
 "use server"
 
 import { redirect } from "next/navigation"
+import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { requireRole } from "@/lib/auth"
 import { createClient } from "@/lib/supabase/server"
@@ -12,9 +13,10 @@ import { hasRecentOtp } from "@/lib/armed-guard/identity"
 import { getStripe } from "@/lib/stripe"
 import { brandUrl } from "@/lib/brand/origin"
 import { ARMED_GUARD_PACKAGE_KEY, ARMED_GUARD_PRICE_CENTS } from "@/lib/armed-guard/checkout"
-import { matchAccessCode } from "@/lib/access-codes"
+import { matchAccessCode, type MatchedAccessCode } from "@/lib/access-codes"
 import { rateLimit } from "@/lib/rate-limit"
 import { provisionDirectGuard } from "@/lib/armed-guard/direct-enrollment"
+import { autoAssignConciergeAgent } from "@/lib/concierge/assign"
 
 const selection = z.object({
   fullName: z.string().trim().min(2).max(160),
@@ -22,6 +24,43 @@ const selection = z.object({
 })
 
 export type GuardSetupState = { error?: string }
+export type GuardDiscountPreview = { ok?: true; priceCents?: number; label?: string; error?: string }
+
+function validGuardDiscount(discount: MatchedAccessCode | null): discount is MatchedAccessCode & { priceCents: number; maxUses: number } {
+  return !!discount && discount.kind === "discount" && discount.packageKey === ARMED_GUARD_PACKAGE_KEY &&
+    typeof discount.priceCents === "number" && (discount.priceCents === 0 ? discount.maxUses === 1 : discount.priceCents >= 50) &&
+    discount.priceCents < ARMED_GUARD_PRICE_CENTS && !!discount.maxUses
+}
+
+export async function previewGuardDiscount(_prev: GuardDiscountPreview, form: FormData): Promise<GuardDiscountPreview> {
+  void _prev
+  const auth = await requireRole(["client"])
+  if (await getRequestBrandKey() !== "gln") return { error: "Please continue on Gun License NYC." }
+  if (!rateLimit(`guard-discount:${auth.userId}`, 8)) return { error: "Too many code attempts. Please wait a minute and try again." }
+  const db = await createClient()
+  const { data: enrollment, error: enrollmentError } = await db.from("armed_guard_enrollments")
+    .select("case_id, client_id, status, discount_code_fingerprint")
+    .eq("profile_id", auth.userId).order("created_at", { ascending: false }).limit(1).maybeSingle()
+  if (enrollmentError || !enrollment || !["pending", "checkout_started"].includes(enrollment.status)) {
+    return { error: "Your guard enrollment is not ready yet." }
+  }
+  const discount = matchAccessCode(String(form.get("discountCode") ?? ""), ARMED_GUARD_PACKAGE_KEY)
+  if (!validGuardDiscount(discount)) return { error: "That discount code isn't valid for this service." }
+  if (enrollment.status === "checkout_started" && enrollment.discount_code_fingerprint !== discount.fingerprint) {
+    return { error: "Your checkout price is already reserved. Please continue or contact our team." }
+  }
+  // Claims are staff-only; this read-only service-role query checks availability
+  // for the authenticated caller's case. Checkout still claims atomically.
+  const admin = createAdminClient()
+  const [allClaims, ownClaim] = await Promise.all([
+    admin.from("promo_code_claims").select("case_id", { count: "exact", head: true }).eq("code_fingerprint", discount.fingerprint),
+    admin.from("promo_code_claims").select("case_id").eq("code_fingerprint", discount.fingerprint)
+      .eq("case_id", enrollment.case_id).eq("client_id", enrollment.client_id).maybeSingle(),
+  ])
+  if (allClaims.error || ownClaim.error || allClaims.count === null) return { error: "We couldn't check that code. Please try again." }
+  if (!ownClaim.data && allClaims.count >= discount.maxUses) return { error: "This code has already been used." }
+  return { ok: true, priceCents: discount.priceCents, label: discount.label }
+}
 
 export async function resumeDirectGuardEnrollment(_prev: GuardSetupState): Promise<GuardSetupState> {
   void _prev
@@ -87,8 +126,7 @@ export async function startGuardCheckout(_prev: GuardSetupState, form: FormData)
     return { error: "Too many code attempts. Please wait a minute and try again." }
   }
   const discount = rawCode ? matchAccessCode(rawCode, ARMED_GUARD_PACKAGE_KEY) : null
-  if (rawCode && (!discount || discount.kind !== "discount" || discount.packageKey !== ARMED_GUARD_PACKAGE_KEY ||
-      !discount.priceCents || discount.priceCents < 50 || discount.priceCents >= ARMED_GUARD_PRICE_CENTS || !discount.maxUses)) {
+  if (rawCode && !validGuardDiscount(discount)) {
     return { error: "That discount code isn't valid for this service." }
   }
   if (process.env.ARMED_GUARD_TEST_ONLY === "true" && !discount) {
@@ -100,8 +138,6 @@ export async function startGuardCheckout(_prev: GuardSetupState, form: FormData)
     .order("created_at", { ascending: false }).limit(1).maybeSingle()
   if (!enrollment?.payment_id) return { error: "Your guard enrollment is not ready yet." }
   if (enrollment.status === "review") return { error: "Your payment needs a team review. Please contact us." }
-  const stripe = getStripe()
-  if (!stripe) return { error: "Online payment is temporarily unavailable. Please contact our team." }
   const admin = createAdminClient()
   // The case and payment come from the caller's RLS-visible enrollment, never
   // browser inputs. Payment rows are staff-write-only; the service role is
@@ -110,12 +146,27 @@ export async function startGuardCheckout(_prev: GuardSetupState, form: FormData)
     .select("id, case_id, client_id, amount_cents, currency, package_key, brand, status, stripe_session_id")
     .eq("id", enrollment.payment_id).maybeSingle()
   if (!payment || payment.case_id !== enrollment.case_id || payment.client_id !== enrollment.client_id ||
-      payment.amount_cents < 50 || payment.amount_cents > ARMED_GUARD_PRICE_CENTS || payment.currency.toLowerCase() !== "usd" ||
+      (payment.amount_cents !== 0 && payment.amount_cents < 50) || payment.amount_cents > ARMED_GUARD_PRICE_CENTS || payment.currency.toLowerCase() !== "usd" ||
       payment.package_key !== ARMED_GUARD_PACKAGE_KEY || payment.brand !== "gln") {
     return { error: "Your payment needs a team review. Please contact us." }
   }
   if (payment.status === "paid" || enrollment.status === "paid") redirect("/portal/armed-guard")
   if (payment.status !== "pending") return { error: "This payment needs review before another attempt. Please contact our team." }
+  if (discount?.priceCents === 0) {
+    // Service-role-only transaction rechecks ownership, prevents replacement of
+    // an existing Stripe session, claims the code once, and records a waiver.
+    const result = await admin.rpc("redeem_guard_full_discount", {
+      p_payment_id: payment.id, p_profile_id: auth.userId,
+      p_fingerprint: discount.fingerprint, p_label: discount.label,
+    })
+    if (result.error || !result.data) return { error: "That checkout or discount code isn't available. Please contact our team." }
+    try { await autoAssignConciergeAgent(admin, enrollment.case_id) }
+    catch (error) { console.error("[armed-guard] waived enrollment assignment failed", error instanceof Error ? error.name : "unknown") }
+    revalidatePath("/portal", "layout")
+    redirect("/portal/armed-guard")
+  }
+  const stripe = getStripe()
+  if (!stripe) return { error: "Online payment is temporarily unavailable. Please contact our team." }
   try {
     // Serialize price selection and one-time claims before a Stripe session can
     // be created. Once reserved, the amount cannot change on a racing request.

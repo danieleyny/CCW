@@ -13,6 +13,7 @@ export const DB_TEST_FILES = [
   "tests/armed-guard-enrollment-atomic.test.ts",
   "tests/armed-guard-direct-flow.test.ts",
   "tests/armed-guard-discount-atomic.test.ts",
+  "tests/armed-guard-full-discount.test.ts",
   "tests/armed-guard-enrollment-rls.test.ts",
   "tests/armed-guard-webhook.test.ts",
   "tests/armed-guard-lead-preservation.test.ts",

@@ -16,6 +16,7 @@ import { createHash, timingSafeEqual } from "node:crypto"
  *   DISCOUNT_CODES_EXTRA="CODE3:packageKey:priceCents:maxUses"
  *   GUARD_DISCOUNT_CODES="CODE4:armed_guard:priceCents:maxUses"
  *   GUARD_DISCOUNT_CODES_EXTRA="CODE5:armed_guard:priceCents:maxUses"
+ *   GUARD_FULL_DISCOUNT_CODE="CODE6" (armed guard only; one use; $0)
  *     priceCents — final full-payment price in cents (for example 75000)
  *     maxUses — number of distinct client cases allowed to claim it (default 1)
  *
@@ -115,7 +116,9 @@ function parseDiscountCodes(): AccessCode[] {
 }
 
 function parseCodes(): AccessCode[] {
-  return [...parseCompCodes(), ...parseDiscountCodes()]
+  const code = normaliseAccessCode(process.env.GUARD_FULL_DISCOUNT_CODE ?? "")
+  const fullGuardDiscount: AccessCode[] = code ? [{ code, label: labelFor(code), packageKey: "armed_guard", kind: "discount", flavor: "comp", priceCents: 0, maxUses: 1 }] : []
+  return [...parseCompCodes(), ...parseDiscountCodes(), ...fullGuardDiscount]
 }
 
 /** Whether the feature is configured at all (drives whether the UI renders). */
