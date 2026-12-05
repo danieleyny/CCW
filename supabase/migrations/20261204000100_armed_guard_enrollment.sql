@@ -6,6 +6,8 @@ create table public.armed_guard_enrollments (
   client_id uuid not null references public.clients(id) on delete cascade,
   case_id uuid not null unique references public.cases(id) on delete cascade,
   payment_id uuid unique references public.payments(id) on delete set null,
+  discount_code_fingerprint text,
+  discount_price_cents integer check (discount_price_cents between 50 and 99999),
   employer_name text check (length(trim(employer_name)) between 2 and 160),
   residence text check (residence in ('nyc', 'ny_outside', 'outside_ny')),
   employer_support text not null check (employer_support in ('yes', 'no', 'unsure')),

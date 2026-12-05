@@ -30,7 +30,7 @@ export type GuardPaymentDecision =
 /** Verify against server-derived database values, not browser-provided data. */
 export function verifyGuardPayment(e: GuardPaymentEvidence): GuardPaymentDecision {
   if (e.paymentStatus !== "paid") return { accepted: false, reason: "unpaid" }
-  if (e.amountCents !== ARMED_GUARD_PRICE_CENTS || e.expectedAmountCents !== ARMED_GUARD_PRICE_CENTS) {
+  if (e.amountCents !== e.expectedAmountCents || e.expectedAmountCents < 50 || e.expectedAmountCents > ARMED_GUARD_PRICE_CENTS) {
     return { accepted: false, reason: "amount" }
   }
   if (e.currency?.toLowerCase() !== "usd") return { accepted: false, reason: "currency" }

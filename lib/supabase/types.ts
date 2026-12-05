@@ -115,18 +115,21 @@ export type Database = {
         Row: {
           id: string; profile_id: string; client_id: string; case_id: string
           payment_id: string | null; employer_name: string | null; residence: string | null
+          discount_code_fingerprint: string | null; discount_price_cents: number | null
           employer_support: string; guard_registration: string; pistol_license: string
           status: string; created_at: string; updated_at: string
         }
         Insert: {
           id?: string; profile_id: string; client_id: string; case_id: string
           payment_id?: string | null; employer_name?: string | null; residence?: string | null
+          discount_code_fingerprint?: string | null; discount_price_cents?: number | null
           employer_support: string; guard_registration: string; pistol_license: string
           status?: string; created_at?: string; updated_at?: string
         }
         Update: {
           id?: string; profile_id?: string; client_id?: string; case_id?: string
           payment_id?: string | null; employer_name?: string | null; residence?: string | null
+          discount_code_fingerprint?: string | null; discount_price_cents?: number | null
           employer_support?: string; guard_registration?: string; pistol_license?: string
           status?: string; created_at?: string; updated_at?: string
         }
@@ -6266,6 +6269,10 @@ export type Database = {
           p_employer_support: string; p_guard_registration: string; p_pistol_license: string
         }
         Returns: string
+      }
+      reserve_guard_checkout: {
+        Args: { p_payment_id: string; p_profile_id: string; p_fingerprint: string | null; p_label: string | null; p_price_cents: number | null; p_max_uses: number | null }
+        Returns: number
       }
       fulfill_guard_payment: {
         Args: { p_payment_id: string; p_session_id: string; p_payment_intent: string }

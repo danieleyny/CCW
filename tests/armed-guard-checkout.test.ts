@@ -13,6 +13,10 @@ describe("armed-guard payment evidence", () => {
     expect(verifyGuardPayment(valid)).toEqual({ accepted: true })
   })
 
+  it("checks a discounted Stripe total against the server-reserved amount", () => {
+    expect(verifyGuardPayment({ ...valid, amountCents: 50, expectedAmountCents: 50 })).toEqual({ accepted: true })
+  })
+
   it.each([
     [{ paymentStatus: "unpaid" }, "unpaid"],
     [{ paymentStatus: "no_payment_required" }, "unpaid"],

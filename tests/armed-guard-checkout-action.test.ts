@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(), brand: vi.fn(), clientFrom: vi.fn(), adminFrom: vi.fn(),
-  create: vi.fn(), retrieve: vi.fn(), redirect: vi.fn(),
+  create: vi.fn(), retrieve: vi.fn(), redirect: vi.fn(), rpc: vi.fn(),
 }))
 vi.mock("server-only", () => ({}))
 vi.mock("@/lib/auth", () => ({ requireRole: mocks.auth }))
 vi.mock("@/lib/brand/server", () => ({ getRequestBrandKey: mocks.brand }))
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from: mocks.clientFrom }) }))
-vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: mocks.adminFrom }) }))
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: mocks.adminFrom, rpc: mocks.rpc }) }))
 vi.mock("@/lib/onboarding", () => ({ ensureClientCaseForProfile: vi.fn() }))
 vi.mock("@/lib/portal", () => ({ getMyCase: vi.fn() }))
 vi.mock("@/lib/stripe", () => ({ getStripe: () => ({ checkout: { sessions: { create: mocks.create, retrieve: mocks.retrieve } } }) }))
@@ -41,11 +41,14 @@ describe("guard checkout action", () => {
       return query({ data: null, error: null })
     })
     mocks.create.mockResolvedValue({ id: "cs_test", url: "https://checkout.stripe.test/session" })
+    mocks.rpc.mockResolvedValue({ data: 100000, error: null })
     mocks.redirect.mockImplementation((url: string) => { throw Object.assign(new Error(url), { digest: "NEXT_REDIRECT" }) })
+    delete process.env.DISCOUNT_CODES_EXTRA
+    delete process.env.ARMED_GUARD_TEST_ONLY
   })
 
   it("creates a $1,000 hosted checkout tied to the authenticated case with an idempotency key", async () => {
-    await expect(startGuardCheckout({})).rejects.toThrow("https://checkout.stripe.test/session")
+    await expect(startGuardCheckout({}, new FormData())).rejects.toThrow("https://checkout.stripe.test/session")
     const [payload, options] = mocks.create.mock.calls[0]
     expect(payload.line_items[0].price_data.unit_amount).toBe(100000)
     expect(payload.metadata).toEqual({ payment_id: "pay", case_id: "case", client_id: "client", package_key: "armed_guard", brand: "gln" })
@@ -57,13 +60,42 @@ describe("guard checkout action", () => {
     mocks.adminFrom.mockImplementation((table: string) => table === "payments"
       ? query({ data: { ...payment, stripe_session_id: "cs_existing" }, error: null }) : query({ data: null, error: null }))
     mocks.retrieve.mockResolvedValue({ status: "complete", payment_status: "unpaid" })
-    expect((await startGuardCheckout({})).error).toContain("processing")
+    expect((await startGuardCheckout({}, new FormData())).error).toContain("processing")
     expect(mocks.create).not.toHaveBeenCalled()
   })
 
   it("refuses a price mismatch instead of taking payment", async () => {
     mocks.adminFrom.mockReturnValue(query({ data: { ...payment, amount_cents: 1 }, error: null }))
-    expect((await startGuardCheckout({})).error).toContain("review")
+    expect((await startGuardCheckout({}, new FormData())).error).toContain("review")
     expect(mocks.create).not.toHaveBeenCalled()
+  })
+
+  it("reserves a guard-only discount before creating a 50-cent session", async () => {
+    process.env.DISCOUNT_CODES_EXTRA = "TEST-GUARD-UNIT:armed_guard:50:1"
+    mocks.rpc.mockResolvedValue({ data: 50, error: null })
+    const form = new FormData()
+    form.set("discountCode", "TEST-GUARD-UNIT")
+    await expect(startGuardCheckout({}, form)).rejects.toThrow("https://checkout.stripe.test/session")
+    expect(mocks.rpc).toHaveBeenCalledWith("reserve_guard_checkout", expect.objectContaining({
+      p_payment_id: "pay", p_profile_id: "user", p_price_cents: 50, p_max_uses: 1,
+    }))
+    expect(mocks.create.mock.calls[0][0].line_items[0].price_data.unit_amount).toBe(50)
+    delete process.env.DISCOUNT_CODES_EXTRA
+  })
+
+  it("does not send an invalid code to Stripe or reserve a payment", async () => {
+    const form = new FormData()
+    form.set("discountCode", "NOT-A-REAL-CODE")
+    expect((await startGuardCheckout({}, form)).error).toContain("isn't valid")
+    expect(mocks.rpc).not.toHaveBeenCalled()
+    expect(mocks.create).not.toHaveBeenCalled()
+  })
+
+  it("requires a code when checkout is in limited test mode", async () => {
+    process.env.ARMED_GUARD_TEST_ONLY = "true"
+    expect((await startGuardCheckout({}, new FormData())).error).toContain("requires the test code")
+    expect(mocks.rpc).not.toHaveBeenCalled()
+    expect(mocks.create).not.toHaveBeenCalled()
+    delete process.env.ARMED_GUARD_TEST_ONLY
   })
 })

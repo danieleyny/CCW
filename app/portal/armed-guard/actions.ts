@@ -12,6 +12,8 @@ import { hasRecentOtp } from "@/lib/armed-guard/identity"
 import { getStripe } from "@/lib/stripe"
 import { brandUrl } from "@/lib/brand/origin"
 import { ARMED_GUARD_PACKAGE_KEY, ARMED_GUARD_PRICE_CENTS } from "@/lib/armed-guard/checkout"
+import { matchAccessCode } from "@/lib/access-codes"
+import { rateLimit } from "@/lib/rate-limit"
 
 const selection = z.object({
   fullName: z.string().trim().min(2).max(160),
@@ -63,10 +65,22 @@ export async function prepareGuardEnrollment(_prev: GuardSetupState, form: FormD
   redirect("/portal/armed-guard")
 }
 
-export async function startGuardCheckout(_prev: GuardSetupState): Promise<GuardSetupState> {
+export async function startGuardCheckout(_prev: GuardSetupState, form: FormData): Promise<GuardSetupState> {
   void _prev
   const auth = await requireRole(["client"])
   if (await getRequestBrandKey() !== "gln") return { error: "Please continue on Gun License NYC." }
+  const rawCode = String(form.get("discountCode") ?? "").trim()
+  if (rawCode && !rateLimit(`guard-discount:${auth.userId}`, 8)) {
+    return { error: "Too many code attempts. Please wait a minute and try again." }
+  }
+  const discount = rawCode ? matchAccessCode(rawCode, ARMED_GUARD_PACKAGE_KEY) : null
+  if (rawCode && (!discount || discount.kind !== "discount" || discount.packageKey !== ARMED_GUARD_PACKAGE_KEY ||
+      !discount.priceCents || discount.priceCents < 50 || discount.priceCents >= ARMED_GUARD_PRICE_CENTS || !discount.maxUses)) {
+    return { error: "That discount code isn't valid for this service." }
+  }
+  if (process.env.ARMED_GUARD_TEST_ONLY === "true" && !discount) {
+    return { error: "This test checkout requires the test code." }
+  }
   const supabase = await createClient()
   const { data: enrollment } = await supabase.from("armed_guard_enrollments")
     .select("id, case_id, client_id, payment_id, status").eq("profile_id", auth.userId)
@@ -83,13 +97,24 @@ export async function startGuardCheckout(_prev: GuardSetupState): Promise<GuardS
     .select("id, case_id, client_id, amount_cents, currency, package_key, brand, status, stripe_session_id")
     .eq("id", enrollment.payment_id).maybeSingle()
   if (!payment || payment.case_id !== enrollment.case_id || payment.client_id !== enrollment.client_id ||
-      payment.amount_cents !== ARMED_GUARD_PRICE_CENTS || payment.currency.toLowerCase() !== "usd" ||
+      payment.amount_cents < 50 || payment.amount_cents > ARMED_GUARD_PRICE_CENTS || payment.currency.toLowerCase() !== "usd" ||
       payment.package_key !== ARMED_GUARD_PACKAGE_KEY || payment.brand !== "gln") {
     return { error: "Your payment needs a team review. Please contact us." }
   }
   if (payment.status === "paid" || enrollment.status === "paid") redirect("/portal/armed-guard")
   if (payment.status !== "pending") return { error: "This payment needs review before another attempt. Please contact our team." }
   try {
+    // Serialize price selection and one-time claims before a Stripe session can
+    // be created. Once reserved, the amount cannot change on a racing request.
+    const reserved = await admin.rpc("reserve_guard_checkout", {
+      p_payment_id: payment.id, p_profile_id: auth.userId,
+      p_fingerprint: discount?.fingerprint ?? null, p_label: discount?.label ?? null,
+      p_price_cents: discount?.priceCents ?? null, p_max_uses: discount?.maxUses ?? null,
+    })
+    if (reserved.error || reserved.data == null) {
+      return { error: "That checkout or discount code isn't available. Please contact our team." }
+    }
+    const checkoutAmount = reserved.data
     const previousSessionId = payment.stripe_session_id
     if (previousSessionId) {
       const existing = await stripe.checkout.sessions.retrieve(previousSessionId)
@@ -99,7 +124,7 @@ export async function startGuardCheckout(_prev: GuardSetupState): Promise<GuardS
     const metadata = { payment_id: payment.id, case_id: enrollment.case_id, client_id: enrollment.client_id, package_key: ARMED_GUARD_PACKAGE_KEY, brand: "gln" }
     const session = await stripe.checkout.sessions.create({
       mode: "payment", integration_identifier: "hosted_web_0002", customer_email: auth.email ?? undefined,
-      line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: ARMED_GUARD_PRICE_CENTS,
+      line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: checkoutAmount,
         product_data: { name: "Gun License NYC — Armed Guard application preparation", description: "Service fee. Government and training fees are separate." } } }],
       success_url: brandUrl("gln", "/portal/armed-guard?checkout=return"),
       cancel_url: brandUrl("gln", "/portal/armed-guard?checkout=canceled"),
@@ -114,7 +139,6 @@ export async function startGuardCheckout(_prev: GuardSetupState): Promise<GuardS
       const current = await admin.from("payments").select("stripe_session_id").eq("id", payment.id).single()
       if (current.data?.stripe_session_id !== session.id) return { error: "Checkout is being prepared. Please try again." }
     }
-    await admin.from("armed_guard_enrollments").update({ status: "checkout_started" }).eq("id", enrollment.id).eq("status", "pending")
     redirect(session.url)
   } catch (error) {
     // Next.js redirects are thrown as control-flow exceptions; do not swallow.

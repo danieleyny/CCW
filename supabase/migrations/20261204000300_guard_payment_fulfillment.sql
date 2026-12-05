@@ -17,7 +17,15 @@ begin
     or v_payment.client_id is distinct from v_enrollment.client_id
     or v_case.client_id is distinct from v_enrollment.client_id
     or v_payment.stripe_session_id is distinct from p_session_id
-    or v_payment.amount_cents <> 100000 or v_payment.currency <> 'usd'
+    or v_payment.currency <> 'usd'
+    or (v_payment.amount_cents <> 100000 and (
+      v_payment.amount_cents between 50 and 99999
+      and v_enrollment.discount_price_cents = v_payment.amount_cents
+      and v_enrollment.discount_code_fingerprint is not null
+      and exists (select 1 from public.promo_code_claims p
+        where p.code_fingerprint = v_enrollment.discount_code_fingerprint
+          and p.case_id = v_enrollment.case_id and p.client_id = v_enrollment.client_id)
+    ) is not true)
     or v_payment.brand <> 'gln' or v_payment.package_key <> 'armed_guard'
     or v_case.brand is distinct from 'gln' then
     raise exception 'guard payment mismatch';

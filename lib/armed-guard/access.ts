@@ -15,7 +15,7 @@ export async function guardCaseAccess(caseId: string): Promise<{ allowed: boolea
     .eq("id", enrollment.payment_id).maybeSingle()
   const p = payment.data
   return { guard: true, allowed: !payment.error && !!p && p.status === "paid" &&
-    p.amount_cents === ARMED_GUARD_PRICE_CENTS && p.currency.toLowerCase() === "usd" &&
+    p.amount_cents >= 50 && p.amount_cents <= ARMED_GUARD_PRICE_CENTS && p.currency.toLowerCase() === "usd" &&
     p.package_key === ARMED_GUARD_PACKAGE_KEY && p.brand === "gln" &&
     p.case_id === enrollment.case_id && p.client_id === enrollment.client_id }
 }

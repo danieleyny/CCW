@@ -14,6 +14,7 @@ import { createHash, timingSafeEqual } from "node:crypto"
  *
  *   DISCOUNT_CODES="CODE:packageKey:priceCents:maxUses,CODE2:..."
  *   DISCOUNT_CODES_EXTRA="CODE3:packageKey:priceCents:maxUses"
+ *   GUARD_DISCOUNT_CODES="CODE4:armed_guard:priceCents:maxUses"
  *     priceCents — final full-payment price in cents (for example 75000)
  *     maxUses — number of distinct client cases allowed to claim it (default 1)
  *
@@ -76,7 +77,7 @@ function parseCompCodes(): AccessCode[] {
 }
 
 function parseDiscountCodes(): AccessCode[] {
-  const raw = [process.env.DISCOUNT_CODES, process.env.DISCOUNT_CODES_EXTRA]
+  const raw = [process.env.DISCOUNT_CODES, process.env.DISCOUNT_CODES_EXTRA, process.env.GUARD_DISCOUNT_CODES]
     .filter((value): value is string => Boolean(value?.trim()))
     .join(",")
   if (!raw) return []

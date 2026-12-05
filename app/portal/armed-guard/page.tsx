@@ -52,6 +52,7 @@ export default async function ArmedGuardPage({ searchParams }: { searchParams: P
   return <div className="mx-auto max-w-xl space-y-5">
     <h1 className="font-display text-3xl">Complete your armed guard enrollment</h1>
     <p>Service fee: <strong>$1,000</strong>, paid in full. Government and training fees are separate.</p>
+    {process.env.ARMED_GUARD_TEST_ONLY === "true" && <p role="status" className="text-sm text-text-mid">This checkout is currently available for a limited test. Enter your test code below.</p>}
     {query.checkout === "canceled" && <p>Checkout was canceled. No payment was taken.</p>}
     {query.checkout === "return" && <p role="status">We&apos;re confirming your payment. If it is still processing, please check back shortly.</p>}
     <p className="text-sm text-text-mid">Employer support and the correct application category may require review. You submit your own application.</p>
