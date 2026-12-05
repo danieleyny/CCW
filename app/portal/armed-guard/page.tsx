@@ -74,6 +74,15 @@ export default async function ArmedGuardPage({ searchParams }: { searchParams: P
     }))
     return <div className="mx-auto max-w-5xl space-y-7">
       <div><p className="text-xs font-semibold uppercase tracking-widest text-brass">Your personal case</p><h1 className="mt-2 font-display text-3xl">Your armed guard workspace</h1><p className="mt-2 text-sm text-text-mid">{enrollment.discount_price_cents === 0 ? "Your service fee was waived; no payment was collected." : "Your service payment is confirmed."} You submit your own application; our team helps you prepare.</p></div>
+      <section className="rounded-lg border border-hairline bg-card p-5" aria-labelledby="guard-next-steps">
+        <h2 id="guard-next-steps" className="text-lg font-semibold">Your next steps</h2>
+        <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-text-mid">
+          <li>{intake?.completed_at ? "Intake completed — you can review or update your answers below." : "Complete your intake below. You can save your progress and return later."}</li>
+          <li>Upload any documents you already have in the section below. Your team will review them.</li>
+          <li>Your team reviews your employer information and the appropriate application category. We may contact you for more information.</li>
+          <li>{hasChecklist ? "Work through your application checklist below with your team." : "After that review, your team will prepare your application checklist and let you know what to do next."}</li>
+        </ol>
+      </section>
       <section className="rounded-lg border border-brass/40 bg-brass/8 p-5">
         <h2 className="text-lg font-semibold">{intake?.completed_at ? "Your intake is saved" : "Start with your intake"}</h2>
         <p className="mt-1 text-sm text-text-mid">{intake?.completed_at ? "Review or update your answers whenever needed." : "Tell us about yourself, your work and your application. Your answers save as you go."}</p>
