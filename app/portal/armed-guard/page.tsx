@@ -15,6 +15,7 @@ import { loadRequirementView } from "@/lib/portal/requirement-view"
 import type { DocumentType } from "@/lib/doc-types"
 import { GuardPaymentPending } from "@/components/portal/armed-guard/guard-payment-pending"
 import { shouldOpenGuardIntake } from "@/lib/armed-guard/post-payment"
+import { isApplicantEmployerEvidence } from "@/lib/armed-guard/employer-evidence"
 
 export const metadata = { title: "Armed guard enrollment" }
 
@@ -47,7 +48,7 @@ export default async function ArmedGuardPage({ searchParams }: { searchParams: P
     }
     const [intakeResult, docsResult, sponsorResult] = await Promise.all([
       db.from("intake_sessions").select("completed_at, answers").eq("case_id", enrollment.case_id).maybeSingle(),
-      db.from("documents").select("id, type, status, review_notes, version, file_path").eq("case_id", enrollment.case_id).eq("generated", false).order("created_at", { ascending: false }),
+      db.from("documents").select("id, type, status, review_notes, version, file_path, req_code").eq("case_id", enrollment.case_id).eq("generated", false).order("created_at", { ascending: false }),
       db.from("case_sponsorships").select("id").eq("case_id", enrollment.case_id).is("revoked_at", null).limit(1).maybeSingle(),
     ])
     const intake = intakeResult.data
@@ -65,9 +66,15 @@ export default async function ArmedGuardPage({ searchParams }: { searchParams: P
       { type: "firearms_course_cert", label: "Firearms training certificate, if available" },
       { type: "other_license", label: "Other firearms license or permit, if available" },
     ]
+    const employerUploadTypes: { type: DocumentType; label: string }[] = [
+      { type: "carry_guard_company_form", label: "Company Carry Guard application" },
+      { type: "letter_of_necessity", label: "Employer letter of necessity" },
+      { type: "sponsor_hours_worksheet", label: "20-hour worksheet" },
+    ]
     const currentByType: Partial<Record<DocumentType, CurrentDoc>> = {}
-    if (!docsResult.error) await Promise.all(uploadTypes.map(async (entry) => {
-      const doc = docsResult.data?.find((d) => d.type === entry.type && d.file_path)
+    if (!docsResult.error) await Promise.all([...uploadTypes, ...employerUploadTypes].map(async (entry) => {
+      const isEmployerDocument = employerUploadTypes.some((item) => item.type === entry.type)
+      const doc = docsResult.data?.find((d) => d.type === entry.type && d.file_path && (!isEmployerDocument || isApplicantEmployerEvidence(d, myCase.client.id)))
       if (!doc) return
       const signed = await db.storage.from("documents").createSignedUrl(doc.file_path!, 300)
       currentByType[entry.type] = { status: doc.status, review_notes: doc.review_notes, version: doc.version, signedUrl: signed.data?.signedUrl ?? null }
@@ -93,6 +100,15 @@ export default async function ArmedGuardPage({ searchParams }: { searchParams: P
       {hasChecklist && view && <section className="space-y-3"><h2 className="text-xl font-semibold">Your application checklist</h2><RequirementsChecklist items={view.items} caseId={myCase.id} clientId={myCase.client.id} prefills={view.prefills} generated={view.generated} currentByReq={view.currentByReq} referenceProgress={view.referenceProgress} cohabitantProgress={view.cohabitantProgress} dmvApplicant={view.dmvApplicant} signatureOnFile={view.signatureOnFile} feeSummary={view.feeSummary} feeReceipts={view.feeReceipts} caseSponsored={view.items.some((item) => item.sponsorManaged)} licenseTrack={myCase.license_track} isConcierge /></section>}
       <section id="documents" className="scroll-mt-32 space-y-4"><div><h2 className="text-xl font-semibold">Share documents with your team</h2><p className="mt-1 text-sm text-text-mid">Upload any of these you already have. This is not a final list of required documents; your team will review each file.</p></div>
         {docsResult.error ? <p role="alert" className="text-sm text-warn">We couldn&apos;t load your documents. Please refresh or message our team.</p> : <div className="grid gap-3 md:grid-cols-2">{uploadTypes.map((item) => <DocumentUploader key={item.type} caseId={myCase.id} clientId={myCase.client.id} type={item.type} label={item.label} current={currentByType[item.type] ?? null} conciergeVoice />)}</div>}
+      </section>
+      <section id="employer-documents" className="scroll-mt-32 space-y-4 rounded-lg border border-hairline bg-card p-5">
+        <div><h2 className="text-xl font-semibold">Employer paperwork</h2>
+          <p className="mt-2 text-sm text-text-mid">Ask your company&apos;s gun custodian for its Carry Guard paperwork. If the company gives you copies, upload them here for our team to review. You do not need to give the company access to your account.</p>
+          <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-text-mid"><li>Share the official company form with your employer.</li><li>Ask your employer for the completed company form, its letter of necessity and the 20-hour worksheet, as applicable.</li><li>Upload the copies below. Our team will check what is needed for your specific application.</li></ol>
+          <p className="mt-3 text-sm text-text-mid">The authorized people must complete and sign their own sections, including notarization where required. An upload does not replace their signatures or automatically complete an employer requirement.</p>
+          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold"><a className="underline" href="https://licensing.nypdonline.org/additional-forms/forms-company" target="_blank" rel="noopener noreferrer">Open NYPD company form ↗</a><a className="underline" href="https://licensing.nypdonline.org/app-instruction/requireddocs" target="_blank" rel="noopener noreferrer">Open NYPD document checklist ↗</a></p>
+        </div>
+        {docsResult.error ? <p role="alert" className="text-sm text-warn">We couldn&apos;t load your documents. Please refresh or message our team.</p> : <div className="grid gap-3 md:grid-cols-2">{employerUploadTypes.map((item) => <DocumentUploader key={item.type} caseId={myCase.id} clientId={myCase.client.id} type={item.type} label={item.label} current={currentByType[item.type] ?? null} conciergeVoice />)}</div>}
       </section>
       <p className="text-sm text-text-mid">Your employer cannot access your private information without the required consent. Government and training fees are separate.</p>
     </div>

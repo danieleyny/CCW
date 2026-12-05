@@ -62,6 +62,24 @@ export async function recordDocument(input: {
     throw new Error("Invalid upload path")
   }
 
+  // Employer attestations belong to the sponsor, even when an applicant has a
+  // copy of the paperwork. Never let a client label an upload as a sponsor's
+  // completed requirement or expose it through the sponsor workflow.
+  if (input.reqCode) {
+    const admin = createAdminClient() // Check ownership of the registry rule on this owned case.
+    const { data: sponsorRequirement, error: lookupError } = await admin
+      .from("case_requirements")
+      .select("id, requirements!inner(party)")
+      .eq("case_id", input.caseId)
+      .eq("req_code", input.reqCode)
+      .eq("requirements.party", "sponsor")
+      .limit(1)
+    if (lookupError || input.reqCode.startsWith("SPN-") || (sponsorRequirement?.length ?? 0) > 0) {
+      await admin.storage.from("documents").remove([input.path])
+      return { error: "Please upload employer paperwork as a supporting document in your armed guard workspace." }
+    }
+  }
+
   // FMT-01, server side — the client check is bypassable (see lib/files/enforce).
   // Service role: reading storage metadata and removing a rejected object, both
   // before we've decided this upload is legitimate enough to record. A rejection
@@ -178,8 +196,9 @@ export async function recordDocument(input: {
   if (smart) {
     const { data: rows } = await bindDb
       .from("case_requirements")
-      .select("id, req_code")
+      .select("id, req_code, requirements!inner(party)")
       .eq("case_id", input.caseId)
+      .eq("requirements.party", "applicant")
       .in("req_code", smart.reqCodes)
       .neq("status", "satisfied")
     for (const r of rows ?? []) {
@@ -190,14 +209,16 @@ export async function recordDocument(input: {
     const { data: matchingReqs } = input.reqCode
       ? await bindDb
           .from("case_requirements")
-          .select("id, req_code")
+          .select("id, req_code, requirements!inner(party)")
           .eq("case_id", input.caseId)
+          .eq("requirements.party", "applicant")
           .eq("req_code", input.reqCode)
           .neq("status", "satisfied")
       : await bindDb
           .from("case_requirements")
-          .select("id, req_code, requirements!inner(document_type)")
+          .select("id, req_code, requirements!inner(document_type, party)")
           .eq("case_id", input.caseId)
+          .eq("requirements.party", "applicant")
           .eq("requirements.document_type", input.type)
           .neq("status", "satisfied")
     for (const r of matchingReqs ?? []) {
