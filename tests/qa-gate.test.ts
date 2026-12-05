@@ -142,10 +142,11 @@ describe.skipIf(!reachable)("CP-5 pre-filing gate (lib/qa-gate)", () => {
     cleanupStorage.push(path)
 
     // 500×400: not square and too small → photo_spec blocker.
-    await admin.storage.from("documents").upload(path, pngWithDimensions(500, 400), {
+    const firstUpload = await admin.storage.from("documents").upload(path, pngWithDimensions(500, 400), {
       contentType: "image/png",
       upsert: true,
     })
+    expect(firstUpload.error, `Initial photo fixture upload failed: ${firstUpload.error?.message}`).toBeNull()
     await admin
       .from("documents")
       .insert({ case_id: caseId, client_id: clientId, type: "applicant_photo", file_path: path, file_name: "photo.png", status: "pending" })
@@ -153,10 +154,11 @@ describe.skipIf(!reachable)("CP-5 pre-filing gate (lib/qa-gate)", () => {
     expect(gate.blockers.map((b) => b.kind)).toContain("photo_spec")
 
     // Replace bytes with a spec-compliant 800×800 square → clears.
-    await admin.storage.from("documents").upload(path, pngWithDimensions(800, 800), {
+    const replacementUpload = await admin.storage.from("documents").upload(path, pngWithDimensions(800, 800), {
       contentType: "image/png",
       upsert: true,
     })
+    expect(replacementUpload.error, `Replacement photo fixture upload failed: ${replacementUpload.error?.message}`).toBeNull()
     gate = await evaluatePreFilingGate(admin, caseId)
     expect(gate.blockers.map((b) => b.kind)).not.toContain("photo_spec")
   })
