@@ -9,6 +9,43 @@ import { honeypotTripped } from "@/lib/honeypot"
 import { rateLimit } from "@/lib/rate-limit"
 import { clientIpFrom } from "@/lib/rate-limit"
 import { headers } from "next/headers"
+import { redirect } from "next/navigation"
+import { createClient } from "@/lib/supabase/server"
+import { provisionDirectGuard } from "@/lib/armed-guard/direct-enrollment"
+
+export type GuardSignupState = { error?: string }
+
+export async function createGuardAccount(_previous: GuardSignupState, input: FormData): Promise<GuardSignupState> {
+  if ((await getRequestBrandKey()) !== "gln") return { error: "This form is unavailable on this site." }
+  if (honeypotTripped(input)) return { error: "We couldn't create your account. Please try again." }
+  const parsed = z.object({
+    email: z.string().trim().email().max(254),
+    password: z.string().min(8).max(128),
+    confirmPassword: z.string().min(8).max(128),
+  }).safeParse(Object.fromEntries(input))
+  if (!parsed.success) return { error: "Enter a valid email and a password of at least 8 characters." }
+  if (parsed.data.password !== parsed.data.confirmPassword) return { error: "Your passwords don't match. Please try again." }
+  const ip = clientIpFrom(await headers())
+  if (!rateLimit(`guard-signup:ip:${ip}`, 5)) return { error: "Too many sign-ups. Please wait a minute and try again." }
+  const supabase = await createClient()
+  const { data, error } = await supabase.auth.signUp({
+    email: parsed.data.email.toLowerCase(), password: parsed.data.password,
+    options: { data: { full_name: "Armed guard applicant" } },
+  })
+  if (error) return { error: "We couldn't create your account. If you already have one, please sign in or reset your password." }
+  // Do not provision from an email address alone or from a fake/confirmation-only
+  // signup response. Never adopt an existing lead without proof of ownership.
+  if (!data.session || !data.user || data.session.user.id !== data.user.id || !data.user.email || !data.user.identities?.length) {
+    return { error: "We couldn't complete account setup. Please contact our team for help." }
+  }
+  try {
+    await provisionDirectGuard(data.user.id, data.user.email)
+  } catch {
+    // The account exists; the authenticated portal offers a safe retry.
+    console.error("[armed-guard] account provisioning failed")
+  }
+  redirect("/portal/armed-guard")
+}
 
 export type GuardInterestState = LeadState & { signinSent?: boolean }
 

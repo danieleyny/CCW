@@ -16,11 +16,11 @@ export default async function ArmedGuardInterestPage() {
       <p className="mt-5 max-w-2xl text-lg text-text-mid">Create your account, complete payment, and continue to your personal application workspace.</p>
       <div className="my-8 rounded-xl border border-brass/30 bg-brass/5 p-5">
         <p className="font-semibold">Service fee: $1,000, paid upfront</p>
-        <p className="mt-1 text-sm text-text-mid">Government, training, and other third-party fees are separate. We&apos;ll email you a secure link to set up your account and continue to payment.</p>
+        <p className="mt-1 text-sm text-text-mid">Government, training, and other third-party fees are separate. Create your account below to continue to payment.</p>
       </div>
       <section className="rounded-xl border border-hairline bg-card p-5 sm:p-8">
         <h2 className="font-display text-2xl">Create your account</h2>
-        <p className="mb-4 mt-2 text-sm text-text-mid">Enter your email to receive a secure verification link. You&apos;ll set your password next.</p>
+        <p className="mb-4 mt-2 text-sm text-text-mid">Enter your email and choose a password. You&apos;ll continue directly to payment.</p>
         <GuardSignInForm />
         <p className="mt-5 text-sm">Already have an account? <a className="underline" href="/auth/login?redirect=%2Fportal%2Farmed-guard">Sign in</a>.</p>
       </section>

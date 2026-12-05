@@ -13,7 +13,7 @@ type Admin = ReturnType<typeof createAdminClient>
  */
 export async function ensureClientCaseForProfile(
   admin: Admin,
-  opts: { profileId: string; email: string; fullName: string; brand?: BrandKey; referredBySponsorId?: string | null; exactLeadEmail?: boolean }
+  opts: { profileId: string; email: string; fullName: string; brand?: BrandKey; referredBySponsorId?: string | null; exactLeadEmail?: boolean; skipLeadClaim?: boolean }
 ): Promise<{ caseId: string; clientId: string }> {
   const email = opts.email.trim()
   const signupBrand = opts.brand ?? "gln"
@@ -32,7 +32,7 @@ export async function ensureClientCaseForProfile(
   let clientId = linked?.id as string | undefined
 
   // 2. Otherwise adopt an unclaimed lead captured from the quiz/contact form.
-  if (!clientId) {
+  if (!clientId && !opts.skipLeadClaim) {
     let leadQuery = admin
       .from("clients")
       .select("id, signup_brand")

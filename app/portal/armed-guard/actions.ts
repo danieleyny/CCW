@@ -14,6 +14,7 @@ import { brandUrl } from "@/lib/brand/origin"
 import { ARMED_GUARD_PACKAGE_KEY, ARMED_GUARD_PRICE_CENTS } from "@/lib/armed-guard/checkout"
 import { matchAccessCode } from "@/lib/access-codes"
 import { rateLimit } from "@/lib/rate-limit"
+import { provisionDirectGuard } from "@/lib/armed-guard/direct-enrollment"
 
 const selection = z.object({
   fullName: z.string().trim().min(2).max(160),
@@ -21,6 +22,18 @@ const selection = z.object({
 })
 
 export type GuardSetupState = { error?: string }
+
+export async function resumeDirectGuardEnrollment(_prev: GuardSetupState): Promise<GuardSetupState> {
+  void _prev
+  const auth = await requireRole(["client"])
+  if (await getRequestBrandKey() !== "gln" || !auth.email) return { error: "Please sign in on Gun License NYC." }
+  try {
+    await provisionDirectGuard(auth.userId, auth.email)
+  } catch {
+    return { error: "We couldn't prepare your enrollment. Please contact our team for help." }
+  }
+  redirect("/portal/armed-guard")
+}
 
 export async function prepareGuardEnrollment(_prev: GuardSetupState, form: FormData): Promise<GuardSetupState> {
   const auth = await requireRole(["client"])

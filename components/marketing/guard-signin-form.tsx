@@ -1,19 +1,22 @@
 "use client"
-import { useActionState } from "react"
-import { resendGuardSignIn } from "@/app/(marketing)/armed-guard-interest/actions"
+import { useActionState, useState } from "react"
+import { createGuardAccount } from "@/app/(marketing)/armed-guard-interest/actions"
 import { HoneypotField } from "@/components/shared/honeypot-field"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { PasswordField } from "@/components/auth/password-field"
 
 export function GuardSignInForm() {
-  const [state, action, pending] = useActionState(resendGuardSignIn, {})
-  if (state.ok) return <p role="status" className="text-sm">Check your email for a secure link to verify your address and continue.</p>
-  return <form action={action} className="space-y-3">
+  const [state, action, pending] = useActionState(createGuardAccount, {})
+  const [email, setEmail] = useState("")
+  return <form action={action} className="space-y-4">
     <HoneypotField />
     <Label htmlFor="guard-return-email">Your email address</Label>
-    <Input id="guard-return-email" name="email" type="email" autoComplete="email" required />
+    <Input id="guard-return-email" name="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+    <PasswordField id="guard-password" name="password" label="Create password" autoComplete="new-password" required showStrength />
+    <PasswordField id="guard-confirm-password" name="confirmPassword" label="Confirm password" autoComplete="new-password" required />
     {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
-    <Button type="submit" disabled={pending}>{pending ? "Sending…" : "Continue with email"}</Button>
+    <Button type="submit" disabled={pending}>{pending ? "Creating account…" : "Create account and continue"}</Button>
   </form>
 }

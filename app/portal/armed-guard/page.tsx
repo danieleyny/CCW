@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server"
 import { hasRecentOtp } from "@/lib/armed-guard/identity"
 import { GuardEnrollmentForm } from "@/components/portal/guard-enrollment-form"
 import { GuardCheckoutButton } from "@/components/portal/guard-checkout-button"
+import { GuardResumeButton } from "@/components/portal/guard-resume-button"
 
 export const metadata = { title: "Armed guard enrollment" }
 
@@ -19,9 +20,9 @@ export default async function ArmedGuardPage({ searchParams }: { searchParams: P
     const [{ data: user }, { data: claims }] = await Promise.all([db.auth.getUser(), db.auth.getClaims()])
     const verified = user.user?.id === auth.userId && !!user.user.email && !user.user.phone &&
       claims?.claims.sub === auth.userId && hasRecentOtp(claims?.claims.amr)
-    if (!verified) return <div className="space-y-4"><h1 className="text-2xl font-semibold">Armed guard enrollment</h1>
-      <p>Please use a secure email verification link to start enrollment.</p>
-      <Link className="underline" href="/armed-guard-interest">Request a new sign-in link</Link></div>
+    if (!verified) return <div className="mx-auto max-w-xl space-y-4"><h1 className="font-display text-3xl">Armed guard enrollment</h1>
+      <p>Continue setting up your armed guard account and payment. Government and training fees are separate.</p>
+      <GuardResumeButton /></div>
     return <div className="mx-auto max-w-xl space-y-6"><h1 className="font-display text-3xl">Set up your armed guard account</h1>
       <p>Enter your name and choose a password, then continue to secure payment. The service fee is $1,000; government and training fees are separate.</p>
       <p className="text-sm text-text-mid">We&apos;ll review employer support and the appropriate application path. You submit your own application.</p>
