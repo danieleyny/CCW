@@ -13,6 +13,7 @@ import { prepareGuardChecklist } from "@/lib/armed-guard/prepare-checklist"
 import { rematerializeCase } from "@/lib/requirements/rematerialize"
 import { ensureGuardIntakeReviewTask, GUARD_INTAKE_REVIEW_TASK } from "@/lib/armed-guard/review-task"
 import { evaluatePreFilingGate } from "@/lib/qa-gate"
+import { findSponsorApplicantCase } from "@/lib/sponsor/applicant-case"
 
 const local = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?:\/|$)/i.test(SUPABASE_URL)
 const reachable = local && await supabaseReachable()
@@ -61,6 +62,16 @@ describe.skipIf(!reachable)("direct guard signup and lead isolation (local only)
     expect((await admin.from("payments").update({ stripe_session_id: sessionId }).eq("id", paymentId)).error).toBeNull()
     const fulfillment = await admin.rpc("fulfill_guard_payment", { p_payment_id: paymentId, p_session_id: sessionId, p_payment_intent: "pi_test_guard_journey" })
     expect(fulfillment.error).toBeNull()
+    const email = (await admin.from("clients").select("email").eq("id", newClientId).single()).data?.email
+    expect(email).toBeTruthy()
+    expect(await findSponsorApplicantCase(admin, email!)).toEqual({ clientId: newClientId, caseId })
+    const changed = await admin.from("payments").update({ status: "pending" }).eq("id", paymentId)
+    expect(changed.error).toBeNull()
+    try {
+      expect((await findSponsorApplicantCase(admin, email!)).error).toMatch(/payment needs review/i)
+    } finally {
+      await admin.from("payments").update({ status: "paid" }).eq("id", paymentId)
+    }
     const answers = { residence: "nyc" as const, legalState: "NY", otherPistolLicense: false, guardEmployerName: "Example Security" }
     await processIntake(admin, caseId, "nyc", answers)
     const held = await admin.from("cases").select("license_track, application_type").eq("id", caseId).single()

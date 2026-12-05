@@ -9,7 +9,7 @@ import { requireStaff, requireAdmin } from "@/lib/auth";
 import { logActivity } from "@/lib/activity";
 import { withOnBehalf } from "@/lib/concierge/on-behalf";
 import { autoAssignConciergeAgent } from "@/lib/concierge/assign";
-import { resolveReviewTargets } from "@/lib/requirements/review-targets";
+import { findDocumentReviewTargets } from "@/lib/requirements/review-targets";
 import { closePhotoConversionTask } from "@/lib/requirements/photo-conversion";
 import { EMAIL_ENABLED, sendEmail } from "@/lib/email";
 import { renderEmail } from "@/lib/email/template";
@@ -34,7 +34,6 @@ import {
   type CaseStageKey,
 } from "@/config/stages";
 import { materializeCaseRequirements } from "@/lib/requirements/materialize";
-import { actionFor } from "@/lib/requirements/actions";
 import { evaluatePreFilingGate } from "@/lib/qa-gate";
 import { BOROUGHS, CLIENT_TRACKS } from "@/config/stages";
 
@@ -422,6 +421,8 @@ export async function reviewDocument(input: {
       .from("documents")
       .select("conversion_pending, file_path")
       .eq("id", input.documentId)
+      .eq("case_id", input.caseId)
+      .eq("client_id", input.clientId)
       .maybeSingle();
     if (pending?.conversion_pending) {
       return {
@@ -444,6 +445,8 @@ export async function reviewDocument(input: {
       reviewer: userId,
     })
     .eq("id", input.documentId)
+    .eq("case_id", input.caseId)
+    .eq("client_id", input.clientId)
     .select("type, req_code, client_id, clients(full_name, email)")
     .single();
   if (error) throw error;
@@ -470,31 +473,9 @@ export async function reviewDocument(input: {
   //   (a) every requirement already BOUND to this document (the smart fan-out), UNION
   //   (b) the target req_code (doc.req_code, else the documentType fallback) — for
   //       legacy docs and uploads that never went through a smart kind.
-  const { data: boundReqs } = await supabase
-    .from("case_requirements")
-    .select("id, status, req_code")
-    .eq("case_id", input.caseId)
-    .eq("document_id", input.documentId);
-
-  let targetReqCode: string | null = doc.req_code ?? null;
-  if (!targetReqCode) {
-    const { data: crs } = await supabase
-      .from("case_requirements")
-      .select("req_code")
-      .eq("case_id", input.caseId);
-    targetReqCode =
-      (crs ?? []).find((r) => actionFor(r.req_code)?.documentType === doc.type)?.req_code ?? null;
-  }
-  const { data: targetReqs } = targetReqCode
-    ? await supabase
-        .from("case_requirements")
-        .select("id, status, req_code")
-        .eq("case_id", input.caseId)
-        .eq("req_code", targetReqCode)
-    : { data: [] as Array<{ id: string; status: string; req_code: string }> };
-
-  // UNION by id; never widen beyond what the upload bound + the target code.
-  const resolved = resolveReviewTargets(boundReqs ?? [], targetReqs ?? []);
+  const resolved = await findDocumentReviewTargets(supabase, {
+    caseId: input.caseId, documentId: input.documentId, reqCode: doc.req_code, type: doc.type,
+  });
 
   for (const r of resolved) {
     await supabase

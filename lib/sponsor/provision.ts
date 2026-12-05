@@ -63,10 +63,10 @@ async function findAuthUserId(admin: DB, email: string): Promise<string | null> 
 
 /**
  * Find the rep for this company by email, or mint one. Reuses an existing account
- * (a rep with a second worker no longer fails on "email already in use"): if the
- * account is unbound we bind it to this company; if it's already bound to a DIFFERENT
- * company we refuse rather than silently rebind. tempPassword is returned ONLY when a
- * new account was minted.
+ * (a rep with a second worker no longer fails on "email already in use"). Never
+ * change an existing client's, instructor's, or staff member's role: accounts have
+ * one role, so doing so can strip access or grant unexpected sponsor privileges.
+ * An existing sponsor can be bound only if unbound or already in this company.
  */
 export async function ensureSponsorRep(
   admin: DB,
@@ -78,12 +78,16 @@ export async function ensureSponsorRep(
 
   const existingId = await findAuthUserId(admin, repEmail)
   if (existingId) {
-    const { data: prof } = await admin.from("profiles").select("sponsor_id, role").eq("id", existingId).maybeSingle()
+    const { data: prof, error: profileError } = await admin.from("profiles").select("sponsor_id, role").eq("id", existingId).maybeSingle()
+    if (profileError || !prof) return { error: "Couldn't verify the representative's account. Please try again." }
+    if (prof.role !== "sponsor") return { error: "That email already belongs to a different kind of account. Use a separate email for the company representative." }
     if (prof?.sponsor_id && prof.sponsor_id !== input.sponsorId) {
       return { error: "That email already belongs to a representative of a different company." }
     }
     if (!prof?.sponsor_id) {
-      await admin.from("profiles").update({ role: "sponsor", sponsor_id: input.sponsorId, full_name: repName }).eq("id", existingId)
+      const bound = await admin.from("profiles").update({ sponsor_id: input.sponsorId, full_name: repName })
+        .eq("id", existingId).eq("role", "sponsor").is("sponsor_id", null).select("id").maybeSingle()
+      if (bound.error || !bound.data) return { error: "The representative account changed while linking it. Please review and try again." }
     }
     return { repId: existingId }
   }
@@ -96,7 +100,13 @@ export async function ensureSponsorRep(
     user_metadata: { full_name: repName },
   })
   if (error || !created.user) return { error: "Couldn't create the rep account." }
-  await admin.from("profiles").update({ role: "sponsor", sponsor_id: input.sponsorId, full_name: repName }).eq("id", created.user.id)
+  const assigned = await admin.from("profiles").update({ role: "sponsor", sponsor_id: input.sponsorId, full_name: repName })
+    .eq("id", created.user.id).select("id").maybeSingle()
+  if (assigned.error || !assigned.data) {
+    // This account was created by this call and has not been handed to anyone.
+    await admin.auth.admin.deleteUser(created.user.id)
+    return { error: "Couldn't finish setting up the representative account. Please try again." }
+  }
   return { repId: created.user.id, tempPassword }
 }
 

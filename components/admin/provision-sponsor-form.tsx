@@ -65,9 +65,10 @@ export function ProvisionSponsorForm() {
               className="mt-1 h-11 w-full rounded-md border border-hairline-strong bg-surface-3 px-3 text-sm text-foreground"
             >
               <option value="packet_only">Packet only (safest)</option>
-              <option value="assist">Assist — ordinary paperwork, disclosures firewalled</option>
-              <option value="full">Full — includes sealed arrests, OOP, SSN</option>
+              <option value="assist">Assist — company packet only under current privacy rules</option>
+              <option value="full">Full — company packet only under current privacy rules</option>
             </select>
+            <p className="mt-1 text-xs text-text-mid">All scopes currently keep the applicant&apos;s personal file private. The representative sees only the company packet after consent.</p>
           </div>
         </div>
         <Button type="submit" disabled={pending} className="min-h-[44px]">
