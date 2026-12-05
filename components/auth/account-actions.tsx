@@ -10,13 +10,15 @@ import { Button } from "@/components/ui/button"
 export function AccountActions({
   signOutLabel = "Sign out",
   switchLabel = "Switch account",
+  signOutOnly = false,
 }: {
   signOutLabel?: string
   switchLabel?: string
+  signOutOnly?: boolean
 }) {
   return (
     <div className="flex items-center gap-0.5">
-      <form action={switchAccount}>
+      {!signOutOnly && <form action={switchAccount}>
         <Button
           variant="ghost"
           size="sm"
@@ -25,7 +27,7 @@ export function AccountActions({
         >
           {switchLabel}
         </Button>
-      </form>
+      </form>}
       <form action={signOut}>
         <Button variant="ghost" size="sm" type="submit">
           {signOutLabel}

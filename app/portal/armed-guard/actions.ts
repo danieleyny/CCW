@@ -12,7 +12,7 @@ import { hasRecentOtp } from "@/lib/armed-guard/identity"
 import { getStripe } from "@/lib/stripe"
 import { brandUrl } from "@/lib/brand/origin"
 import { ARMED_GUARD_PACKAGE_KEY, ARMED_GUARD_PRICE_CENTS } from "@/lib/armed-guard/checkout"
-import { matchAccessCode } from "@/lib/access-codes"
+import { matchAccessCode, type MatchedAccessCode } from "@/lib/access-codes"
 import { rateLimit } from "@/lib/rate-limit"
 import { provisionDirectGuard } from "@/lib/armed-guard/direct-enrollment"
 
@@ -22,6 +22,43 @@ const selection = z.object({
 })
 
 export type GuardSetupState = { error?: string }
+export type GuardDiscountPreview = { ok?: true; priceCents?: number; label?: string; error?: string }
+
+function validGuardDiscount(discount: MatchedAccessCode | null): discount is MatchedAccessCode & { priceCents: number; maxUses: number } {
+  return !!discount && discount.kind === "discount" && discount.packageKey === ARMED_GUARD_PACKAGE_KEY &&
+    typeof discount.priceCents === "number" && discount.priceCents >= 50 &&
+    discount.priceCents < ARMED_GUARD_PRICE_CENTS && !!discount.maxUses
+}
+
+export async function previewGuardDiscount(_prev: GuardDiscountPreview, form: FormData): Promise<GuardDiscountPreview> {
+  void _prev
+  const auth = await requireRole(["client"])
+  if (await getRequestBrandKey() !== "gln") return { error: "Please continue on Gun License NYC." }
+  if (!rateLimit(`guard-discount:${auth.userId}`, 8)) return { error: "Too many code attempts. Please wait a minute and try again." }
+  const db = await createClient()
+  const { data: enrollment, error: enrollmentError } = await db.from("armed_guard_enrollments")
+    .select("case_id, client_id, status, discount_code_fingerprint")
+    .eq("profile_id", auth.userId).order("created_at", { ascending: false }).limit(1).maybeSingle()
+  if (enrollmentError || !enrollment || !["pending", "checkout_started"].includes(enrollment.status)) {
+    return { error: "Your guard enrollment is not ready yet." }
+  }
+  const discount = matchAccessCode(String(form.get("discountCode") ?? ""), ARMED_GUARD_PACKAGE_KEY)
+  if (!validGuardDiscount(discount)) return { error: "That discount code isn't valid for this service." }
+  if (enrollment.status === "checkout_started" && enrollment.discount_code_fingerprint !== discount.fingerprint) {
+    return { error: "Your checkout price is already reserved. Please continue or contact our team." }
+  }
+  // Claims are staff-only; this read-only service-role query checks availability
+  // for the authenticated caller's case. Checkout still claims atomically.
+  const admin = createAdminClient()
+  const [allClaims, ownClaim] = await Promise.all([
+    admin.from("promo_code_claims").select("case_id", { count: "exact", head: true }).eq("code_fingerprint", discount.fingerprint),
+    admin.from("promo_code_claims").select("case_id").eq("code_fingerprint", discount.fingerprint)
+      .eq("case_id", enrollment.case_id).eq("client_id", enrollment.client_id).maybeSingle(),
+  ])
+  if (allClaims.error || ownClaim.error || allClaims.count === null) return { error: "We couldn't check that code. Please try again." }
+  if (!ownClaim.data && allClaims.count >= discount.maxUses) return { error: "This code has already been used." }
+  return { ok: true, priceCents: discount.priceCents, label: discount.label }
+}
 
 export async function resumeDirectGuardEnrollment(_prev: GuardSetupState): Promise<GuardSetupState> {
   void _prev
@@ -87,8 +124,7 @@ export async function startGuardCheckout(_prev: GuardSetupState, form: FormData)
     return { error: "Too many code attempts. Please wait a minute and try again." }
   }
   const discount = rawCode ? matchAccessCode(rawCode, ARMED_GUARD_PACKAGE_KEY) : null
-  if (rawCode && (!discount || discount.kind !== "discount" || discount.packageKey !== ARMED_GUARD_PACKAGE_KEY ||
-      !discount.priceCents || discount.priceCents < 50 || discount.priceCents >= ARMED_GUARD_PRICE_CENTS || !discount.maxUses)) {
+  if (rawCode && !validGuardDiscount(discount)) {
     return { error: "That discount code isn't valid for this service." }
   }
   if (process.env.ARMED_GUARD_TEST_ONLY === "true" && !discount) {
