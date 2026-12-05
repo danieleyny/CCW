@@ -14,7 +14,7 @@ function money(cents: number, exact = false) {
 function PayButton({ amount, disabled }: { amount: number; disabled: boolean }) {
   const { pending } = useFormStatus()
   return <button className={styles.pay} disabled={disabled || pending} type="submit"><LockKeyhole size={17} aria-hidden="true" />
-    {pending ? "Opening secure checkout…" : `Pay ${money(amount)} securely`}</button>
+    {pending ? (amount === 0 ? "Completing enrollment…" : "Opening secure checkout…") : amount === 0 ? "Complete enrollment — $0" : `Pay ${money(amount)} securely`}</button>
 }
 
 export function GuardCheckoutCard({ testMode, processing, reservedPrice }: { testMode: boolean; processing: boolean; reservedPrice: number | null }) {
@@ -77,7 +77,7 @@ export function GuardCheckoutCard({ testMode, processing, reservedPrice }: { tes
       {checkoutError && <p role="alert" className={styles.errorBox}>{checkoutError}</p>}
       <PayButton amount={amount} disabled={processing || checking || (testMode && !applied)} />
     </form>
-    <p className={styles.stripe}>Secure payment by <strong>Stripe</strong>. You&apos;ll confirm the amount before you pay.</p>
+    <p className={styles.stripe}>{amount === 0 ? "The service fee is fully covered. No card or payment is required." : <>Secure payment by <strong>Stripe</strong>. You&apos;ll confirm the amount before you pay.</>}</p>
     <ul className={styles.reassurance}>{["You'll start your intake after payment is confirmed", "Your employer can't see your information without your consent", "You submit your own application"].map(x => <li key={x}><Check size={16} aria-hidden="true" />{x}</li>)}</ul>
     </div>
   </div>
@@ -86,7 +86,7 @@ export function GuardCheckoutCard({ testMode, processing, reservedPrice }: { tes
 export function GuardPaymentSteps({ amount = BASE }: { amount?: number }) {
   const steps = [
     ["✓", "DONE", "Account created", "You're signed in."],
-    ["2", "NOW", "Pay the service fee", `${money(amount)}, one time, through Stripe.`],
+    ["2", "NOW", "Service fee", amount === 0 ? "$0 — covered by your discount code." : `${money(amount)}, one time, through Stripe.`],
     ["3", "NEXT", "Start your intake", "Your details, address history and employer."],
     ["4", "THEN", "Our team reviews", "We review employer paperwork and the appropriate application category."],
     ["5", "THEN", "Your checklist opens", "Documents for your path, organized in order."],

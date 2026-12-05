@@ -9,6 +9,8 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: mocks
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: mocks.rateLimit }))
 vi.mock("@/lib/onboarding", () => ({ ensureClientCaseForProfile: vi.fn() }))
 vi.mock("@/lib/portal", () => ({ getMyCase: vi.fn() }))
+vi.mock("@/lib/concierge/assign", () => ({ autoAssignConciergeAgent: vi.fn() }))
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 vi.mock("@/lib/stripe", () => ({ getStripe: () => ({ checkout: { sessions: { create: mocks.create } } }) }))
 vi.mock("@/lib/brand/origin", () => ({ brandUrl: (_brand: string, path: string) => `https://gunlicensenyc.com${path}` }))
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }))
@@ -32,6 +34,7 @@ describe("armed guard discount preview", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     process.env.GUARD_DISCOUNT_CODES_EXTRA = "TEST-PREVIEW-CODE:armed_guard:75000:1"
+    delete process.env.GUARD_FULL_DISCOUNT_CODE
     claimCount = 0; ownClaim = false
     mocks.auth.mockResolvedValue({ userId: "user", email: "test@example.test" })
     mocks.brand.mockResolvedValue("gln")
@@ -83,5 +86,14 @@ describe("armed guard discount preview", () => {
     await expect(startGuardCheckout({}, form("TEST-PREVIEW-CODE"))).rejects.toThrow("https://checkout.stripe.test/session")
     expect(mocks.rpc).toHaveBeenCalledWith("reserve_guard_checkout", expect.objectContaining({ p_price_cents: 75000 }))
     expect(mocks.create.mock.calls[0][0].line_items[0].price_data.unit_amount).toBe(75000)
+  })
+  it("previews and redeems a zero-dollar guard-only code without calling Stripe", async () => {
+    process.env.GUARD_FULL_DISCOUNT_CODE = "TEST-FULL-GUARD"
+    expect((await previewGuardDiscount({}, form("TEST-FULL-GUARD"))).priceCents).toBe(0)
+    mocks.rpc.mockResolvedValue({ data: "enrollment", error: null })
+    await expect(startGuardCheckout({}, form("TEST-FULL-GUARD"))).rejects.toThrow("/portal/armed-guard")
+    expect(mocks.rpc).toHaveBeenCalledWith("redeem_guard_full_discount", expect.objectContaining({ p_payment_id: "pay", p_profile_id: "user" }))
+    expect(mocks.create).not.toHaveBeenCalled()
+    delete process.env.GUARD_FULL_DISCOUNT_CODE
   })
 })

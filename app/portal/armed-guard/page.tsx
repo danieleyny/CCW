@@ -34,7 +34,7 @@ export default async function ArmedGuardPage({ searchParams }: { searchParams: P
     const { data: intake } = await db.from("intake_sessions").select("completed_at").eq("case_id", enrollment.case_id).maybeSingle()
     return <div className="mx-auto max-w-xl space-y-4">
       <h1 className="font-display text-3xl">Welcome to your armed guard workspace</h1>
-      <p>Your service payment is confirmed. {intake?.completed_at
+      <p>{enrollment.discount_price_cents === 0 ? "Your service fee has been waived. No payment was collected." : "Your service payment is confirmed."} {intake?.completed_at
         ? "Your intake is saved. Our team will review the employer paperwork and confirm the appropriate application category before preparing your checklist."
         : "Start your personal intake while our team reviews the employer paperwork and the appropriate application category."}</p>
       <p className="text-sm text-text-mid">Your employer cannot access your private information without the required consent. You submit your own application.</p>

@@ -6278,6 +6278,10 @@ export type Database = {
         Args: { p_payment_id: string; p_session_id: string; p_payment_intent: string }
         Returns: string
       }
+      redeem_guard_full_discount: {
+        Args: { p_payment_id: string; p_profile_id: string; p_fingerprint: string; p_label: string }
+        Returns: string
+      }
       case_visible: { Args: { p_case_id: string }; Returns: boolean }
       choose_instructor: {
         Args: { p_instructor_id: string; p_offer_id: string }
