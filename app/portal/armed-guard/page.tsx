@@ -16,6 +16,7 @@ import type { DocumentType } from "@/lib/doc-types"
 import { GuardPaymentPending } from "@/components/portal/armed-guard/guard-payment-pending"
 import { shouldOpenGuardIntake } from "@/lib/armed-guard/post-payment"
 import { isApplicantEmployerEvidence } from "@/lib/armed-guard/employer-evidence"
+import { SponsorBanner } from "@/components/portal/sponsor/sponsor-banner"
 
 export const metadata = { title: "Armed guard enrollment" }
 
@@ -81,6 +82,7 @@ export default async function ArmedGuardPage({ searchParams }: { searchParams: P
     }))
     return <div className="mx-auto max-w-5xl space-y-7">
       <div><p className="text-xs font-semibold uppercase tracking-widest text-brass">Your personal case</p><h1 className="mt-2 font-display text-3xl">Your armed guard workspace</h1><p className="mt-2 text-sm text-text-mid">{enrollment.discount_price_cents === 0 ? "Your service fee was waived; no payment was collected." : "Your service payment is confirmed."} You submit your own application; our team helps you prepare.</p></div>
+      <SponsorBanner caseId={myCase.id} />
       <section className="rounded-lg border border-hairline bg-card p-5" aria-labelledby="guard-next-steps">
         <h2 id="guard-next-steps" className="text-lg font-semibold">Your next steps</h2>
         <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-text-mid">

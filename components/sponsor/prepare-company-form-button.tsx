@@ -6,7 +6,7 @@ import { toast } from "sonner"
 import { prepareSponsorForm } from "@/app/sponsor/actions"
 import { Button } from "@/components/ui/button"
 
-/** SPN-01: download the OFFICIAL company form pre-filled with what we hold. The
+/** SPN-01: download the official form pre-filled with company information only. The
  *  company completes the officer/business fields + notarised signatures, then
  *  uploads the finished form. */
 export function PrepareCompanyFormButton({ caseId, ready = true }: { caseId: string; ready?: boolean }) {

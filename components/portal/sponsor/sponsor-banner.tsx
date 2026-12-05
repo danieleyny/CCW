@@ -1,4 +1,3 @@
-import Link from "next/link"
 import { ShieldAlert, Eye, ArrowRight } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
 
@@ -24,7 +23,7 @@ export async function SponsorBanner({ caseId }: { caseId: string }) {
     const company = (pending.sponsor as unknown as { legal_name: string } | null)?.legal_name ?? "A company"
     const rep = pending.invited_name ?? pending.invited_email
     return (
-      <Link
+      <a
         href="/portal/sponsor"
         className="brass-edge block rounded-lg border border-brass/40 bg-brass/8 p-5 transition-colors hover:bg-brass/12"
       >
@@ -43,20 +42,20 @@ export async function SponsorBanner({ caseId }: { caseId: string }) {
             </p>
           </div>
         </div>
-      </Link>
+      </a>
     )
   }
 
   if (active) {
     return (
-      <Link
+      <a
         href="/portal/sponsor"
         className="flex items-center gap-2 rounded-lg border border-hairline bg-card px-4 py-3 text-sm text-text-mid transition-colors hover:text-foreground"
       >
         <Eye className="size-4 text-text-low" />
         Who can see your file — manage sponsor access
         <ArrowRight className="ml-auto size-4" />
-      </Link>
+      </a>
     )
   }
 
