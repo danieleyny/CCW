@@ -178,6 +178,12 @@ export async function startGuardCheckout(_prev: GuardSetupState, form: FormData)
     if (reserved.error || reserved.data == null) {
       return { error: "That checkout or discount code isn't available. Please contact our team." }
     }
+    if (discount?.flavor === "demo") {
+      // The QA code is explicitly test-only. Exclude its case from ordinary
+      // client queues and reporting before creating a real, low-value payment.
+      const marked = await admin.from("cases").update({ is_demo: true }).eq("id", enrollment.case_id).select("id").maybeSingle()
+      if (marked.error || !marked.data) return { error: "We couldn't prepare the test case. Please contact our team." }
+    }
     const checkoutAmount = reserved.data
     const previousSessionId = payment.stripe_session_id
     if (previousSessionId) {

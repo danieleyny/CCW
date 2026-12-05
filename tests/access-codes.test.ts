@@ -19,6 +19,8 @@ describe("access codes", () => {
     delete process.env.DISCOUNT_CODES_EXTRA
     delete process.env.GUARD_DISCOUNT_CODES
     delete process.env.GUARD_DISCOUNT_CODES_EXTRA
+    delete process.env.GUARD_QA_CHECKOUT_CODE
+    delete process.env.ARMED_GUARD_TEST_ONLY
   })
 
   it("is enabled only when configured", () => {
@@ -74,5 +76,14 @@ describe("access codes", () => {
     expect(matchAccessCode("OLD-GUARD", "armed_guard")).toMatchObject({ priceCents: 50, maxUses: 1 })
     expect(matchAccessCode("NEW-GUARD", "armed_guard")).toMatchObject({ priceCents: 50, maxUses: 1 })
     expect(matchAccessCode("NEW-GUARD", "full_concierge")).toBeNull()
+  })
+
+  it("permits the dedicated 50-cent QA code only while guard checkout is in test mode", () => {
+    process.env.GUARD_QA_CHECKOUT_CODE = "QA-ONLY-CODE"
+    process.env.ARMED_GUARD_TEST_ONLY = "true"
+    expect(matchAccessCode("QA-ONLY-CODE", "armed_guard")).toMatchObject({ priceCents: 50, maxUses: 1, flavor: "demo" })
+    expect(matchAccessCode("QA-ONLY-CODE", "full_concierge")).toBeNull()
+    process.env.ARMED_GUARD_TEST_ONLY = "false"
+    expect(matchAccessCode("QA-ONLY-CODE", "armed_guard")).toBeNull()
   })
 })

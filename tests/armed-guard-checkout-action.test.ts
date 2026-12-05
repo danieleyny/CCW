@@ -45,6 +45,7 @@ describe("guard checkout action", () => {
     mocks.redirect.mockImplementation((url: string) => { throw Object.assign(new Error(url), { digest: "NEXT_REDIRECT" }) })
     delete process.env.DISCOUNT_CODES_EXTRA
     delete process.env.ARMED_GUARD_TEST_ONLY
+    delete process.env.GUARD_QA_CHECKOUT_CODE
   })
 
   it("creates a $1,000 hosted checkout tied to the authenticated case with an idempotency key", async () => {
@@ -97,5 +98,24 @@ describe("guard checkout action", () => {
     expect(mocks.rpc).not.toHaveBeenCalled()
     expect(mocks.create).not.toHaveBeenCalled()
     delete process.env.ARMED_GUARD_TEST_ONLY
+  })
+
+  it("marks the one-use 50-cent QA case as demo before opening Stripe", async () => {
+    process.env.ARMED_GUARD_TEST_ONLY = "true"
+    process.env.GUARD_QA_CHECKOUT_CODE = "QA-ONLY-CODE"
+    let calls = 0
+    mocks.adminFrom.mockImplementation((table: string) => {
+      if (table === "payments") return query({ data: calls++ === 0 ? payment : { stripe_session_id: "cs_test" }, error: null })
+      if (table === "cases") return query({ data: { id: "case" }, error: null })
+      return query({ data: null, error: null })
+    })
+    mocks.rpc.mockResolvedValue({ data: 50, error: null })
+    const form = new FormData()
+    form.set("discountCode", "QA-ONLY-CODE")
+    await expect(startGuardCheckout({}, form)).rejects.toThrow("https://checkout.stripe.test/session")
+    expect(mocks.adminFrom).toHaveBeenCalledWith("cases")
+    expect(mocks.create.mock.calls[0][0].line_items[0].price_data.unit_amount).toBe(50)
+    delete process.env.ARMED_GUARD_TEST_ONLY
+    delete process.env.GUARD_QA_CHECKOUT_CODE
   })
 })
