@@ -23,7 +23,7 @@ export function SiteFooter({ embedded = false }: { embedded?: boolean }) {
     <footer className={styles.footer} data-embedded={embedded} id="portal">
       <div className={styles.grid}>
         <div className={styles.brandCol}>
-          <BrandLogo tone="light" size="sm" className={`${styles.brand} ${brandStyles.footerMark} onDark`} />
+          <BrandLogo tone="light" size="sm" accessibleLabel="Gun LicenseNYC home" className={`${styles.brand} ${brandStyles.footerMark} onDark`} />
           <address className={styles.contact}>
             <a href={`mailto:${brand.contact.email}`}>{brand.contact.email}</a>
             <a href={`tel:${brand.contact.phone.replace(/\D/g, "")}`}>{brand.contact.phone}</a>
