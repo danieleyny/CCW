@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { logActivity } from "@/lib/activity"
 import { retireOtherJurisdictionRequirements } from "@/lib/requirements/materialize"
 import { rematerializeCase } from "@/lib/requirements/rematerialize"
+import { guardCaseAccess } from "@/lib/armed-guard/access"
 import {
   APPLICANT_SELECTABLE_APPLICATION_TYPES,
   applicationTypeToLegacyLicenseType,
@@ -41,6 +42,7 @@ export async function selectApplicationType(
 
   const myCase = await getMyCase()
   if (!myCase) return { error: "Your case isn't set up yet." }
+  if ((await guardCaseAccess(myCase.id)).guard) return { error: "Your armed guard case is reviewed by our team; use your guard workspace for next steps." }
 
   const admin = createAdminClient()
   const [

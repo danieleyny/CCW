@@ -8,7 +8,7 @@ import { requireRole } from "@/lib/auth"
 import { logActivity } from "@/lib/activity"
 import { guardCaseAccess } from "@/lib/armed-guard/access"
 import { eligibilityGate, type WizardAnswers } from "@/lib/intake/answers"
-import { wizardAnswersSchema, completionIssues } from "@/lib/intake/schema"
+import { wizardAnswersSchema, completionIssues, guardIdentityIssues } from "@/lib/intake/schema"
 import { processIntake, evaluateSubmissionGuard, type SubmissionGuard } from "@/lib/intake/process"
 import {
   applicationTypeToLegacyLicenseType,
@@ -39,6 +39,19 @@ async function ownedCase(caseId: string) {
     .maybeSingle()
   if (data && !(await guardCaseAccess(caseId)).allowed) return null
   return data
+}
+
+/** A direct signup starts with a placeholder, not a legal name. Replace only
+ * that placeholder with the applicant's own answer; ID verification is separate. */
+async function saveGuardApplicantName(caseId: string, clientId: string, name?: string) {
+  const fullName = name?.trim()
+  if (!fullName || !(await guardCaseAccess(caseId)).guard) return
+  // Service role: clients is staff-write-only; ownership/payment were checked
+  // by ownedCase and this update is limited to the placeholder on that client.
+  const updated = await createAdminClient().from("clients").update({ full_name: fullName })
+    .eq("id", clientId).eq("full_name", "Armed guard applicant").select("id")
+  if (updated.error) throw updated.error
+  if (updated.data?.length) await logActivity({ action: "guard.name_provided", caseId, clientId, entity: "client", entityId: clientId })
 }
 
 /** The case, not a browser field, owns the legal category. This blocks a stale
@@ -117,6 +130,8 @@ export async function saveIntakeStep(
     console.error("[intake] saveIntakeStep db error:", error)
     return { error: `Couldn't save progress: ${error.message}` }
   }
+  try { await saveGuardApplicantName(caseId, kase.client_id, canonical.guardFullName) }
+  catch { return { error: "Your answers were saved, but we couldn't update your case name. Please try again or contact our team." } }
   revalidatePath("/portal/intake")
   return { ok: true }
 }
@@ -174,6 +189,8 @@ export async function completeIntake(
     licenseTrack: kase.license_track ?? undefined,
     applicationType: kase.application_type as ApplicationType | null,
   })
+  const guardAccess = await guardCaseAccess(caseId)
+  if (guardAccess.guard) issues.push(...guardIdentityIssues(answers).map((issue) => `${issue} (step 2)`))
   if (issues.length > 0) {
     const supabase = await createClient()
     await supabase
@@ -190,17 +207,19 @@ export async function completeIntake(
   }
 
   const supabase = await createClient()
-  await supabase
+  const saved = await supabase
     .from("intake_sessions")
     .upsert(
       {
         case_id: caseId,
         current_step: 6,
         answers: answers as never,
-        completed_at: new Date().toISOString(),
       },
       { onConflict: "case_id" }
     )
+  if (saved.error) return { error: "We couldn't save your answers. Please try again.", blockedEligibility: false, guard: EMPTY_GUARD }
+  try { await saveGuardApplicantName(caseId, kase.client_id, answers.guardFullName) }
+  catch { return { error: "Your answers were saved, but we couldn't update your case name. Please try again or contact our team.", blockedEligibility: false, guard: EMPTY_GUARD } }
 
   // Deterministic generation runs under the service-role client. Wrap it so a
   // genuine failure (a schema drift, a bad row) surfaces the real reason instead
@@ -209,6 +228,8 @@ export async function completeIntake(
     const admin = createAdminClient()
     const result = await processIntake(admin, caseId, gate.jurisdiction, answers)
     const guard = await evaluateSubmissionGuard(admin, caseId)
+    const completed = await supabase.from("intake_sessions").update({ completed_at: new Date().toISOString() }).eq("case_id", caseId)
+    if (completed.error) throw completed.error
 
     // Intake cleared the eligibility gate — that IS the screening. Stay here and
     // let the later milestones (payment, booking, training, documents) each move
@@ -225,13 +246,13 @@ export async function completeIntake(
     })
 
     revalidatePath("/portal/intake")
+    revalidatePath("/portal/armed-guard")
     revalidatePath("/portal/checklist")
     revalidatePath("/portal")
     return { guard, blockedEligibility: false }
   } catch (e) {
     console.error("[intake] completeIntake generation failed:", e)
-    const detail = e instanceof Error ? e.message : "unknown error"
-    return { error: `Generation failed: ${detail}`, blockedEligibility: false, guard: EMPTY_GUARD }
+    return { error: "We couldn't finish processing your intake. Your answers are saved; please try again or contact our team.", blockedEligibility: false, guard: EMPTY_GUARD }
   }
 }
 

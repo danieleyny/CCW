@@ -92,7 +92,7 @@ export interface FactDef {
 // applicant; until then legalFirstName/legalLastName resolve empty and the
 // completeness gate + the details screen show them as still-needed.
 const looksLikeEmail = (v: string) => /\S+@\S+\.\S+/.test(v) || v.includes("@")
-const nameParts = (full: string) => (looksLikeEmail(full) ? [] : full.trim().split(/\s+/).filter(Boolean))
+const nameParts = (full: string) => (looksLikeEmail(full) || full.trim().toLowerCase() === "armed guard applicant" ? [] : full.trim().split(/\s+/).filter(Boolean))
 
 // ── The NYPD portal's exact closed-list values (PORTAL_ALIGNMENT_REBUILD Part 2).
 //    Free-typed values become transcription errors; these must match the portal.

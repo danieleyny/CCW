@@ -20,6 +20,7 @@ import { referenceComposition, familyCapMessage } from "@/lib/references/composi
 import type { WizardAnswers } from "@/lib/intake/answers"
 import { notifyTeamOfPortalMessage } from "@/lib/messages/team-notification"
 import { synchronizeHouseholdCaseState } from "@/lib/cohabitants/synchronize"
+import { guardCaseAccess } from "@/lib/armed-guard/access"
 
 /** Verify the signed-in client owns this case and return its client_id. */
 async function ownedCase(caseId: string) {
@@ -54,6 +55,7 @@ export async function recordDocument(input: {
 
   const kase = await ownedCase(input.caseId)
   if (!kase) throw new Error("Case not found")
+  if (!(await guardCaseAccess(input.caseId)).allowed) throw new Error("Case unavailable")
 
   // The storage path must live under this client's own folder.
   if (!input.path.startsWith(`clients/${kase.client_id}/`)) {
@@ -242,6 +244,7 @@ export async function recordDocument(input: {
   // concierge upload's router.refresh() served the stale (pre-upload) route and
   // the card never flipped to "Received".
   revalidatePath("/portal/concierge")
+  revalidatePath("/portal/armed-guard")
 }
 
 // ── References collector ──────────────────────────────────────────────────────

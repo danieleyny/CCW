@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Send, Ban } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -95,6 +96,7 @@ export default async function CaseFilePage({
 
   const { data: kase } = await supabase.from("cases").select("*, clients(*)").eq("id", id).single();
   if (!kase) notFound();
+  const { data: guardEnrollment } = await supabase.from("armed_guard_enrollments").select("status").eq("case_id", id).maybeSingle();
 
   const { data: brandTransfers } = await supabase
     .from("brand_transfers")
@@ -664,6 +666,13 @@ export default async function CaseFilePage({
       {/* Tabs */}
       <Tabs value={activeTab}>
         <TabsContent value="overview" className="mt-0">
+          {guardEnrollment?.status === "paid" && (
+            <section className="mb-4 rounded-lg border border-brass/40 bg-brass/8 p-5">
+              <h2 className="font-semibold">Armed guard case</h2>
+              <p className="mt-1 text-sm text-text-mid">{kase.license_track === "sponsored_unresolved" ? "Review the applicant's guard and employer answers. Link a confirmed employer so the appropriate checklist can be prepared; do not assume the category." : "The guard category is recorded. Review the application checklist and employer paperwork."}</p>
+              <div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold"><Link href={`/admin/cases/${id}?tab=intake`} className="underline">Review intake</Link><Link href="/admin/sponsors" className="underline">Manage employer sponsorship</Link></div>
+            </section>
+          )}
           <CaseOverview
             caseId={id}
             preview={preview}

@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label"
  *  password to hand the rep (dark launch — the owner conveys both by hand). */
 export function ProvisionSponsorForm() {
   const [pending, start] = useTransition()
-  const [result, setResult] = useState<{ inviteUrl: string; tempPassword: string } | null>(null)
+  const [result, setResult] = useState<{ inviteUrl: string; tempPassword: string; warning?: string } | null>(null)
   const [copied, setCopied] = useState(false)
 
   function submit(formData: FormData) {
@@ -22,7 +22,7 @@ export function ProvisionSponsorForm() {
         toast.error(r.error ?? "Something went wrong.")
         return
       }
-      setResult({ inviteUrl: r.inviteUrl, tempPassword: r.tempPassword ?? "" })
+      setResult({ inviteUrl: r.inviteUrl, tempPassword: r.tempPassword ?? "", warning: r.warning })
       toast.success("Sponsorship created.")
     })
   }
@@ -79,6 +79,7 @@ export function ProvisionSponsorForm() {
       {result && (
         <div className="space-y-2 rounded-md border border-ok/30 bg-ok/8 p-3 text-sm">
           <p className="text-ok">Created. Hand these to the representative directly — the system does not email them.</p>
+          {result.warning && <p role="alert" className="font-medium text-warn">Checklist not prepared: {result.warning} Have the applicant update and re-submit intake after the employer is linked, or review the case with your team.</p>}
           <div className="flex items-center gap-2">
             <code className="min-w-0 flex-1 truncate rounded bg-surface-3 px-2 py-1 text-xs">{result.inviteUrl}</code>
             <Button

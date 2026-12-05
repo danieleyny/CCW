@@ -8,6 +8,7 @@ import { logActivity } from "@/lib/activity"
 import { resolveFacts } from "@/lib/facts/resolve"
 import { identityResolved } from "@/lib/facts/identity"
 import { ensureSponsorCompany, ensureSponsorRep, addSponsoredWorker } from "@/lib/sponsor/provision"
+import { prepareGuardChecklist } from "@/lib/armed-guard/prepare-checklist"
 
 /**
  * Staff provisions a sponsorship: the company, a rep account (role='sponsor',
@@ -24,7 +25,7 @@ import { ensureSponsorCompany, ensureSponsorRep, addSponsoredWorker } from "@/li
  */
 export async function provisionSponsor(
   formData: FormData
-): Promise<{ inviteUrl?: string; tempPassword?: string; error?: string }> {
+): Promise<{ inviteUrl?: string; tempPassword?: string; error?: string; warning?: string }> {
   const { userId } = await requireStaff()
   const companyName = String(formData.get("companyName") ?? "").trim()
   const repName = String(formData.get("repName") ?? "").trim()
@@ -89,8 +90,26 @@ export async function provisionSponsor(
     detail: { company: companyName, rep: repName, scope },
   })
 
+  // This existing-case flow can attach an employer after a direct-paid applicant
+  // has completed intake. Prepare only an actually supported category, without
+  // rebuilding their disclosures or granting the employer access without consent.
+  const direct = await admin.from("armed_guard_enrollments").select("id").eq("case_id", kase.id).maybeSingle()
+  let warning: string | undefined
+  if (direct.error) warning = "Employer linked, but checklist preparation needs staff review."
+  else if (direct.data) {
+    try {
+      const prepared = await prepareGuardChecklist(admin, kase.id)
+      warning = prepared.error
+      if (prepared.ok) await logActivity({ action: "guard.checklist_prepared", caseId: kase.id, entity: "case", entityId: kase.id, detail: { track: prepared.track } })
+    } catch (e) {
+      console.error("[guard] checklist preparation failed", e)
+      warning = "Employer linked, but checklist preparation needs staff review."
+    }
+  }
   revalidatePath("/admin/sponsors")
-  return { inviteUrl: worker.inviteUrl, tempPassword: rep.tempPassword }
+  revalidatePath(`/admin/cases/${kase.id}`)
+  revalidatePath("/portal/armed-guard")
+  return { inviteUrl: worker.inviteUrl, tempPassword: rep.tempPassword, warning }
 }
 
 /**

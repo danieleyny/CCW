@@ -203,18 +203,23 @@ export async function processIntake(
     kase?.license_track === "special_carry_guard"
   )
   let armed: ArmedTrackResult | null = null
+  let directGuardMissingLicenseAnswer = false
   if (isSponsored) {
     armed = resolveArmedTrack(answers)
+    const { data: directGuard, error: directGuardError } = await admin.from("armed_guard_enrollments").select("id").eq("case_id", caseId).maybeSingle()
+    if (directGuardError) throw directGuardError
+    directGuardMissingLicenseAnswer = !!directGuard && (answers.otherPistolLicense === undefined || !answers.residence || (answers.residence === "non_resident" && !answers.legalState?.trim()))
     const sponsoredApplicationType =
-      armed.track === "carry_guard" || armed.track === "special_carry_guard" ? armed.track : null
-    await admin
+      !directGuardMissingLicenseAnswer && (armed.track === "carry_guard" || armed.track === "special_carry_guard") ? armed.track : null
+    const trackUpdate = await admin
       .from("cases")
-      .update({ license_track: armed.track, application_type: sponsoredApplicationType })
+      .update({ license_track: directGuardMissingLicenseAnswer ? "sponsored_unresolved" : armed.track, application_type: sponsoredApplicationType })
       .eq("id", caseId)
+    if (trackUpdate.error) throw trackUpdate.error
   }
 
   let result: { applicable: number }
-  if (isGuardAwaitingSponsor || (isSponsored && !armed!.isArmedGuard)) {
+  if (isGuardAwaitingSponsor || (isSponsored && (!armed!.isArmedGuard || directGuardMissingLicenseAnswer))) {
     // Unresolved — hold the applicant NYPD set. If a sponsor exists, its
     // company packet is materialized below; otherwise do not invent one.
     result = { applicable: 0 }
@@ -377,7 +382,7 @@ function trackFromAnswers(
 
 export interface SubmissionGuard {
   ok: boolean
-  blockers: { kind: "disclosure_narrative" | "requirements_pending" | "track_unresolved"; detail: string }[]
+  blockers: { kind: "disclosure_narrative" | "requirements_pending" | "track_unresolved" | "status_unavailable"; detail: string }[]
   emptyNarrativeCount: number
   pendingCount: number
 }
@@ -392,13 +397,13 @@ export async function evaluateSubmissionGuard(db: DB, caseId: string): Promise<S
     .select("license_track")
     .eq("id", caseId)
     .maybeSingle()
-  const { data: disc } = await db
+  const { data: disc, error: disclosureError } = await db
     .from("disclosures")
     .select("id, narrative")
     .eq("case_id", caseId)
   const emptyNarr = (disc ?? []).filter((d) => !d.narrative || d.narrative.trim() === "")
 
-  const { data: reqs } = await db
+  const { data: reqs, error: requirementError } = await db
     .from("case_requirements")
     .select("status")
     .eq("case_id", caseId)
@@ -411,10 +416,12 @@ export async function evaluateSubmissionGuard(db: DB, caseId: string): Promise<S
       .eq("case_id", caseId).is("revoked_at", null).limit(1).maybeSingle()
     missingGuardSponsor = !!error || !data
   }
-  if (caseError || !kase || kase.license_track === "sponsored_unresolved" || missingGuardSponsor) {
+  if (caseError || !kase || disclosureError || requirementError) {
+    blockers.push({ kind: "status_unavailable", detail: "We couldn't check your application status. Please contact our team before proceeding." })
+  } else if (kase.license_track === "sponsored_unresolved" || missingGuardSponsor) {
     blockers.push({
       kind: "track_unresolved",
-      detail: "The application category is not yet confirmed. Your team will help you determine the next step.",
+      detail: "Your employer's sponsorship and the appropriate application category need team review before an application-specific checklist can be prepared. You can still provide your information and documents.",
     })
   }
   if (emptyNarr.length) {

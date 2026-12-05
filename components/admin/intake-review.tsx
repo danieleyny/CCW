@@ -109,6 +109,18 @@ export function IntakeReview({ intake }: { intake: IntakeData | null }) {
         <Row label="Current unlawful drug use" value={yn(a.prohibitorUnlawfulDrug)} />
       </Section>
 
+      {(a.guardFullName || a.guardEmployerName || a.guardEmployerSupport || a.homeCountyPistolLicense || a.nycAssignment !== undefined || a.otherPistolLicense !== undefined) && (
+        <Section title="Armed guard — applicant-provided information">
+          <Row label="Name provided by applicant" value={dash(a.guardFullName)} />
+          <Row label="Employer" value={dash(a.guardEmployerName)} />
+          <Row label="Employer support" value={dash(a.guardEmployerSupport)} />
+          <Row label="NYC work assignment" value={yn(a.nycAssignment)} />
+          <Row label="Home-county pistol license" value={dash(a.homeCountyPistolLicense)} />
+          <Row label="Other pistol license" value={yn(a.otherPistolLicense)} />
+          <p className="mt-2 text-xs text-text-low">These are the applicant&apos;s answers, not verified employer sponsorship or a category determination.</p>
+        </Section>
+      )}
+
       {/* Identity & residence */}
       <Section title="Identity & residence">
         <Row label="Middle initial" value={dash(a.middleInitial)} />

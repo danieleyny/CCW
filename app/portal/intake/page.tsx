@@ -77,6 +77,7 @@ export default async function IntakePage() {
   // column the only possible source forever.
   initialAnswers = {
     ...initialAnswers,
+    ...(guardAccess.guard && !initialAnswers.guardFullName && myCase.client.full_name !== "Armed guard applicant" ? { guardFullName: myCase.client.full_name } : {}),
     ...(myCase.application_type
       ? {
           applicationType: myCase.application_type as ApplicationType,
@@ -160,6 +161,7 @@ export default async function IntakePage() {
         applicant={applicant}
         licenseTrack={(myCase.license_track as string | null) ?? null}
         applicationType={(myCase.application_type as ApplicationType | null) ?? null}
+        directGuard={guardAccess.guard}
       />
     </div>
   )

@@ -30,6 +30,7 @@ import {
   safeguardStepIssues,
   disclosureStepIssues,
   historyStepIssues,
+  guardIdentityIssues,
   requiredReferences,
   applicablePortalDisclosures,
 } from "@/lib/intake/schema"
@@ -97,6 +98,7 @@ export function IntakeWizard({
   applicant,
   licenseTrack = null,
   applicationType = null,
+  directGuard = false,
 }: {
   caseId: string
   isRenewal?: boolean
@@ -112,6 +114,7 @@ export function IntakeWizard({
   licenseTrack?: string | null
   /** Canonical NYPD application category selected before this interview. */
   applicationType?: ApplicationType | null
+  directGuard?: boolean
 }) {
   const router = useRouter()
   const [step, setStep] = useState(Math.min(Math.max(initialStep, 1), 6))
@@ -146,6 +149,7 @@ export function IntakeWizard({
           | undefined,
       })
     }
+    if (n === 2 && directGuard) return guardIdentityIssues(a)
     // Step 3 — the safeguard person cannot be the applicant. Block Next while it conflicts.
     if (n === 3) return [...safeguardStepIssues(a), ...safeguardSelfConflicts(a, applicant).map(selfDesignationMessage)]
     if (n === 4) return disclosureStepIssues(a)
@@ -227,11 +231,12 @@ export function IntakeWizard({
       }
       if (res.validationErrors && res.validationErrors.length > 0) {
         setStepErrors(res.validationErrors)
-        toast.error("A few answers need fixing before we can generate.")
+        toast.error("Please review the specific items listed below.")
         return
       }
       setStepErrors([])
       setGuardOverride(res.guard)
+      setEditing(false)
       trackEvent("intake_complete", {
         license_path:
           a.residence === "non_resident"
@@ -242,7 +247,7 @@ export function IntakeWizard({
               ? "premises"
               : "concealed_carry",
       })
-      toast.success(licenseTrack === "sponsored_unresolved"
+      toast.success(directGuard || licenseTrack === "sponsored_unresolved"
         ? "Your answers were saved. Your team will confirm your application category."
         : "Your personalized requirements were generated.")
       router.refresh()
@@ -273,11 +278,10 @@ export function IntakeWizard({
         <div className="rounded-lg border bg-card p-5">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="size-5 text-ok" />
-            <h2 className="text-lg font-semibold">Requirements generated</h2>
+            <h2 className="text-lg font-semibold">{directGuard ? "Your intake is complete" : "Requirements generated"}</h2>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            Your personalized checklist is ready. Before we can assemble your filing pack,
-            finish the items below.
+            {directGuard ? "Your answers have been saved to your armed guard case. Your team will review your information and confirm the appropriate application category." : "Your personalized checklist is ready. Before we can assemble your filing pack, finish the items below."}
           </p>
         </div>
 
@@ -285,7 +289,13 @@ export function IntakeWizard({
             the ONE next move is deciding HOW we work together: Self-Guided (you
             drive) or Full Concierge (we drive). Everything downstream flows from
             that choice, so it comes before the checklist itself. */}
-        <ChoosePathCta />
+        {directGuard ? (
+          <div className="brass-edge rounded-lg border border-brass/40 bg-brass/8 p-5">
+            <h2 className="text-lg font-semibold">Continue in your armed guard workspace</h2>
+            <p className="mt-1 text-sm text-text-mid">Share any documents you already have and follow your team&apos;s review there.</p>
+            <Link href="/portal/armed-guard" className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-md bg-brass px-4 text-sm font-semibold text-brand-foreground">Open my workspace <ArrowRight className="size-4" /></Link>
+          </div>
+        ) : <ChoosePathCta />}
 
         {effGuard && (
           <div
@@ -303,12 +313,13 @@ export function IntakeWizard({
             ) : (
               <div>
                 <div className="flex items-center gap-2 font-medium">
-                  <ShieldAlert className="size-4" /> Submission is blocked until:
+                  <ShieldAlert className="size-4" /> {directGuard ? "What happens next:" : "Submission is blocked until:"}
                 </div>
                 <ul className="mt-1 list-disc pl-6">
                   {effGuard.blockers.map((b) => (
                     <li key={b.kind}>{b.detail}</li>
                   ))}
+                  {effGuard.blockers.length === 0 && <li>We couldn&apos;t determine the remaining items. Please contact our team for help.</li>}
                 </ul>
               </div>
             )}
@@ -391,7 +402,7 @@ export function IntakeWizard({
   // ── Wizard steps ───────────────────────────────────────────────────────────
   return (
     <div className="space-y-5">
-      <StepHeader step={step} steps={intakeSteps} onJump={goToStep} />
+      <StepHeader step={step} steps={intakeSteps} onJump={goToStep} onExit={async () => { if (await persist(step)) router.push(directGuard ? "/portal/armed-guard" : "/portal") }} saving={saving} />
 
       <div className="space-y-5 pt-4">
         {editing && (
@@ -413,7 +424,7 @@ export function IntakeWizard({
           {step === 1 && (
             <StepEligibility a={a} patch={patch} reasons={eligReasons} attempted={stepErrors.length > 0} licenseTrack={licenseTrack} applicationType={applicationType} />
           )}
-          {step === 2 && <StepIdentity a={a} patch={patch} />}
+          {step === 2 && <StepIdentity a={a} patch={patch} directGuard={directGuard} attempted={stepErrors.length > 0} />}
           {step === 3 && <StepHousehold a={a} patch={patch} applicant={applicant} />}
           {step === 4 && (
             <StepDisclosures a={a} patch={patch} aiEnabled={aiEnabled} attempted={stepErrors.length > 0} />
@@ -421,7 +432,7 @@ export function IntakeWizard({
           {step === 5 && (
             <StepHistory a={a} patch={patch} attempted={stepErrors.length > 0} isRenewal={isRenewal} applicationType={applicationType} licenseTrack={licenseTrack} />
           )}
-          {step === 6 && <StepReview a={a} />}
+          {step === 6 && <StepReview a={a} directGuard={directGuard} />}
         </div>
       </div>
 
@@ -433,28 +444,19 @@ export function IntakeWizard({
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 12px)" }}
       >
         {stepErrors.length > 0 && (
-          <details role="alert" className="mb-2.5 overflow-hidden rounded-md border border-warn/30 bg-warn/10 text-warn">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-2.5 text-sm">
+          <div role="alert" className="mb-2.5 max-h-48 overflow-y-auto rounded-md border border-warn/30 bg-warn/10 text-warn">
+            <div className="flex items-center gap-2 p-2.5 text-sm">
               <span className="flex items-center gap-2 font-medium">
                 <ShieldAlert className="size-4 shrink-0" />
                 {stepErrors.length} {stepErrors.length === 1 ? "thing needs" : "things need"} attention
               </span>
-              <span
-                role="button"
-                tabIndex={0}
-                onClick={(e) => { e.preventDefault(); scrollToFirstError() }}
-                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); scrollToFirstError() } }}
-                className="shrink-0 rounded bg-warn/20 px-2.5 py-1 text-xs font-semibold"
-              >
-                Jump →
-              </span>
-            </summary>
+            </div>
             <ul className="list-disc px-2.5 pb-2.5 pl-7 text-sm">
               {stepErrors.map((e) => (
-                <li key={e}>{e}</li>
+                <li key={e}>{e}{/\(step ([1-5])\)/i.test(e) && <button type="button" className="ml-2 font-semibold underline" onClick={() => { const target = Number(e.match(/\(step ([1-5])\)/i)?.[1]); if (target) { setStep(target); scrollToFirstError() } }}>Go to step</button>}</li>
               ))}
             </ul>
-          </details>
+          </div>
         )}
 
         <div className="flex items-center gap-2">
@@ -478,7 +480,7 @@ export function IntakeWizard({
           ) : (
             <Button onClick={generate} disabled={generating} className="h-[52px] flex-1">
               <Sparkles className="size-4" />
-              {generating ? "Generating…" : "Generate my requirements"}
+              {generating ? "Saving…" : directGuard ? "Complete my intake" : "Generate my requirements"}
             </Button>
           )}
         </div>
@@ -533,10 +535,14 @@ function StepHeader({
   step,
   steps,
   onJump,
+  onExit,
+  saving,
 }: {
   step: number
   steps: readonly IntakeStep[]
   onJump: (n: number) => void
+  onExit: () => void
+  saving: boolean
 }) {
   const [open, setOpen] = useState(false)
   const current = steps[step - 1]
@@ -560,9 +566,9 @@ function StepHeader({
             >
               All steps <ChevronDown className="size-3.5" />
             </button>
-            <Link href="/portal" className="inline-flex items-center gap-1 text-xs text-text-low hover:text-text-mid">
-              <LogOut className="size-3.5" /> Save &amp; exit
-            </Link>
+            <button type="button" disabled={saving} onClick={onExit} className="inline-flex items-center gap-1 text-xs text-text-low hover:text-text-mid">
+              <LogOut className="size-3.5" /> {saving ? "Saving…" : "Save & exit"}
+            </button>
           </div>
         </div>
         <div className="mt-0.5 font-display text-[17px] font-semibold tracking-tight">{current?.label}</div>
@@ -856,6 +862,37 @@ function StepEligibility({
           </select>
         </Field>
       )}
+      {isGuardTrack && (
+        <div className="space-y-4 rounded-md border border-hairline p-4">
+          <div>
+            <h3 className="font-semibold">Armed guard work</h3>
+            <p className="mt-1 text-sm text-text-mid">Tell us what you know. Our team will review these answers; entering an employer does not grant them access to your account.</p>
+          </div>
+          <Field label="Security company or employer name">
+            <Input value={a.guardEmployerName ?? ""} onChange={(e) => patch({ guardEmployerName: e.target.value })} placeholder="Company name, if known" />
+          </Field>
+          <Field label="Has your employer agreed to support your application?">
+            <select aria-label="Employer support" className={SELECT_CLASS} value={a.guardEmployerSupport ?? ""} onChange={(e) => patch({ guardEmployerSupport: (e.target.value || undefined) as WizardAnswers["guardEmployerSupport"] })}>
+              <option value="">Select…</option><option value="yes">Yes</option><option value="no">No</option><option value="unsure">Not sure</option>
+            </select>
+          </Field>
+          <Field label="Will your assignment be in New York City?">
+            <select aria-label="NYC assignment" className={SELECT_CLASS} value={a.nycAssignment === undefined ? "" : a.nycAssignment ? "yes" : "no"} onChange={(e) => patch({ nycAssignment: e.target.value === "" ? undefined : e.target.value === "yes" })}>
+              <option value="">Not sure / not yet known</option><option value="yes">Yes</option><option value="no">No</option>
+            </select>
+          </Field>
+          {a.residence === "non_resident" && <Field label="Do you hold a pistol license from your home county?">
+            <select aria-label="Home county pistol license" className={SELECT_CLASS} value={a.homeCountyPistolLicense ?? ""} onChange={(e) => patch({ homeCountyPistolLicense: (e.target.value || undefined) as WizardAnswers["homeCountyPistolLicense"] })}>
+              <option value="">Select…</option><option value="yes">Yes</option><option value="no">No</option><option value="unsure">Not sure</option>
+            </select>
+          </Field>}
+          <Field label="Do you hold any other pistol license or permit?">
+            <select aria-label="Other pistol license" className={SELECT_CLASS} value={a.otherPistolLicense === undefined ? "" : a.otherPistolLicense ? "yes" : "no"} onChange={(e) => patch({ otherPistolLicense: e.target.value === "" ? undefined : e.target.value === "yes" })}>
+              <option value="">Not sure / not answered</option><option value="yes">Yes</option><option value="no">No</option>
+            </select>
+          </Field>
+        </div>
+      )}
       {a.residence === "non_resident" && !isGuardTrack && (
         <Field
           label="Where do you intend to carry in New York City?"
@@ -912,7 +949,7 @@ function StepEligibility({
   )
 }
 
-function StepIdentity({ a, patch }: StepProps) {
+function StepIdentity({ a, patch, directGuard, attempted }: StepProps & { directGuard: boolean; attempted: boolean }) {
   const numPatch = (key: "heightInches" | "weightLbs") => (raw: string) => {
     const n = parseInt(raw, 10)
     patch({ [key]: Number.isFinite(n) ? n : undefined } as Partial<WizardAnswers>)
@@ -928,6 +965,9 @@ function StepIdentity({ a, patch }: StepProps) {
       </p>
 
       {/* Name */}
+      {directGuard && <Field label="Full name as shown on your ID" required hint="Our team will verify it against your identification.">
+        <Input aria-label="Full name as shown on your ID" autoComplete="name" maxLength={200} value={a.guardFullName ?? ""} onChange={(e) => patch({ guardFullName: e.target.value })} {...invalidAttrs(attempted && !a.guardFullName?.trim())} />
+      </Field>}
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label="Middle initial">
           <Input maxLength={4} value={a.middleInitial ?? ""} onChange={(e) => patch({ middleInitial: e.target.value })} />
@@ -956,7 +996,7 @@ function StepIdentity({ a, patch }: StepProps) {
         </div>
         <div className="sm:col-span-2">
           <Field label="State">
-            <Input value={a.legalState ?? "NY"} onChange={(e) => patch({ legalState: e.target.value })} />
+            <Input aria-label="State" value={a.legalState ?? (directGuard ? "" : "NY")} placeholder={directGuard ? "Enter your state" : undefined} onChange={(e) => patch({ legalState: e.target.value })} {...invalidAttrs(directGuard && attempted && a.residence === "non_resident" && !a.legalState?.trim())} />
           </Field>
         </div>
         <div className="sm:col-span-2">
@@ -1850,7 +1890,7 @@ function StepHistory({
   )
 }
 
-function StepReview({ a }: { a: WizardAnswers }) {
+function StepReview({ a, directGuard }: { a: WizardAnswers; directGuard: boolean }) {
   const counts = {
     cohabitants: a.cohabitants?.filter((c) => c.name?.trim()).length ?? 0,
     arrests: a.arrests?.length ?? 0,
@@ -1859,15 +1899,13 @@ function StepReview({ a }: { a: WizardAnswers }) {
   }
   return (
     <div className="space-y-3">
-      <h2 className="text-lg font-semibold">Review &amp; generate</h2>
+      <h2 className="text-lg font-semibold">{directGuard ? "Review & complete" : "Review & generate"}</h2>
       <p className="text-sm text-muted-foreground">
-        We&apos;ll build your personalized requirements from these answers.
-        Conditional documents (cohabitant affidavits, certificates of disposition,
-        narratives) are added automatically.
+        {directGuard ? "Review your answers before saving them to your armed guard case. Your team will confirm the appropriate application category before preparing the final checklist." : "We'll build your personalized requirements from these answers. Conditional documents are added automatically."}
       </p>
       <ul className="grid gap-1 text-sm sm:grid-cols-2">
-        <li>Application: <b>{APPLICATION_TYPE_LABELS[applicationTypeFromLegacy(a) ?? "concealed_carry"]}</b></li>
-        <li>Residence: <b>{a.residence === "non_resident" ? "Special Carry" : "NYC"}</b></li>
+        <li>Application: <b>{directGuard ? "Armed guard — category under review" : APPLICATION_TYPE_LABELS[applicationTypeFromLegacy(a) ?? "concealed_carry"]}</b></li>
+        <li>Residence: <b>{a.residence === "non_resident" ? "Outside NYC" : "NYC"}</b></li>
         <li>Cohabitants: <b>{counts.cohabitants}</b></li>
         <li>Arrests / summonses: <b>{counts.arrests}</b></li>
         <li>Questionnaire &ldquo;yes&rdquo; answers: <b>{counts.questionsYes}</b></li>
