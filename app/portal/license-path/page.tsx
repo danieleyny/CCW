@@ -8,6 +8,8 @@ import { PortalPageHeader } from "@/components/portal/ui/portal-page-header"
 import { SetupStepper } from "@/components/portal/ui/setup-stepper"
 import { ScrollToTop } from "@/components/shared/scroll-to-top"
 import { getLocale, getMessages } from "@/lib/i18n"
+import { guardCaseAccess } from "@/lib/armed-guard/access"
+import { redirect } from "next/navigation"
 
 export async function generateMetadata() {
   const t = await getMessages()
@@ -26,6 +28,7 @@ export default async function LicensePathPage() {
       </div>
     )
   }
+  if ((await guardCaseAccess(myCase.id)).guard) redirect("/portal/armed-guard")
 
   return (
     <div className="portal-license-page">

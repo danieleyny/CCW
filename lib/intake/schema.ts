@@ -161,6 +161,9 @@ export const wizardAnswersSchema = z
     homeCountyPistolLicense: z.enum(["yes", "no", "unsure"]).optional(),
     nycAssignment: z.boolean().optional(),
     otherPistolLicense: z.boolean().optional(),
+    guardEmployerName: z.string().max(200).optional(),
+    guardEmployerSupport: z.enum(["yes", "no", "unsure"]).optional(),
+    guardFullName: z.string().max(200).optional(),
     // Step 3 — household & safeguard
     cohabitants: z.array(cohabitantSchema).max(20).optional(),
     safeguardName: short.optional(),
@@ -308,6 +311,15 @@ export function eligibilityStepIssues(a: WizardAnswers, opts: CompletionOpts = {
     issues.push("Select whether you intend to carry for personal protection or an armed work assignment in NYC.")
   }
   return issues
+}
+
+/** Direct guard signups initially have no name, and an outside-NYC state must
+ * never be silently assumed from an empty address field. */
+export function guardIdentityIssues(a: WizardAnswers): string[] {
+  return [
+    ...(!a.guardFullName?.trim() ? ["Enter your full name as it appears on your ID."] : []),
+    ...(a.residence === "non_resident" && !a.legalState?.trim() ? ["Enter the state where you live."] : []),
+  ]
 }
 
 /**

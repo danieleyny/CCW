@@ -6,6 +6,12 @@ import { GuardEnrollmentForm } from "@/components/portal/guard-enrollment-form"
 import { GuardCheckoutCard } from "@/components/portal/armed-guard/guard-checkout-card"
 import styles from "@/components/portal/armed-guard/guard-checkout.module.css"
 import { GuardResumeButton } from "@/components/portal/guard-resume-button"
+import { guardCaseAccess } from "@/lib/armed-guard/access"
+import { getMyCase } from "@/lib/portal"
+import { DocumentUploader, type CurrentDoc } from "@/components/portal/document-uploader"
+import { RequirementsChecklist } from "@/components/portal/requirements-checklist"
+import { loadRequirementView } from "@/lib/portal/requirement-view"
+import type { DocumentType } from "@/lib/doc-types"
 
 export const metadata = { title: "Armed guard enrollment" }
 
@@ -31,17 +37,50 @@ export default async function ArmedGuardPage({ searchParams }: { searchParams: P
   }
 
   if (enrollment.status === "paid") {
-    const { data: intake } = await db.from("intake_sessions").select("completed_at").eq("case_id", enrollment.case_id).maybeSingle()
-    return <div className="mx-auto max-w-xl space-y-4">
-      <h1 className="font-display text-3xl">Welcome to your armed guard workspace</h1>
-      <p>{enrollment.discount_price_cents === 0 ? "Your service fee has been waived. No payment was collected." : "Your service payment is confirmed."} {intake?.completed_at
-        ? "Your intake is saved. Our team will review the employer paperwork and confirm the appropriate application category before preparing your checklist."
-        : "Start your personal intake while our team reviews the employer paperwork and the appropriate application category."}</p>
-      <p className="text-sm text-text-mid">Your employer cannot access your private information without the required consent. You submit your own application.</p>
-      <div className="flex flex-wrap gap-4">
-        <Link href="/portal/intake" className="inline-flex rounded-md bg-brass px-5 py-3 font-medium text-ink">{intake?.completed_at ? "Review your intake" : "Start your intake"}</Link>
-        {intake?.completed_at && <Link href="/portal/messages" className="inline-flex items-center underline">Message our team</Link>}
-      </div>
+    const myCase = await getMyCase()
+    const access = await guardCaseAccess(enrollment.case_id)
+    if (!myCase || myCase.id !== enrollment.case_id || !access.guard || !access.allowed) {
+      return <div className="mx-auto max-w-xl space-y-4"><h1 className="font-display text-3xl">We need to check your enrollment</h1><p>We couldn&apos;t confirm this account&apos;s payment and case together. Please contact our team before continuing.</p><Link href="/portal/messages" className="underline">Message our team</Link></div>
+    }
+    const [{ data: intake }, docsResult, sponsorResult] = await Promise.all([
+      db.from("intake_sessions").select("completed_at, answers").eq("case_id", enrollment.case_id).maybeSingle(),
+      db.from("documents").select("id, type, status, review_notes, version, file_path").eq("case_id", enrollment.case_id).eq("generated", false).order("created_at", { ascending: false }),
+      db.from("case_sponsorships").select("id").eq("case_id", enrollment.case_id).is("revoked_at", null).limit(1).maybeSingle(),
+    ])
+    const categoryResolved = !sponsorResult.error && !!sponsorResult.data && (myCase.license_track === "carry_guard" || myCase.license_track === "special_carry_guard")
+    const view = categoryResolved ? await loadRequirementView(db, myCase) : null
+    const hasChecklist = !!view && view.items.some((item) => !item.sponsorManaged && item.status !== "na")
+    const answers = (intake?.answers ?? {}) as { guardFullName?: string; guardEmployerName?: string; guardEmployerSupport?: string; otherPistolLicense?: boolean }
+    const missingName = !answers.guardFullName?.trim() && myCase.client.full_name === "Armed guard applicant"
+    const missingGuardDetails = intake?.completed_at && (missingName || !answers.guardEmployerName?.trim() || !answers.guardEmployerSupport || answers.otherPistolLicense === undefined)
+    const uploadTypes: { type: DocumentType; label: string }[] = [
+      { type: "id", label: "Government-issued photo ID" },
+      { type: "security_guard_registration", label: "Security guard registration, if available" },
+      { type: "guard_preassignment_cert", label: "Guard training certificate, if available" },
+      { type: "firearms_course_cert", label: "Firearms training certificate, if available" },
+      { type: "other_license", label: "Other firearms license or permit, if available" },
+    ]
+    const currentByType: Partial<Record<DocumentType, CurrentDoc>> = {}
+    if (!docsResult.error) await Promise.all(uploadTypes.map(async (entry) => {
+      const doc = docsResult.data?.find((d) => d.type === entry.type && d.file_path)
+      if (!doc) return
+      const signed = await db.storage.from("documents").createSignedUrl(doc.file_path!, 300)
+      currentByType[entry.type] = { status: doc.status, review_notes: doc.review_notes, version: doc.version, signedUrl: signed.data?.signedUrl ?? null }
+    }))
+    return <div className="mx-auto max-w-5xl space-y-7">
+      <div><p className="text-xs font-semibold uppercase tracking-widest text-brass">Your personal case</p><h1 className="mt-2 font-display text-3xl">Your armed guard workspace</h1><p className="mt-2 text-sm text-text-mid">{enrollment.discount_price_cents === 0 ? "Your service fee was waived; no payment was collected." : "Your service payment is confirmed."} You submit your own application; our team helps you prepare.</p></div>
+      <section className="rounded-lg border border-brass/40 bg-brass/8 p-5">
+        <h2 className="text-lg font-semibold">{intake?.completed_at ? "Your intake is saved" : "Start with your intake"}</h2>
+        <p className="mt-1 text-sm text-text-mid">{intake?.completed_at ? "Review or update your answers whenever needed." : "Tell us about yourself, your work and your application. Your answers save as you go."}</p>
+        <Link href="/portal/intake" className="mt-4 inline-flex min-h-[44px] items-center rounded-md bg-brass px-5 text-sm font-semibold text-brand-foreground">{intake?.completed_at ? "Review my answers" : "Start my intake"}</Link>
+      </section>
+      {missingGuardDetails && <section className="rounded-lg border border-warn/30 bg-warn/10 p-5"><h2 className="font-semibold">Help us review your guard path</h2><p className="mt-1 text-sm">In your intake, please add what you know about:</p><ul className="mt-2 list-disc pl-5 text-sm">{missingName && <li>Your full name as shown on your ID</li>}{!answers.guardEmployerName?.trim() && <li>Your security company or employer</li>}{!answers.guardEmployerSupport && <li>Whether your employer supports your application</li>}{answers.otherPistolLicense === undefined && <li>Whether you hold another pistol license or permit</li>}</ul><p className="mt-2 text-sm">If you&apos;re unsure, tell our team. Open your intake, choose “Review &amp; edit my answers,” and save it again when finished.</p><Link href="/portal/intake" className="mt-2 inline-block text-sm font-semibold underline">Update my intake</Link></section>}
+      {!hasChecklist && <section className="rounded-lg border border-hairline bg-card p-5"><h2 className="text-lg font-semibold">Your team is reviewing the next steps</h2><p className="mt-2 text-sm text-text-mid">We need to review your employer information and confirm the appropriate application category before preparing your application-specific checklist. You can complete your intake and share existing documents now.</p><Link href="/portal/messages" className="mt-3 inline-block text-sm font-semibold underline">Message our team</Link></section>}
+      {hasChecklist && view && <section className="space-y-3"><h2 className="text-xl font-semibold">Your application checklist</h2><RequirementsChecklist items={view.items} caseId={myCase.id} clientId={myCase.client.id} prefills={view.prefills} generated={view.generated} currentByReq={view.currentByReq} referenceProgress={view.referenceProgress} cohabitantProgress={view.cohabitantProgress} dmvApplicant={view.dmvApplicant} signatureOnFile={view.signatureOnFile} feeSummary={view.feeSummary} feeReceipts={view.feeReceipts} caseSponsored={view.items.some((item) => item.sponsorManaged)} licenseTrack={myCase.license_track} isConcierge /></section>}
+      <section id="documents" className="scroll-mt-32 space-y-4"><div><h2 className="text-xl font-semibold">Share documents with your team</h2><p className="mt-1 text-sm text-text-mid">Upload any of these you already have. This is not a final list of required documents; your team will review each file.</p></div>
+        {docsResult.error ? <p role="alert" className="text-sm text-warn">We couldn&apos;t load your documents. Please refresh or message our team.</p> : <div className="grid gap-3 md:grid-cols-2">{uploadTypes.map((item) => <DocumentUploader key={item.type} caseId={myCase.id} clientId={myCase.client.id} type={item.type} label={item.label} current={currentByType[item.type] ?? null} conciergeVoice />)}</div>}
+      </section>
+      <p className="text-sm text-text-mid">Your employer cannot access your private information without the required consent. Government and training fees are separate.</p>
     </div>
   }
 

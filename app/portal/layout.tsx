@@ -46,6 +46,7 @@ export default async function PortalLayout({
       .order("created_at", { ascending: false }).limit(1).maybeSingle()
     : { data: null }
   const guardCheckoutMode = !!guardEnrollment && guardEnrollment.status !== "paid"
+  const guardWorkspaceMode = !!guardEnrollment && guardEnrollment.status === "paid"
   const guardRedirect = guardCheckoutRedirect(pathname, guardCheckoutMode)
   if (guardRedirect) redirect(guardRedirect)
   if (myCase && !guardCheckoutMode) {
@@ -98,7 +99,7 @@ export default async function PortalLayout({
         <div className="portal-v2-header-inner mx-auto flex w-full max-w-[1120px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           {/* The wordmark never wraps: at 390px the language selector squeezed
               it onto three lines, so the lockup shrinks a step instead. */}
-          <BrandLogo href={guardCheckoutMode ? "/portal/armed-guard" : "/portal"} tone="ink" size="sm" accessibleLabel={null} />
+          <BrandLogo href={guardCheckoutMode || guardWorkspaceMode ? "/portal/armed-guard" : "/portal"} tone="ink" size="sm" accessibleLabel={null} />
           <div className="portal-v2-header-actions flex shrink-0 items-center gap-1.5 sm:gap-2">
             {guardCheckoutMode ? <>
               <span className="text-xs sm:text-sm"><span className="hidden sm:inline">Questions? </span><Link href="/contact" className="font-semibold underline">Contact us</Link></span>
@@ -127,7 +128,13 @@ export default async function PortalLayout({
             </>}
           </div>
         </div>
-            {!guardCheckoutMode && <PortalTopNav
+            {guardWorkspaceMode && <nav aria-label="Armed guard navigation" className="mx-auto flex max-w-[1120px] gap-6 overflow-x-auto px-4 py-3 text-sm sm:px-6">
+              <Link href="/portal/armed-guard" className="whitespace-nowrap font-medium">My workspace</Link>
+              <Link href="/portal/intake" className="whitespace-nowrap font-medium">My intake</Link>
+              <Link href="/portal/armed-guard#documents" className="whitespace-nowrap font-medium">Documents</Link>
+              <Link href="/portal/messages" className="whitespace-nowrap font-medium">Messages</Link>
+            </nav>}
+            {!guardCheckoutMode && !guardWorkspaceMode && <PortalTopNav
               concierge={isConcierge}
               brand={(myCase?.brand as BrandKey | undefined) ?? requestBrand}
               assistantAvailable={assistantAvailable}
@@ -159,7 +166,7 @@ export default async function PortalLayout({
       {/* Intake is a focused task flow with its own sticky action bar — two
           stacked bottom bars is one too many. The soft intake gate already keeps
           a new applicant here, and the wizard has a "Save & exit" out. */}
-      {!guardCheckoutMode && !pathname.startsWith("/portal/intake") && (
+      {!guardCheckoutMode && !guardWorkspaceMode && !pathname.startsWith("/portal/intake") && (
         <PortalBottomNav
           unread={unread ?? 0}
           concierge={isConcierge}

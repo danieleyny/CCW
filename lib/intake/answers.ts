@@ -167,6 +167,9 @@ export interface WizardAnswers {
   homeCountyPistolLicense?: "yes" | "no" | "unsure" // Q1 (NY outside NYC only)
   nycAssignment?: boolean // Q2 — ISS post located in NYC (the §400.00(3) employment hook)
   otherPistolLicense?: boolean // Q3 — holds any other pistol licence/permit, any state
+  guardEmployerName?: string
+  guardEmployerSupport?: "yes" | "no" | "unsure"
+  guardFullName?: string
   outOfCityIssuedBy?: string
   outOfCityCounty?: string
   outOfCityIssuedOn?: string

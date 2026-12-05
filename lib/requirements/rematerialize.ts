@@ -31,7 +31,7 @@ export async function rematerializeCase(admin: DB, caseId: string): Promise<Mate
       .eq("id", caseId)
       .maybeSingle(),
     admin.from("intake_sessions").select("answers").eq("case_id", caseId).maybeSingle(),
-    admin.from("case_sponsorships").select("id").eq("case_id", caseId).limit(1).maybeSingle(),
+    admin.from("case_sponsorships").select("id").eq("case_id", caseId).is("revoked_at", null).limit(1).maybeSingle(),
     loadConditionSources(admin, caseId),
   ])
   if (!kase) return null
@@ -69,6 +69,22 @@ export async function rematerializeCase(admin: DB, caseId: string): Promise<Mate
       : eligibilityGate(answers).jurisdiction
   const isSponsored = !!sp
   const armed = isSponsored && hasIntake ? resolveArmedTrack(answers) : null
+
+  // A self-funded guard without an employer binding must not accidentally
+  // receive the ordinary concealed-carry checklist via a staff refresh.
+  const isGuardCase = ["sponsored_unresolved", "carry_guard", "special_carry_guard"].includes(kase.license_track ?? "")
+  if (isGuardCase && (!isSponsored || !hasIntake)) {
+    if (isSponsored) await materializeSponsorPacket(admin, caseId)
+    return { inserted: 0, updated: 0, applicable: 0, total: 0 }
+  }
+  if (isGuardCase && isSponsored) {
+    const direct = await admin.from("armed_guard_enrollments").select("id").eq("case_id", caseId).maybeSingle()
+    if (direct.error) throw direct.error
+    if (direct.data && (answers.otherPistolLicense === undefined || !answers.residence || (answers.residence === "non_resident" && !answers.legalState?.trim()))) {
+      await materializeSponsorPacket(admin, caseId)
+      return { inserted: 0, updated: 0, applicable: 0, total: 0 }
+    }
+  }
 
   // A sponsored case whose armed category is unresolved seeds only the company
   // packet (mirrors lib/intake/process) — never the applicant's NYPD set.
