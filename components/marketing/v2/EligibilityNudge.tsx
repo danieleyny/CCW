@@ -44,6 +44,7 @@ const COPY = {
 const EXCLUDED_PREFIXES = ["/portal", "/admin", "/instructor", "/sponsor", "/auth", "/r/", "/c/", "/invite"]
 
 function isMarketingPath(pathname: string) {
+  if (pathname === "/armed-guard-interest" || pathname.startsWith("/armed-guard-interest/")) return false
   if (pathname === "/eligibility" || pathname.startsWith("/eligibility/")) return false
   if (/^\/V[134]\/?$/.test(pathname)) return false
   return !EXCLUDED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`) || pathname.startsWith(prefix))
