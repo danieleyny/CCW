@@ -12,6 +12,7 @@ import {
   eligibilityGate,
   ageFromDob,
   formatLegalAddress,
+  updateResidenceStreet,
   type WizardAnswers,
   type ArrestEntry,
   type QuestionAnswer,
@@ -1571,8 +1572,8 @@ function StepHistory({
               </Button>
             </div>
             <div className="grid gap-2 sm:grid-cols-[minmax(0,3fr)_minmax(5rem,1fr)]">
-              <Input aria-label={`Residence ${i + 1} street address`} list="known-addresses" placeholder="Street address" value={h.address ?? ""} onChange={(e) => {
-                const c = [...resHist]; c[i] = { ...c[i], address: e.target.value }; patch({ residenceHistory: c })
+              <Input aria-label={`Residence ${i + 1} street address`} list={a.legalStreet?.trim() ? "known-addresses" : undefined} placeholder="Street address" value={h.address ?? ""} onChange={(e) => {
+                const c = [...resHist]; c[i] = updateResidenceStreet(c[i], e.target.value, a); patch({ residenceHistory: c })
               }} />
               <Input aria-label={`Residence ${i + 1} apartment`} placeholder="Apt / unit" value={h.apt ?? ""} onChange={(e) => {
                 const c = [...resHist]; c[i] = { ...c[i], apt: e.target.value }; patch({ residenceHistory: c })
@@ -1590,20 +1591,13 @@ function StepHistory({
               }} />
             </div>
             {/* The newest row is usually where they live now — offer it, never force it. */}
-            {i === 0 && (
+            {i === 0 && a.legalStreet?.trim() && (
               <UseHomeAddress
                 a={a}
                 current={h.address}
                 onUse={(v) => {
                   const c = [...resHist]
-                  c[0] = {
-                    ...c[0],
-                    address: a.legalStreet || v,
-                    apt: a.legalApt,
-                    city: a.legalCity,
-                    state: a.legalState || "NY",
-                    zip: a.legalZip,
-                  }
+                  c[0] = updateResidenceStreet(c[0], v, a)
                   patch({ residenceHistory: c })
                 }}
               />
