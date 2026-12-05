@@ -7,6 +7,7 @@ import { maybeAdvanceStage } from "@/lib/cases/advance"
 import { requireRole } from "@/lib/auth"
 import { logActivity } from "@/lib/activity"
 import { guardCaseAccess } from "@/lib/armed-guard/access"
+import { ensureGuardIntakeReviewTask } from "@/lib/armed-guard/review-task"
 import { eligibilityGate, type WizardAnswers } from "@/lib/intake/answers"
 import { wizardAnswersSchema, completionIssues, guardIdentityIssues } from "@/lib/intake/schema"
 import { processIntake, evaluateSubmissionGuard, type SubmissionGuard } from "@/lib/intake/process"
@@ -228,6 +229,10 @@ export async function completeIntake(
     const admin = createAdminClient()
     const result = await processIntake(admin, caseId, gate.jurisdiction, answers)
     const guard = await evaluateSubmissionGuard(admin, caseId)
+    // Service role: tasks are staff-owned; the case owner and guard payment were
+    // verified above. Queue before marking intake complete, so a task failure is
+    // retryable and cannot leave a completed intake with no review queued.
+    if (guardAccess.guard) await ensureGuardIntakeReviewTask(admin, caseId)
     const completed = await supabase.from("intake_sessions").update({ completed_at: new Date().toISOString() }).eq("case_id", caseId)
     if (completed.error) throw completed.error
 

@@ -11,6 +11,8 @@ import { provisionDirectGuard } from "@/lib/armed-guard/direct-enrollment"
 import { processIntake } from "@/lib/intake/process"
 import { prepareGuardChecklist } from "@/lib/armed-guard/prepare-checklist"
 import { rematerializeCase } from "@/lib/requirements/rematerialize"
+import { ensureGuardIntakeReviewTask, GUARD_INTAKE_REVIEW_TASK } from "@/lib/armed-guard/review-task"
+import { evaluatePreFilingGate } from "@/lib/qa-gate"
 
 const local = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?:\/|$)/i.test(SUPABASE_URL)
 const reachable = local && await supabaseReachable()
@@ -68,6 +70,10 @@ describe.skipIf(!reachable)("direct guard signup and lead isolation (local only)
     expect(before.data).toHaveLength(0)
     const saved = await admin.from("intake_sessions").upsert({ case_id: caseId, current_step: 6, completed_at: new Date().toISOString(), answers }, { onConflict: "case_id" })
     expect(saved.error).toBeNull()
+    await ensureGuardIntakeReviewTask(admin, caseId)
+    await ensureGuardIntakeReviewTask(admin, caseId)
+    const tasks = await admin.from("tasks").select("id").eq("case_id", caseId).eq("title", GUARD_INTAKE_REVIEW_TASK)
+    expect(tasks.data).toHaveLength(1)
     const sponsor = await admin.from("sponsors").insert({ legal_name: `Test ${randomUUID()}` }).select("id").single()
     expect(sponsor.data).toBeTruthy()
     sponsorId = sponsor.data!.id
@@ -80,5 +86,7 @@ describe.skipIf(!reachable)("direct guard signup and lead isolation (local only)
     const rows = await admin.from("case_requirements").select("req_code,status").eq("case_id", caseId)
     expect(rows.data?.some((r) => r.req_code === "GRD-01" && r.status === "pending")).toBe(true)
     expect(rows.data?.some((r) => r.req_code === "SPN-01" && r.status === "pending")).toBe(true)
+    const gate = await evaluatePreFilingGate(admin, caseId)
+    expect(gate.blockers.some((blocker) => blocker.kind === "legal_review")).toBe(true)
   })
 })

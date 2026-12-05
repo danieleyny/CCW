@@ -31,6 +31,7 @@ export interface GateBlocker {
     | "photo_spec"
     | "sign_off_missing"
     | "track_unresolved"
+    | "legal_review"
   detail: string
 }
 
@@ -88,6 +89,23 @@ export async function evaluatePreFilingGate(db: DB, caseId: string): Promise<Gat
         kind: "track_unresolved",
         detail: "Employer sponsorship has not been confirmed for this armed-guard case.",
       })
+    }
+
+    // Direct-paid guard cases must not be treated as ready to file while their
+    // actual registry rows still await a named legal review. Do not infer an
+    // attorney sign-off from a general statement or silently mark rules reviewed.
+    const enrollment = await db.from("armed_guard_enrollments").select("id").eq("case_id", caseId).maybeSingle()
+    if (enrollment.error) {
+      blockers.push({ kind: "legal_review", detail: "Could not verify whether this guard case's requirements have completed legal review." })
+    } else if (enrollment.data) {
+      const legal = await db.from("case_requirements")
+        .select("status, requirements!inner(req_code, needs_legal_review, verified_on, verified_by)")
+        .eq("case_id", caseId)
+      const rows = (legal.data ?? []) as unknown as Array<{ status: string; requirements: { req_code: string; needs_legal_review: boolean; verified_on: string | null; verified_by: string | null } | null }>
+      const applicable = rows.filter((row) => row.status !== "na")
+      if (legal.error || !applicable.length || applicable.some((row) => !row.requirements || row.requirements.needs_legal_review || !row.requirements.verified_on || !row.requirements.verified_by)) {
+        blockers.push({ kind: "legal_review", detail: "The applicable guard-case requirements need recorded legal review before the application can be assembled or filed." })
+      }
     }
   }
 
