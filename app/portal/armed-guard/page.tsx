@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { redirect } from "next/navigation"
 import { requireRole } from "@/lib/auth"
 import { createClient } from "@/lib/supabase/server"
 import { hasRecentOtp } from "@/lib/armed-guard/identity"
@@ -12,6 +13,8 @@ import { DocumentUploader, type CurrentDoc } from "@/components/portal/document-
 import { RequirementsChecklist } from "@/components/portal/requirements-checklist"
 import { loadRequirementView } from "@/lib/portal/requirement-view"
 import type { DocumentType } from "@/lib/doc-types"
+import { GuardPaymentPending } from "@/components/portal/armed-guard/guard-payment-pending"
+import { shouldOpenGuardIntake } from "@/lib/armed-guard/post-payment"
 
 export const metadata = { title: "Armed guard enrollment" }
 
@@ -42,11 +45,13 @@ export default async function ArmedGuardPage({ searchParams }: { searchParams: P
     if (!myCase || myCase.id !== enrollment.case_id || !access.guard || !access.allowed) {
       return <div className="mx-auto max-w-xl space-y-4"><h1 className="font-display text-3xl">We need to check your enrollment</h1><p>We couldn&apos;t confirm this account&apos;s payment and case together. Please contact our team before continuing.</p><Link href="/portal/messages" className="underline">Message our team</Link></div>
     }
-    const [{ data: intake }, docsResult, sponsorResult] = await Promise.all([
+    const [intakeResult, docsResult, sponsorResult] = await Promise.all([
       db.from("intake_sessions").select("completed_at, answers").eq("case_id", enrollment.case_id).maybeSingle(),
       db.from("documents").select("id, type, status, review_notes, version, file_path").eq("case_id", enrollment.case_id).eq("generated", false).order("created_at", { ascending: false }),
       db.from("case_sponsorships").select("id").eq("case_id", enrollment.case_id).is("revoked_at", null).limit(1).maybeSingle(),
     ])
+    const intake = intakeResult.data
+    if (shouldOpenGuardIntake({ checkout: query.checkout, accessVerified: true, intakeComplete: !!intake?.completed_at, intakeAvailable: !intakeResult.error })) redirect("/portal/intake")
     const categoryResolved = !sponsorResult.error && !!sponsorResult.data && (myCase.license_track === "carry_guard" || myCase.license_track === "special_carry_guard")
     const view = categoryResolved ? await loadRequirementView(db, myCase) : null
     const hasChecklist = !!view && view.items.some((item) => !item.sponsorManaged && item.status !== "na")
@@ -90,6 +95,8 @@ export default async function ArmedGuardPage({ searchParams }: { searchParams: P
     <a href="mailto:gunlicensenyc@gmail.com" className="underline">Email Gun License NYC</a>
   </div>
 
+  if (query.checkout === "return") return <GuardPaymentPending />
+
   const testMode = process.env.ARMED_GUARD_TEST_ONLY === "true"
   const reservedPrice = enrollment.status === "checkout_started" ? enrollment.discount_price_cents ?? 100000 : null
   return <div className={styles.page}>
@@ -103,7 +110,6 @@ export default async function ArmedGuardPage({ searchParams }: { searchParams: P
     <p className={styles.lead}>One payment unlocks your armed guard workspace. After payment is confirmed, you can start your intake while our team reviews the employer paperwork.</p>
     {testMode && <div role="status" className={styles.banner}><strong>Limited test checkout</strong>This checkout is open for a limited test. Enter the test code you were given.</div>}
     {query.checkout === "canceled" && <div role="status" className={`${styles.banner} ${styles.bannerNeutral}`}><strong>Checkout canceled</strong>No payment was taken. You can try again whenever you&apos;re ready.</div>}
-    {query.checkout === "return" && <div role="status" className={`${styles.banner} ${styles.bannerInfo}`}><strong>Confirming your payment</strong>We&apos;re confirming your payment. Refresh this page in a minute if it hasn&apos;t updated.</div>}
-    <GuardCheckoutCard testMode={testMode} processing={query.checkout === "return"} reservedPrice={reservedPrice} />
+    <GuardCheckoutCard testMode={testMode} processing={false} reservedPrice={reservedPrice} />
   </div>
 }

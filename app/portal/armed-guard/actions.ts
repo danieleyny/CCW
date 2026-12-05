@@ -150,7 +150,7 @@ export async function startGuardCheckout(_prev: GuardSetupState, form: FormData)
       payment.package_key !== ARMED_GUARD_PACKAGE_KEY || payment.brand !== "gln") {
     return { error: "Your payment needs a team review. Please contact us." }
   }
-  if (payment.status === "paid" || enrollment.status === "paid") redirect("/portal/armed-guard")
+  if (payment.status === "paid" || enrollment.status === "paid") redirect("/portal/armed-guard?checkout=return")
   if (payment.status !== "pending") return { error: "This payment needs review before another attempt. Please contact our team." }
   if (discount?.priceCents === 0) {
     // Service-role-only transaction rechecks ownership, prevents replacement of
@@ -163,7 +163,7 @@ export async function startGuardCheckout(_prev: GuardSetupState, form: FormData)
     try { await autoAssignConciergeAgent(admin, enrollment.case_id) }
     catch (error) { console.error("[armed-guard] waived enrollment assignment failed", error instanceof Error ? error.name : "unknown") }
     revalidatePath("/portal", "layout")
-    redirect("/portal/armed-guard")
+    redirect("/portal/armed-guard?checkout=return")
   }
   const stripe = getStripe()
   if (!stripe) return { error: "Online payment is temporarily unavailable. Please contact our team." }
