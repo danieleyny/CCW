@@ -17,6 +17,8 @@ describe("access codes", () => {
     delete process.env.ACCESS_CODES
     delete process.env.DISCOUNT_CODES
     delete process.env.DISCOUNT_CODES_EXTRA
+    delete process.env.GUARD_DISCOUNT_CODES
+    delete process.env.GUARD_DISCOUNT_CODES_EXTRA
   })
 
   it("is enabled only when configured", () => {
@@ -64,5 +66,13 @@ describe("access codes", () => {
     expect(ava?.priceCents).toBe(75000)
     expect(ava?.maxUses).toBe(1)
     expect(matchAccessCode("GLNYC-AVA-CCCC-DDDD", "self_guided")).toBeNull()
+  })
+
+  it("adds a one-use guard test code without replacing existing discounts", () => {
+    process.env.GUARD_DISCOUNT_CODES = "OLD-GUARD:armed_guard:50:1"
+    process.env.GUARD_DISCOUNT_CODES_EXTRA = "NEW-GUARD:armed_guard:50:1"
+    expect(matchAccessCode("OLD-GUARD", "armed_guard")).toMatchObject({ priceCents: 50, maxUses: 1 })
+    expect(matchAccessCode("NEW-GUARD", "armed_guard")).toMatchObject({ priceCents: 50, maxUses: 1 })
+    expect(matchAccessCode("NEW-GUARD", "full_concierge")).toBeNull()
   })
 })
