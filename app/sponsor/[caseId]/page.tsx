@@ -123,6 +123,7 @@ export default async function SponsorCasePage({ params }: { params: Promise<{ ca
           You&apos;re sponsoring this applicant&apos;s licence. Complete your company packet below; the
           applicant files their own application.
         </p>
+        <p className="mt-2 text-sm text-text-mid">The company form is pre-filled only with company information. The applicant&apos;s personal fields remain blank and must be completed by the appropriate person before filing.</p>
       </div>
 
       {/* Company profile — entered ONCE, fills every company form. It renders BEFORE

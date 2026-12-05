@@ -80,6 +80,9 @@ export async function resolveOnboardingRedirect(
   if (!pathname.startsWith("/portal/armed-guard") && !pathname.startsWith("/portal/profile") && !pathname.startsWith("/portal/privacy") && !pathname.startsWith("/portal/messages")) {
     const access = await guardCaseAccess(myCase.id)
     if (access.guard && !access.allowed) return "/portal/armed-guard"
+    // Consent and revocation must remain reachable from the guard workspace.
+    // The sponsor page has its own applicant ownership and consent checks.
+    if (access.guard && access.allowed && (pathname === "/portal/sponsor" || pathname.startsWith("/portal/sponsor/"))) return null
     // A paid self-funded guard must enter their own guard intake, even before
     // the employer has been connected. Do not route them to the CCW selector.
     if (access.guard && access.allowed && pathname !== "/portal/intake" && !pathname.startsWith("/portal/intake/")) {

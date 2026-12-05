@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { redirect } from "next/navigation"
 import { getAuth } from "@/lib/auth"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { acceptSponsorInvite } from "@/app/invite/actions"
@@ -14,8 +15,9 @@ export const metadata = { title: "Your invitation", robots: { index: false, foll
  * active, consented binding regardless of how they got here. Resolved with the
  * admin client only to look up the invite (no login required to see the prompt).
  */
-export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {
+export default async function InvitePage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ error?: string }> }) {
   const { token } = await params
+  const query = await searchParams
   const admin = createAdminClient()
   const { data: invite } = await admin
     .from("case_sponsorships")
@@ -30,7 +32,8 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
 
   async function accept() {
     "use server"
-    await acceptSponsorInvite(token)
+    const result = await acceptSponsorInvite(token)
+    if (result.error) redirect(`/invite/${encodeURIComponent(token)}?error=1`)
   }
 
   return (
@@ -52,6 +55,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
             This link gives you access to the sponsored applicant&apos;s licence file, once the applicant
             has consented. Sign in with <span className="text-foreground">{invite!.invited_email}</span> to continue.
           </p>
+          {query.error && <p role="alert" className="mt-4 text-sm text-warn">We couldn&apos;t open this invitation. Sign in with the invited representative&apos;s account or contact our team.</p>}
 
           {auth ? (
             <form action={accept} className="mt-6">
@@ -64,11 +68,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
               <Button asChild className="min-h-[44px] w-full">
                 <Link href={`/auth/login?redirect=${encodeURIComponent(`/invite/${token}`)}`}>Sign in</Link>
               </Button>
-              <Button asChild variant="outline" className="min-h-[44px] w-full">
-                <Link href={`/auth/sign-up?redirect=${encodeURIComponent(`/invite/${token}`)}`}>
-                  Create your account
-                </Link>
-              </Button>
+              <p className="text-sm text-text-mid">Your Gun License NYC contact will provide your sign-in details.</p>
             </div>
           )}
         </>

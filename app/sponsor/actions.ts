@@ -7,7 +7,6 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { loadSponsorCase } from "@/lib/sponsor/queries"
 import { logActivity } from "@/lib/activity"
 import { fillTemplate } from "@/lib/forms/fill"
-import { resolveFacts } from "@/lib/facts/resolve"
 
 /**
  * Sponsor write paths. A sponsor has NO direct table grants — every mutation runs
@@ -98,10 +97,17 @@ export async function uploadSponsorDocument(formData: FormData): Promise<{ ok?: 
     version: (count ?? 0) + 1,
   })
   if (insErr) {
+    console.error("[sponsor upload] document record failed", insErr.code)
     await admin.storage.from("documents").remove([path])
     return { error: "Couldn't record the upload." }
   }
-  await admin.from("case_requirements").update({ document_id: documentId }).eq("id", req.id)
+  const attached = await admin.from("case_requirements").update({ document_id: documentId }).eq("id", req.id).select("id").maybeSingle()
+  if (attached.error || !attached.data) {
+    console.error("[sponsor upload] requirement binding failed", attached.error?.code)
+    await admin.from("documents").delete().eq("id", documentId)
+    await admin.storage.from("documents").remove([path])
+    return { error: "Couldn't attach the upload to the company packet. Please try again." }
+  }
 
   // Audit: the sponsor uploaded to the applicant's case.
   await admin.from("document_access_log").insert({
@@ -126,8 +132,8 @@ export async function uploadSponsorDocument(formData: FormData): Promise<{ ok?: 
 
 /**
  * SPN-01 — produce the OFFICIAL company pistol-licence form pre-filled with the
- * applicant identity (from the case) and the company licence/custodian (from the
- * sponsors record). The company completes the officer/business/position fields and
+ * company licence/custodian (from the sponsors record). The applicant's personal
+ * fields are deliberately blank. The company completes its fields and
  * the four notarised signatures on the real form, then uploads it. This is a
  * download helper, not the satisfying document.
  */
@@ -140,32 +146,32 @@ export async function prepareSponsorForm(caseId: string): Promise<{ url?: string
   const { data: kase } = await admin.from("cases").select("client_id").eq("id", caseId).maybeSingle()
   if (!kase?.client_id) return { error: "Case not found." }
 
-  // Everything we hold, from the ONE fact layer (applicant identity + company
-  // licence/custodian + employer). The SSN is NEVER resolved for a sponsor fill.
-  const f = await resolveFacts(admin, caseId)
+  // Only company data is needed here: applicant identity, address, date of birth,
+  // SSN and intake answers must not be included in the employer's copy.
+  const { data: company, error: companyError } = await admin.from("sponsors")
+    .select("legal_name, agency_license_number, agency_license_expires, custodian_name, custodian_license_number, business_street, business_city, business_state, business_zip, business_phone, business_type")
+    .eq("id", scope.sponsor_id).maybeSingle()
+  if (companyError || !company) return { error: "Couldn't load the company profile." }
   // The business address is one field on the form; the company profile stores it as
   // street/city/state/ZIP. Compose it (empty if the profile isn't filled — which the
   // guard below then catches).
   const businessAddress = [
-    f["employer.address.street"],
-    f["employer.address.city"],
-    [f["employer.address.state"], f["employer.address.zip"]].filter(Boolean).join(" "),
+    company.business_street,
+    company.business_city,
+    [company.business_state, company.business_zip].filter(Boolean).join(" "),
   ]
     .filter(Boolean)
     .join(", ")
   const filled = await fillTemplate("nypd_company_application", {
-    applicantName: f["applicant.fullName"],
-    applicantAddress: f["applicant.fullAddress"],
-    dob: f["applicant.dob"],
-    companyName: f["sponsor.legalName"],
+    companyName: company.legal_name,
     wgpLicenseType: "Watch, Guard or Patrol Agency",
-    wgpLicenseNumber: f["sponsor.agencyLicenseNumber"],
-    wgpExpire: f["sponsor.agencyLicenseExpiry"],
-    custodian: f["sponsor.custodianName"],
-    custodianLicenseNo: f["sponsor.custodianLicenseNumber"],
+    wgpLicenseNumber: company.agency_license_number,
+    wgpExpire: company.agency_license_expires,
+    custodian: company.custodian_name,
+    custodianLicenseNo: company.custodian_license_number,
     businessAddress,
-    businessPhone: f["employer.phone"],
-    businessType: f["employer.type"],
+    businessPhone: company.business_phone,
+    businessType: company.business_type,
   })
 
   // READINESS GUARD — never generate the official company form with an empty licence
@@ -183,17 +189,8 @@ export async function prepareSponsorForm(caseId: string): Promise<{ url?: string
       "Gun Custodian": "gun custodian name",
       "Pistol License No": "custodian licence number",
     }
-    const APPLICANT_LABELS: Record<string, string> = {
-      "Name of Applicant Last Name First Name MI": "the applicant's legal name",
-      "Address Street City or Town Slate Zip Code": "the applicant's address",
-      "Date of Birth": "the applicant's date of birth",
-    }
     const companyMissing = filled.missingRequired.filter((r) => r in COMPANY_LABELS).map((r) => COMPANY_LABELS[r])
-    const applicantMissing = filled.missingRequired.filter((r) => r in APPLICANT_LABELS).map((r) => APPLICANT_LABELS[r])
-    const parts: string[] = []
-    if (companyMissing.length) parts.push(`Complete your company profile first — still needed: ${companyMissing.join(", ")}.`)
-    if (applicantMissing.length) parts.push(`We're still waiting on ${applicantMissing.join(", ")} — these fill once the applicant finishes their intake.`)
-    return { error: parts.join(" ") }
+    if (companyMissing.length) return { error: `Complete your company profile first — still needed: ${companyMissing.join(", ")}.` }
   }
 
   const path = `clients/${kase.client_id}/sponsor-prefill/company-form-${Date.now()}.pdf`
@@ -239,7 +236,7 @@ export async function saveCompanyProfile(formData: FormData): Promise<{ ok?: tru
   if (missing.length) return { error: `Still needed: ${missing.join(", ")}.` }
 
   const admin = createAdminClient()
-  await admin
+  const saved = await admin
     .from("sponsors")
     .update({
       agency_license_number: g("agency_license_number"),
@@ -263,16 +260,18 @@ export async function saveCompanyProfile(formData: FormData): Promise<{ ok?: tru
       carry_business_number: g("carry_business_status") === "yes" ? g("carry_business_number") || null : null,
       carry_business_expires: g("carry_business_status") === "yes" ? g("carry_business_expires") || null : null,
     })
-    .eq("id", scope.sponsor_id)
+    .eq("id", scope.sponsor_id).select("id").maybeSingle()
+  if (saved.error || !saved.data) return { error: "Couldn't save the company profile. Please try again." }
 
   // SPN-05 (gun custodian) is satisfied by structured data, not a file — the one
   // place a sponsor packet row completes without an upload. SPN-04 (agency licence)
   // is still an uploaded document; recording the number here does not satisfy it.
-  await admin
+  const custodian = await admin
     .from("case_requirements")
     .update({ status: "satisfied", notes: "Gun custodian recorded in the company profile." })
     .eq("case_id", caseId)
     .eq("req_code", "SPN-05")
+  if (custodian.error) return { error: "Your company profile was saved, but the custodian item needs review. Please contact our team." }
 
   await logActivity({ action: "sponsor.company_profile_saved", caseId, entity: "case", entityId: caseId })
   revalidatePath(`/sponsor/${caseId}`)

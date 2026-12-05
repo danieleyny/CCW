@@ -99,6 +99,7 @@ function uploaderLabel(doc: DocRow): string {
   if (doc.generated) return "Prepared for the applicant"
   if (doc.type === "reference_letter") return "Uploaded by the reference"
   if (doc.type === "cohabitant_affidavit") return "Uploaded by a household member"
+  if (doc.reqCode?.startsWith("SPN-")) return "Company packet document"
   return "Uploaded by the applicant"
 }
 

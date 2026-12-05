@@ -31,6 +31,7 @@ export async function recordSponsorConsent(
     detail: { version: SPONSOR_CONSENT_VERSION, signer_name: signerName.trim() },
   })
   revalidatePath("/portal/sponsor")
+  revalidatePath("/portal/armed-guard")
   return { ok: true }
 }
 
@@ -45,5 +46,6 @@ export async function revokeSponsor(sponsorshipId: string): Promise<{ ok?: true;
     entityId: sponsorshipId,
   })
   revalidatePath("/portal/sponsor")
+  revalidatePath("/portal/armed-guard")
   return { ok: true }
 }
