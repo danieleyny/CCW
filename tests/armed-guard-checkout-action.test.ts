@@ -65,6 +65,12 @@ describe("guard checkout action", () => {
     expect(mocks.create).not.toHaveBeenCalled()
   })
 
+  it("returns already-paid enrollments through the verified intake transition", async () => {
+    mocks.adminFrom.mockReturnValue(query({ data: { ...payment, status: "paid" }, error: null }))
+    await expect(startGuardCheckout({}, new FormData())).rejects.toThrow("/portal/armed-guard?checkout=return")
+    expect(mocks.create).not.toHaveBeenCalled()
+  })
+
   it("refuses a price mismatch instead of taking payment", async () => {
     mocks.adminFrom.mockReturnValue(query({ data: { ...payment, amount_cents: 1 }, error: null }))
     expect((await startGuardCheckout({}, new FormData())).error).toContain("review")
