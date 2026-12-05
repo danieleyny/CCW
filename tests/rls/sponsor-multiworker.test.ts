@@ -34,6 +34,9 @@ describe.skipIf(!reachable)("sponsor multi-worker", () => {
       user_metadata: { full_name: "Pamela QA" },
     })
     repId = created.data.user!.id
+    // Existing sponsor accounts can be reused; other roles must never be converted.
+    const prepared = await admin.from("profiles").update({ role: "sponsor" }).eq("id", repId)
+    if (prepared.error) throw prepared.error
   })
 
   afterAll(async () => {
@@ -84,6 +87,25 @@ describe.skipIf(!reachable)("sponsor multi-worker", () => {
     const second = await ensureSponsorRep(admin, { sponsorId, repName: "Mint QA", repEmail: MINT_EMAIL })
     expect(second.repId).toBe(first.repId)
     expect(second.tempPassword).toBeUndefined() // not minted again
+  })
+
+  it("never changes an existing client or staff account into a sponsor", async () => {
+    for (const role of ["client", "staff", "admin"] as const) {
+      const email = `role-protection-${role}-${Date.now()}@carrypath.test`
+      const created = await admin.auth.admin.createUser({ email, password: DEMO_PASSWORD, email_confirm: true })
+      if (!created.data.user) throw created.error ?? new Error("Test user not created")
+      const id = created.data.user.id
+      try {
+        const setRole = await admin.from("profiles").update({ role }).eq("id", id)
+        if (setRole.error) throw setRole.error
+        const result = await ensureSponsorRep(admin, { sponsorId, repName: "Test Rep", repEmail: email })
+        expect(result.error).toMatch(/different kind of account/)
+        const profile = await admin.from("profiles").select("role, sponsor_id").eq("id", id).single()
+        expect(profile.data).toMatchObject({ role, sponsor_id: null })
+      } finally {
+        await admin.auth.admin.deleteUser(id)
+      }
+    }
   })
 
   it("scales to two workers under ONE company, each with its own token, visible only after consent", async () => {

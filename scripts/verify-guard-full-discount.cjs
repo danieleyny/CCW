@@ -23,23 +23,61 @@ async function run() {
       await page.getByLabel("Confirm password").fill("example-password-123")
       await page.getByRole("button", { name: "Create account and continue" }).click()
       await page.waitForURL("**/portal/armed-guard", { timeout: 30000 })
+      await page.getByRole("button", { name: "Have a discount code?" }).click()
       await page.getByLabel("Discount code").fill("LOCAL-GUARD-FULL")
       await page.getByRole("button", { name: "Apply", exact: true }).click()
       if (i === 0) {
         await page.getByRole("button", { name: "Complete enrollment — $0" }).click()
-        await page.getByText("Your service fee has been waived. No payment was collected.").waitFor({ timeout: 15000 })
+        await page.waitForURL("**/portal/intake", { timeout: 30000 })
         const client = await admin.from("clients").select("id").eq("email", emails[i]).single()
         if (client.error) throw client.error
         const payment = await admin.from("payments").select("amount_cents, status, stripe_session_id").eq("client_id", client.data.id).single()
         if (payment.error || payment.data.amount_cents !== 0 || payment.data.status !== "paid" || payment.data.stripe_session_id !== null) throw new Error("Waiver payment state mismatch")
-        await page.getByRole("link", { name: "Start your intake" }).click()
-        await page.waitForURL("**/portal/intake", { timeout: 15000 })
+        await page.goto("http://localhost:3134/portal/armed-guard")
+        await page.getByRole("heading", { name: "Your armed guard workspace" }).waitFor({ timeout: 15000 })
+        await page.getByRole("heading", { name: "Employer paperwork" }).waitFor()
+        const uploads = [
+          ["Company Carry Guard application", "carry_guard_company_form", "assets/form-templates/forms-company.pdf"],
+          ["Employer letter of necessity", "letter_of_necessity", "assets/form-templates/letter-of-necessity.pdf"],
+          ["20-hour worksheet", "sponsor_hours_worksheet", "assets/form-templates/forms-company.pdf"],
+        ]
+        for (const [label, type, fixture] of uploads) {
+          const card = page.locator(".document-uploader").filter({ hasText: label })
+          await card.locator('input[type="file"]').first().setInputFiles(fixture)
+          await card.getByRole("link", { name: "View" }).waitFor({ timeout: 30000 })
+          const rows = await admin.from("documents").select("status, req_code, file_path").eq("client_id", client.data.id).eq("type", type)
+          if (rows.error || rows.data?.length !== 1 || rows.data[0].status !== "pending" || rows.data[0].req_code !== null) throw rows.error ?? new Error(`${label}: document was not saved as pending supporting evidence`)
+          const viewUrl = await card.getByRole("link", { name: "View" }).getAttribute("href")
+          if (!viewUrl || !(await page.request.get(viewUrl)).ok()) throw new Error(`${label}: uploaded document could not be viewed`)
+        }
+        // Seed synthetic answers to reach the final screen, then actually submit
+        // that screen through the browser. This does not exercise each input field.
+        const enrollment = await admin.from("armed_guard_enrollments").select("case_id").eq("client_id", client.data.id).single()
+        if (enrollment.error) throw enrollment.error
+        const caseId = enrollment.data.case_id
+        const answers = {
+          dob: "1990-01-01", residence: "nyc", legalState: "NY", guardFullName: "Synthetic Test Applicant",
+          guardEmployerName: "Example Security", guardEmployerSupport: "yes", otherPistolLicense: false,
+          questionnaireVersion: "nypd_portal_v1",
+          questionnaire: [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(no => ({ no, yes: false })),
+        }
+        const seeded = await admin.from("intake_sessions").upsert({ case_id: caseId, current_step: 6, answers }, { onConflict: "case_id" })
+        if (seeded.error) throw seeded.error
+        await page.goto("http://localhost:3134/portal/intake")
+        await page.getByRole("button", { name: "Complete my intake" }).click()
+        await page.getByText("Your intake is complete").first().waitFor({ timeout: 30000 })
+        const saved = await admin.from("intake_sessions").select("completed_at").eq("case_id", caseId).single()
+        if (saved.error || !saved.data.completed_at) throw saved.error ?? new Error("Intake was not marked complete")
+        const tasks = await admin.from("tasks").select("id").eq("case_id", caseId).eq("title", "Review armed guard intake and employer")
+        if (tasks.error || tasks.data.length !== 1) throw tasks.error ?? new Error("Guard intake review task missing or duplicated")
+        const kase = await admin.from("cases").select("license_track").eq("id", caseId).single()
+        if (kase.error || kase.data.license_track !== "sponsored_unresolved") throw kase.error ?? new Error("Unconfirmed employer did not hold the category")
       } else {
         await page.getByText("This code has already been used.").waitFor()
       }
       await context.close()
     }
-    console.log("PASS: $0 code, waived-fee confirmation, intake access, and one-use rejection; no Stripe checkout")
+    console.log("PASS: $0 code, direct intake, three uploads and views, seeded final-step submission, employer hold, task, and one-use rejection; no Stripe checkout")
   } finally {
     await browser.close()
     for (const email of emails) {
@@ -49,6 +87,13 @@ async function run() {
         const cases = await admin.from("cases").select("id").eq("client_id", client.id)
         if (cases.error) throw cases.error
         for (const kase of cases.data) {
+          const files = await admin.from("documents").select("file_path").eq("case_id", kase.id)
+          if (files.error) cleanupError = files.error
+          const paths = (files.data ?? []).map((file) => file.file_path).filter(Boolean)
+          if (paths.length) {
+            const removedFiles = await admin.storage.from("documents").remove(paths)
+            if (removedFiles.error) cleanupError = removedFiles.error
+          }
           const claims = await admin.from("promo_code_claims").delete().eq("code_fingerprint", fingerprint).eq("case_id", kase.id)
           if (claims.error) cleanupError = claims.error
           const payments = await admin.from("payments").delete().eq("case_id", kase.id)

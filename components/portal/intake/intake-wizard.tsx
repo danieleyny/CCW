@@ -61,6 +61,7 @@ import {
   type ApplicationType,
 } from "@/lib/application-types"
 import { trackEvent } from "@/lib/analytics"
+import { intakeAnalyticsPath } from "@/lib/armed-guard/intake-analytics"
 
 interface Disclosure {
   id: string
@@ -238,14 +239,7 @@ export function IntakeWizard({
       setGuardOverride(res.guard)
       setEditing(false)
       trackEvent("intake_complete", {
-        license_path:
-          a.residence === "non_resident"
-            ? a.nycCarryIntent === "armed_assignment"
-              ? "special_carry_guard"
-              : "special_carry"
-            : a.licenseType === "premises"
-              ? "premises"
-              : "concealed_carry",
+        license_path: intakeAnalyticsPath(a, directGuard, licenseTrack),
       })
       toast.success(directGuard || licenseTrack === "sponsored_unresolved"
         ? "Your answers were saved. Your team will confirm your application category."

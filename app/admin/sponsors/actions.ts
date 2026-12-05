@@ -9,6 +9,7 @@ import { resolveFacts } from "@/lib/facts/resolve"
 import { identityResolved } from "@/lib/facts/identity"
 import { ensureSponsorCompany, ensureSponsorRep, addSponsoredWorker } from "@/lib/sponsor/provision"
 import { prepareGuardChecklist } from "@/lib/armed-guard/prepare-checklist"
+import { findSponsorApplicantCase } from "@/lib/sponsor/applicant-case"
 
 /**
  * Staff provisions a sponsorship: the company, a rep account (role='sponsor',
@@ -46,16 +47,10 @@ export async function provisionSponsor(
   const admin = createAdminClient()
 
   // Find the applicant's case by email (this path REQUIRES an existing applicant).
-  const { data: client } = await admin.from("clients").select("id").ilike("email", applicantEmail).maybeSingle()
-  if (!client) return { error: `No applicant found for ${applicantEmail}.` }
-  const { data: kase } = await admin
-    .from("cases")
-    .select("id")
-    .eq("client_id", client.id)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle()
-  if (!kase) return { error: "That applicant has no case yet." }
+  const found = await findSponsorApplicantCase(admin, applicantEmail)
+  if (found.error || !found.caseId || !found.clientId) return { error: found.error ?? "Couldn't identify the applicant's case." }
+  const client = { id: found.clientId }
+  const kase = { id: found.caseId }
 
   // Operator blocker #9: the applicant's exact legal name must be resolved (never
   // inferred from a display name / email) before a form or an invite carries it.

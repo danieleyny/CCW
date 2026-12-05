@@ -5,9 +5,9 @@
  * license satisfies only IDN-01/02, leaving IDN-03 untouched).
  */
 import { afterAll, describe, expect, it } from "vitest"
-import { resolveReviewTargets } from "@/lib/requirements/review-targets"
+import { findDocumentReviewTargets, resolveReviewTargets } from "@/lib/requirements/review-targets"
 import { smartDocument } from "@/lib/requirements/smart-documents"
-import { materializeCaseRequirements } from "@/lib/requirements/materialize"
+import { materializeCaseRequirements, materializeSponsorPacket } from "@/lib/requirements/materialize"
 import { adminClient, supabaseReachable } from "./helpers/supabase"
 
 const reachable = await supabaseReachable()
@@ -113,5 +113,22 @@ describe.skipIf(!reachable)("document review fan-out (end-to-end)", () => {
     expect((await statusOf(caseId, "IDN-01"))?.status).toBe("satisfied")
     expect((await statusOf(caseId, "IDN-02"))?.status).toBe("satisfied")
     expect((await statusOf(caseId, "IDN-03"))?.status, "citizenship NOT covered by a license").toBe("pending")
+  })
+
+  it("never turns an untagged applicant copy into a sponsor-owned submission", async () => {
+    const caseId = await makeCase()
+    await materializeSponsorPacket(admin, caseId)
+    const client = await admin.from("cases").select("client_id").eq("id", caseId).single()
+    const doc = await admin.from("documents").insert({ case_id: caseId, client_id: client.data!.client_id, type: "carry_guard_company_form", file_name: "company.pdf", status: "pending", req_code: null }).select("id").single()
+    if (doc.error || !doc.data) throw doc.error ?? new Error("Missing test document")
+    // Reproduce both the legacy type fallback and an unsafe historical binding.
+    const forced = await admin.from("case_requirements").update({ document_id: doc.data.id }).eq("case_id", caseId).eq("req_code", "SPN-01").select("id")
+    expect(forced.error).toBeNull()
+    expect(forced.data).toHaveLength(1)
+    const targets = await findDocumentReviewTargets(admin, { caseId, documentId: doc.data.id, reqCode: null, type: "carry_guard_company_form" })
+    expect(targets.some((row) => row.req_code === "SPN-01")).toBe(false)
+    // Genuine sponsor-tagged uploads still resolve their own packet item.
+    const sponsorTargets = await findDocumentReviewTargets(admin, { caseId, documentId: doc.data.id, reqCode: "SPN-01", type: "carry_guard_company_form" })
+    expect(sponsorTargets.some((row) => row.req_code === "SPN-01")).toBe(true)
   })
 })

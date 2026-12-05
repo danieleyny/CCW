@@ -682,7 +682,7 @@ export const REQUIREMENT_ACTIONS: Record<string, RequirementAction> = {
     documentType: "security_guard_registration",
     actionLabel: "Upload your guard card",
     customerTitle: "Your NYS security guard registration card (front and back)",
-    help: "Your NYS DCJS security guard registration card — clear images of the front and back.",
+    help: "Your NYS Department of State security guard registration card — clear images of the front and back.",
     steps: ["Find your NYS security guard registration card.", "Photograph or scan the front and back.", "Upload both here."],
     sourceUrl: "https://dos.ny.gov/security-guard",
     sourceLabel: "NYS DOS — security guard",
@@ -696,7 +696,7 @@ export const REQUIREMENT_ACTIONS: Record<string, RequirementAction> = {
     customerTitle: "Your 8-hour pre-assignment training certificate",
     help: "The certificate for the 8-hour pre-assignment security guard training course.",
     steps: ["Locate your 8-hour pre-assignment certificate.", "Upload it here."],
-    sourceUrl: "https://dos.ny.gov/security-guard-training",
+    sourceUrl: "https://dos.ny.gov/security-guard-training-requirements",
     sourceLabel: "NYS DOS — guard training",
   },
   "GRD-03": {
@@ -707,7 +707,7 @@ export const REQUIREMENT_ACTIONS: Record<string, RequirementAction> = {
     customerTitle: "Your 16-hour on-the-job training certificate",
     help: "The certificate for the 16-hour on-the-job security guard training.",
     steps: ["Locate your 16-hour OJT certificate.", "Upload it here."],
-    sourceUrl: "https://dos.ny.gov/security-guard-training",
+    sourceUrl: "https://dos.ny.gov/security-guard-training-requirements",
     sourceLabel: "NYS DOS — guard training",
   },
   "GRD-04": {
@@ -718,7 +718,7 @@ export const REQUIREMENT_ACTIONS: Record<string, RequirementAction> = {
     customerTitle: "Your current annual 8-hour in-service certificate",
     help: "Proof of the current annual 8-hour in-service security guard training.",
     steps: ["Locate your most recent annual 8-hour in-service certificate.", "Upload it here."],
-    sourceUrl: "https://dos.ny.gov/security-guard-training",
+    sourceUrl: "https://dos.ny.gov/security-guard-training-requirements",
     sourceLabel: "NYS DOS — guard training",
   },
   "FRM-01": {
@@ -727,9 +727,9 @@ export const REQUIREMENT_ACTIONS: Record<string, RequirementAction> = {
     example: "certificate",
     actionLabel: "Upload the certificate",
     customerTitle: "Your 47-hour firearms course certificate",
-    help: "The certificate for the 47-hour armed-guard firearms training course.",
-    steps: ["Complete the 47-hour armed-guard firearms course with an approved provider.", "Upload the certificate here."],
-    sourceUrl: "https://dos.ny.gov/armed-guard-training",
+    help: "Proof of the 47-hour armed-guard firearms course. Before enrolling or handling a firearm, confirm the applicable permit, registration, and any exemption requirements with your training provider and the licensing authorities.",
+    steps: ["Check the state training requirements and confirm your eligibility and course sequence with an approved provider.", "When you have the certificate, upload it here."],
+    sourceUrl: "https://dos.ny.gov/security-guard-training-requirements",
     sourceLabel: "NYS DOS — armed guard",
   },
   "CSC-01": {
