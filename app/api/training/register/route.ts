@@ -5,9 +5,10 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { ageOn, TRAINING_REGISTRATION_SCHEMA } from "@/lib/training/types"
 import { getTrainingClassForStaff, getTrainingStripe, TRAINING_BUCKET, trainingStripeEnabled } from "@/lib/training/server"
 import { clientIpFrom, rateLimit } from "@/lib/rate-limit"
+import { sniffFileType } from "@/lib/files/magic"
 
 export async function POST(request: NextRequest) {
-  if (!rateLimit(`training-register:${clientIpFrom(request.headers)}`, 6, 10 * 60_000)) {
+  if (!await rateLimit(`training-register:${clientIpFrom(request.headers)}`, 6, 10 * 60_000)) {
     return NextResponse.json({ error: "Please wait before trying again." }, { status: 429 })
   }
   const parsed = TRAINING_REGISTRATION_SCHEMA.safeParse(await request.json().catch(() => null))
@@ -26,6 +27,17 @@ export async function POST(request: NextRequest) {
   if (course.capacity != null && (count ?? 0) >= course.capacity) return NextResponse.json({ error: "That class has just sold out." }, { status: 409 })
   const { data: uploaded } = await db.storage.from(TRAINING_BUCKET).list(`pending/${input.classId}`, { search: input.fileKey.split("/").pop() })
   if (!uploaded?.some((file: { name: string }) => input.fileKey.endsWith(file.name))) return NextResponse.json({ error: "Please upload your ID before continuing." }, { status: 400 })
+  // A signed upload URL only validates the claimed type. Recheck the stored
+  // bytes before linking a file to a real registration.
+  const { data: identityFile, error: identityError } = await db.storage.from(TRAINING_BUCKET).download(input.fileKey)
+  if (identityError || !identityFile || identityFile.size > 10 * 1024 * 1024) {
+    return NextResponse.json({ error: "Please upload your ID again." }, { status: 400 })
+  }
+  const identityType = sniffFileType(new Uint8Array(await identityFile.slice(0, 16).arrayBuffer()))
+  const expectedKind = ({ pdf: "pdf", jpg: "jpeg", png: "png", heic: "heic" } as Record<string, string>)[input.fileKey.split(".").pop()?.toLowerCase() ?? ""]
+  if (!identityType || identityType.kind !== expectedKind || identityFile.type !== identityType.contentType) {
+    return NextResponse.json({ error: "Please upload a valid PDF, JPEG, PNG, or HEIC ID." }, { status: 400 })
+  }
   const { data: existing } = await db.from("training_registrations").select("id, status, stripe_payment_intent_id").eq("class_id", course.id).eq("email", input.email.toLowerCase()).maybeSingle()
   if (existing?.status === "paid" || existing?.status === "enrolled" || existing?.status === "confirmed") return NextResponse.json({ error: "You're already registered for this class." }, { status: 409 })
   const values = {

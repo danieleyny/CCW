@@ -46,7 +46,7 @@ export function NotarizedUpload({
       const path = `clients/${clientId}/${documentId}/${check.sanitizedName}`
       const { error } = await supabase.storage
         .from("documents")
-        .upload(path, file, { contentType: file.type || "application/octet-stream", upsert: true })
+        .upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false })
       if (error) throw error
       await record({ targetId, path, fileName: check.sanitizedName, documentId })
       toast.success("Notarized document saved.")

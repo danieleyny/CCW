@@ -6,20 +6,20 @@ import { describe, expect, it } from "vitest"
 import { rateLimit, clientIpFrom } from "@/lib/rate-limit"
 
 describe("rateLimit", () => {
-  it("caps hits per key within the window", () => {
+  it("caps hits per key within the window", async () => {
     const key = `unit:${process.hrtime.bigint()}`
     let allowed = 0
-    for (let i = 0; i < 25; i++) if (rateLimit(key, 20)) allowed++
+    for (let i = 0; i < 25; i++) if (await rateLimit(key, 20)) allowed++
     expect(allowed).toBe(20)
   })
 
-  it("one key hitting its cap does not affect a different key", () => {
+  it("one key hitting its cap does not affect a different key", async () => {
     const a = `unit-a:${process.hrtime.bigint()}`
     const b = `unit-b:${process.hrtime.bigint()}`
-    for (let i = 0; i < 30; i++) rateLimit(a, 5) // blow past a's cap
+    for (let i = 0; i < 30; i++) await rateLimit(a, 5) // blow past a's cap
     // b is untouched and still has its full budget.
     let allowed = 0
-    for (let i = 0; i < 5; i++) if (rateLimit(b, 5)) allowed++
+    for (let i = 0; i < 5; i++) if (await rateLimit(b, 5)) allowed++
     expect(allowed).toBe(5)
   })
 })

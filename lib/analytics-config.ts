@@ -27,6 +27,7 @@ const PRIVATE_PREFIXES = [
   "/instructor",
   "/r/",
   "/c/",
+  "/g/",
   "/invite/",
   "/sponsor",
   "/style-guide",
@@ -83,7 +84,7 @@ export function shouldTrackPath(pathname: string): boolean {
   if (PRIVATE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(prefix))) {
     return false
   }
-  if (pathname === "/auth/login" || pathname.startsWith("/auth/callback")) return false
+  if (pathname.startsWith("/auth/") && pathname !== "/auth/sign-up") return false
   if (pathname === "/portal" || pathname.startsWith("/portal/")) {
     return TRACKED_PORTAL_PATHS.has(pathname)
   }

@@ -6,8 +6,8 @@ type Admin = ReturnType<typeof createAdminClient>
 
 /**
  * Make a freshly-signed-up client immediately ready to work: link their auth
- * profile to a client record (reusing an unclaimed eligibility-quiz lead with
- * the same email if one exists) and open a case. Idempotent — safe to call more
+ * profile to a new client record and open a case. An email match alone does not
+ * establish ownership of an existing lead. Idempotent — safe to call more
  * than once. Uses the service-role client because it writes across RLS-guarded
  * rows the new user can't yet touch.
  */
@@ -31,23 +31,20 @@ export async function ensureClientCaseForProfile(
     .maybeSingle()
   let clientId = linked?.id as string | undefined
 
-  // 2. Otherwise adopt an unclaimed lead captured from the quiz/contact form.
+  // Never attach an existing lead merely because the supplied email matches.
+  // Signup may grant a session without email verification. Staff can reconcile
+  // records after independently confirming the person's identity and consent.
+  let matchingLeadId: string | null = null
   if (!clientId && !opts.skipLeadClaim) {
-    let leadQuery = admin
-      .from("clients")
-      .select("id, signup_brand")
+    const { data: lead } = await admin.from("clients")
+      .select("id")
       .is("profile_id", null)
+      .eq("email", email)
+      .eq("signup_brand", signupBrand)
       .order("created_at", { ascending: false })
       .limit(1)
-    leadQuery = opts.exactLeadEmail ? leadQuery.eq("email", email) : leadQuery.ilike("email", email)
-    const { data: lead } = await leadQuery.maybeSingle()
-    if (lead?.id && lead.signup_brand === signupBrand) {
-      await admin
-        .from("clients")
-        .update({ profile_id: opts.profileId, full_name: opts.fullName })
-        .eq("id", lead.id)
-      clientId = lead.id
-    }
+      .maybeSingle()
+    matchingLeadId = lead?.id ?? null
   }
 
   // 3. No prior record — create a fresh client. QA Phase 9: a double-clicked
@@ -102,6 +99,17 @@ export async function ensureClientCaseForProfile(
     .select("id")
     .single()
   if (caseErr || !kase) throw new Error(caseErr?.message ?? "Could not open case")
+
+  if (matchingLeadId) {
+    const task = await admin.from("tasks").insert({
+      case_id: kase.id,
+      title: "Review possible existing lead",
+      description: `A separate unclaimed lead (${matchingLeadId}) has the same email. Verify identity and consent independently before reconciling records. No access has been granted to the older record.`,
+      status: "open",
+      priority: 1,
+    })
+    if (task.error) console.error("[onboarding] possible lead review task failed", task.error.code)
+  }
 
   // Do not guess a legal category. The applicant chooses an application type
   // next; only then can the requirements engine materialize a truthful baseline.

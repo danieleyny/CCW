@@ -16,7 +16,7 @@ import { rateLimit } from "@/lib/rate-limit"
 export async function sendReferenceNudge(
   nudgeToken: string
 ): Promise<{ ok?: boolean; emailed?: boolean; hadEmail?: boolean; referenceName?: string; error?: string }> {
-  if (!rateLimit(`nudge:${nudgeToken}`, 5)) {
+  if (!await rateLimit(`nudge:${nudgeToken}`, 5)) {
     return { error: "That reminder was just sent — please wait a minute before sending another." }
   }
   const admin = createAdminClient()

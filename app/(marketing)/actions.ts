@@ -42,7 +42,7 @@ export async function captureLead(
 
   // V3-P0.5 — per-IP brake on this unauthenticated, row-creating action.
   const ip = clientIpFrom(await headers())
-  if (!rateLimit(`lead:${ip}`, 5)) {
+  if (!await rateLimit(`lead:${ip}`, 5)) {
     return { error: "Too many submissions — please wait a minute and try again." }
   }
 

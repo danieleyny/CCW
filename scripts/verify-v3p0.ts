@@ -127,7 +127,7 @@ async function main() {
   // Rate limiter behaves as a sliding window.
   const key = `test:${Date.now()}`
   let allowed = 0
-  for (let i = 0; i < 25; i++) if (rateLimit(key, 20)) allowed++
+  for (let i = 0; i < 25; i++) if (await rateLimit(key, 20)) allowed++
   check(allowed === 20, `rate limiter caps at limit (${allowed}/25 allowed) (0.4)`)
 
   // ── 0.5 uploads + abuse guards ─────────────────────────────────────────────

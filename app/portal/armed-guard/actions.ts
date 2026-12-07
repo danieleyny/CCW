@@ -36,7 +36,7 @@ export async function previewGuardDiscount(_prev: GuardDiscountPreview, form: Fo
   void _prev
   const auth = await requireRole(["client"])
   if (await getRequestBrandKey() !== "gln") return { error: "Please continue on Gun License NYC." }
-  if (!rateLimit(`guard-discount:${auth.userId}`, 8)) return { error: "Too many code attempts. Please wait a minute and try again." }
+  if (!await rateLimit(`guard-discount:${auth.userId}`, 8)) return { error: "Too many code attempts. Please wait a minute and try again." }
   const db = await createClient()
   const { data: enrollment, error: enrollmentError } = await db.from("armed_guard_enrollments")
     .select("case_id, client_id, status, discount_code_fingerprint")
@@ -122,7 +122,7 @@ export async function startGuardCheckout(_prev: GuardSetupState, form: FormData)
   const auth = await requireRole(["client"])
   if (await getRequestBrandKey() !== "gln") return { error: "Please continue on Gun License NYC." }
   const rawCode = String(form.get("discountCode") ?? "").trim()
-  if (rawCode && !rateLimit(`guard-discount:${auth.userId}`, 8)) {
+  if (rawCode && !await rateLimit(`guard-discount:${auth.userId}`, 8)) {
     return { error: "Too many code attempts. Please wait a minute and try again." }
   }
   const discount = rawCode ? matchAccessCode(rawCode, ARMED_GUARD_PACKAGE_KEY) : null

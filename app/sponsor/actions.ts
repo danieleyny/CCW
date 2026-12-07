@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { loadSponsorCase } from "@/lib/sponsor/queries"
 import { logActivity } from "@/lib/activity"
 import { fillTemplate } from "@/lib/forms/fill"
+import { sniffFileType } from "@/lib/files/magic"
 
 /**
  * Sponsor write paths. A sponsor has NO direct table grants — every mutation runs
@@ -75,9 +76,11 @@ export async function uploadSponsorDocument(formData: FormData): Promise<{ ok?: 
   const documentId = crypto.randomUUID()
   const path = `clients/${kase.client_id}/${documentId}/${sanitize(file.name)}`
   const bytes = new Uint8Array(await file.arrayBuffer())
+  const sniffed = sniffFileType(bytes)
+  if (!sniffed) return { error: "Please upload a valid PDF or supported image." }
   const { error: upErr } = await admin.storage
     .from("documents")
-    .upload(path, bytes, { contentType: file.type || "application/octet-stream", upsert: false })
+    .upload(path, bytes, { contentType: sniffed.contentType, upsert: false })
   if (upErr) return { error: "Upload failed — please try again." }
 
   const { count } = await admin

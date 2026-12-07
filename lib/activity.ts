@@ -23,7 +23,7 @@ export async function logActivity(input: LogActivityInput): Promise<void> {
       data: { user },
     } = await supabase.auth.getUser()
 
-    await supabase.from("activity_log").insert({
+    const { error } = await supabase.from("activity_log").insert({
       actor: user?.id ?? null,
       action: input.action,
       case_id: input.caseId ?? null,
@@ -32,7 +32,11 @@ export async function logActivity(input: LogActivityInput): Promise<void> {
       entity_id: input.entityId ?? null,
       detail: (input.detail ?? {}) as never,
     })
+    // Supabase returns database errors instead of throwing; surface only the
+    // error code so monitoring can detect a missing audit entry without logging
+    // the customer data that the event may have concerned.
+    if (error) console.error("[activity] failed to log", { code: error.code })
   } catch (err) {
-    console.error("[activity] failed to log:", err)
+    console.error("[activity] failed to log", { kind: err instanceof Error ? err.name : "unknown" })
   }
 }

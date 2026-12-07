@@ -127,7 +127,7 @@ export function DocumentUploader({
 
       const { error: upErr } = await supabase.storage
         .from("documents")
-        .upload(path, file, { contentType: file.type || "application/octet-stream", upsert: true })
+        .upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false })
       if (upErr) throw upErr
 
       // When a smart-document kind is chosen, the file's stored type follows the

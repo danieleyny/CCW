@@ -33,7 +33,7 @@ export async function requestConsultation(
 
   // Per-IP brake on this unauthenticated endpoint (6th submission in a minute fails).
   const ip = clientIpFrom(await headers())
-  if (!rateLimit(`consult:${ip}`, 5)) {
+  if (!await rateLimit(`consult:${ip}`, 5)) {
     return { error: "Too many requests — please wait a minute and try again." }
   }
 

@@ -1,4 +1,9 @@
 .env*.local
 supabase/.branches
 supabase/.temp
+tmp/
+output/
+test-fixtures/
+test-results/
+playwright-report/
 /output/
