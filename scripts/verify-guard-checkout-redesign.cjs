@@ -18,7 +18,7 @@ async function run() {
     await page.getByLabel("Your email address").fill(email)
     await page.getByLabel("Create password").fill("example-password-123")
     await page.getByLabel("Confirm password").fill("example-password-123")
-    await page.getByRole("button", { name: "Create account and continue" }).click()
+    await page.getByRole("button", { name: "Create account and continue to payment" }).click()
     await page.waitForURL("**/portal/armed-guard", { timeout: 30000 })
     await page.getByRole("heading", { name: "Complete your armed guard enrollment" }).waitFor()
     await page.getByText("Limited test checkout").waitFor()
