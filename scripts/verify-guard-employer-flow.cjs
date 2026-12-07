@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 /* Local-only integration test: isolated synthetic data, no real payment or email. */
 const { execFileSync } = require("node:child_process")
 const { randomBytes } = require("node:crypto")

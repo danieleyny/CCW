@@ -1,13 +1,14 @@
 import { SiteHeader } from "./site-header"
 import { SiteFooter } from "./site-footer"
 import { EligibilityNudge } from "./EligibilityNudge"
+import { ChromeGate } from "./chrome-gate"
 
 export function MarketingFrame({ children }: { children: React.ReactNode }) {
   return (
     <div className="mkt2">
-      <SiteHeader />
+      <ChromeGate><SiteHeader /></ChromeGate>
       <main id="top">{children}</main>
-      <SiteFooter />
+      <ChromeGate><SiteFooter /></ChromeGate>
       <EligibilityNudge />
     </div>
   )

@@ -21,9 +21,10 @@ async function run() {
       await page.getByLabel("Your email address").fill(emails[i])
       await page.getByLabel("Create password").fill("example-password-123")
       await page.getByLabel("Confirm password").fill("example-password-123")
-      await page.getByRole("button", { name: "Create account and continue" }).click()
+      await page.getByRole("button", { name: "Create account and continue to payment" }).click()
       await page.waitForURL("**/portal/armed-guard", { timeout: 30000 })
-      await page.getByRole("button", { name: "Have a discount code?" }).click()
+      const toggle = page.getByRole("button", { name: "Have a discount code?" })
+      if (await toggle.getAttribute("aria-expanded") === "false") await toggle.click()
       await page.getByLabel("Discount code").fill("LOCAL-GUARD-FULL")
       await page.getByRole("button", { name: "Apply", exact: true }).click()
       if (i === 0) {
@@ -36,6 +37,7 @@ async function run() {
         await page.goto("http://localhost:3134/portal/armed-guard")
         await page.getByRole("heading", { name: "Your armed guard workspace" }).waitFor({ timeout: 15000 })
         await page.getByRole("heading", { name: "Employer paperwork" }).waitFor()
+        if (process.env.GUARD_WAIVER_ONLY !== "1") {
         const uploads = [
           ["Company Carry Guard application", "carry_guard_company_form", "assets/form-templates/forms-company.pdf"],
           ["Employer letter of necessity", "letter_of_necessity", "assets/form-templates/letter-of-necessity.pdf"],
@@ -44,7 +46,8 @@ async function run() {
         for (const [label, type, fixture] of uploads) {
           const card = page.locator(".document-uploader").filter({ hasText: label })
           await card.locator('input[type="file"]').first().setInputFiles(fixture)
-          await card.getByRole("link", { name: "View" }).waitFor({ timeout: 30000 })
+          try { await card.getByRole("link", { name: "View" }).waitFor({ timeout: 12000 }) }
+          catch { throw new Error(`${label}: upload did not become viewable; card says: ${await card.innerText()}`) }
           const rows = await admin.from("documents").select("status, req_code, file_path").eq("client_id", client.data.id).eq("type", type)
           if (rows.error || rows.data?.length !== 1 || rows.data[0].status !== "pending" || rows.data[0].req_code !== null) throw rows.error ?? new Error(`${label}: document was not saved as pending supporting evidence`)
           const viewUrl = await card.getByRole("link", { name: "View" }).getAttribute("href")
@@ -72,12 +75,13 @@ async function run() {
         if (tasks.error || tasks.data.length !== 1) throw tasks.error ?? new Error("Guard intake review task missing or duplicated")
         const kase = await admin.from("cases").select("license_track").eq("id", caseId).single()
         if (kase.error || kase.data.license_track !== "sponsored_unresolved") throw kase.error ?? new Error("Unconfirmed employer did not hold the category")
+        }
       } else {
         await page.getByText("This code has already been used.").waitFor()
       }
       await context.close()
     }
-    console.log("PASS: $0 code, direct intake, three uploads and views, seeded final-step submission, employer hold, task, and one-use rejection; no Stripe checkout")
+    console.log(process.env.GUARD_WAIVER_ONLY === "1" ? "PASS: $0 code, direct intake, workspace and one-use rejection; uploads not tested" : "PASS: $0 code, direct intake, three uploads and views, seeded final-step submission, employer hold, task, and one-use rejection; no Stripe checkout")
   } finally {
     await browser.close()
     for (const email of emails) {

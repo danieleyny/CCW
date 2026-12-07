@@ -107,3 +107,75 @@
   .mobileBar div span, .mobileBar strong { display: block; }.mobileBar div span { color: var(--ag-muted); font: 600 10px/1.4 var(--font-mono), monospace; letter-spacing: .08em; text-transform: uppercase; }.mobileBar strong { font: 500 22px/1.2 var(--font-title), Georgia, serif; }
   .mobileBar button { padding: 12px 15px; border: 0; border-radius: 11px; background: var(--ag-navy); color: var(--surface-1); font-weight: 700; }.mobileBar button span { color: var(--ag-gold); }
 }
+
+/* Checkout-first enrollment. These styles are scoped to this page's module. */
+.checkoutHero { position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(1100px 620px at 50% -8%, #2d4785 0%, #17295a 40%, #0c1736 78%, #091128 100%); color: #fff; }
+.checkoutHero::before { content: ""; position: absolute; z-index: -1; left: 50%; top: -10%; width: 1600px; height: 1500px; pointer-events: none; background: conic-gradient(from 180deg at 50% 0%, transparent 158deg, rgba(211,179,107,.1) 170deg, transparent 176deg, rgba(246,227,174,.07) 183deg, transparent 190deg, rgba(211,179,107,.09) 198deg, transparent 206deg); animation: goldBeams 12s ease-in-out infinite alternate; }
+.checkoutHero::after { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: 90px; pointer-events: none; background: linear-gradient(transparent, var(--ag-paper)); }
+.goldDust { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.miniHeader { border-bottom: 1px solid rgba(255,255,255,.15); }
+.miniHeader > div { width: min(calc(100% - 80px), 1200px); height: 68px; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.miniHeader > div > span { color: rgba(255,255,255,.84); font-size: 14px; }
+.miniHeader a:not(:first-child), .miniHeader > div > span a { color: #fff; font-weight: 700; text-decoration: underline; text-decoration-color: var(--ag-gold); text-underline-offset: 4px; }
+.heroContent { padding: 58px 20px 96px; }
+.page .heroContent h1 { max-width: 860px; margin: 0 auto 16px; color: #fff; text-align: center; font: 500 66px/1.02 var(--font-title), Georgia, serif; letter-spacing: -.028em; }
+.heroContent h1 span { background: linear-gradient(100deg, #b8964a, #f6e3ae 25%, #d3b36b 50%, #f6e3ae 75%, #b8964a); background-size: 200% 100%; color: #f6e3ae; background-clip: text; -webkit-text-fill-color: transparent; animation: goldShimmer 7s linear infinite; }
+.page .heroLead { max-width: 600px; margin: 0 auto 40px; color: rgba(255,255,255,.82); text-align: center; font-size: 18.5px; line-height: 1.55; }
+.cardWrap { position: relative; max-width: 580px; margin: auto; isolation: isolate; }
+.cardWrap::before { content: ""; position: absolute; z-index: -1; inset: -90px -120px; pointer-events: none; background: radial-gradient(closest-side, rgba(211,179,107,.2), transparent 75%); }
+.cardWrap .signup { position: relative; top: auto; padding: 34px; border: 1px solid transparent; border-radius: 24px; background: linear-gradient(#fff,#fff) padding-box, linear-gradient(150deg,#eed79f,rgba(211,179,107,.12) 32%,rgba(211,179,107,.12) 68%,#d3b36b) border-box; box-shadow: 0 70px 120px -40px rgba(0,0,0,.7), 0 0 0 10px rgba(255,255,255,.04); color: var(--ag-navy); scroll-margin-top: 20px; }
+.priceRow { display: flex; align-items: center; justify-content: space-between; gap: 18px; border-bottom: 1px solid var(--ag-line); padding-bottom: 22px; margin-bottom: 22px; }
+.priceRow .price { justify-content: flex-start; align-items: center; margin: 0; padding: 0; border: 0; }
+.priceRow .price strong { font-size: 56px; }
+.priceRow .price span { text-align: left; }
+.priceBenefits { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; color: var(--ag-navy); font-size: 12px; line-height: 1.35; }
+.priceBenefits li::before { content: "✓"; display: inline-grid; place-items: center; width: 17px; height: 17px; margin-right: 7px; border-radius: 5px; background: var(--ag-paper); color: var(--ag-gold-ink); font-weight: 800; }
+.progress { display: flex; align-items: center; gap: 8px; margin-bottom: 24px; color: var(--ink-soft); font: 600 11px/1.3 var(--font-mono), monospace; }
+.progress span { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.progress b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--surface-2); font-size: 11px; }
+.progress [data-active="true"] { color: var(--ag-navy); }.progress [data-active="true"] b { color: var(--ag-gold); background: var(--ag-navy); }
+.progress i { flex: 1; height: 1px; min-width: 8px; background: var(--ag-line); }
+.page .cardWrap .signup h2 { margin-bottom: 7px; font-size: 30px; }
+.signupForm { display: grid; gap: 12px; }
+.signupForm > label { margin-bottom: -5px; font-size: 13px; }
+.passwordGrid { display: grid; gap: 14px; }
+.cardWrap .signup input:not([type="hidden"]) { height: 54px; border: 1.5px solid var(--ag-line); border-radius: 12px; background: #fff; }
+.cardWrap .signup input:not([type="hidden"]):focus { border-color: var(--ag-navy); outline: none; box-shadow: 0 0 0 4px rgba(20,37,74,.1); }
+.signupForm .submitButton { position: relative; overflow: hidden; width: 100%; min-height: 58px; height: auto; padding: 12px; border-radius: 13px; background: linear-gradient(180deg,#203a70,#14254a); box-shadow: 0 14px 28px -12px rgba(20,37,74,.7), inset 0 1px 0 rgba(255,255,255,.14); color: #fff; white-space: normal; }
+.signupForm .submitButton::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 36%, rgba(255,255,255,.22) 50%, transparent 64%); transform: translateX(-110%); animation: buttonSweep 3.6s ease-in-out infinite; }
+.signupForm .submitButton span { color: var(--ag-gold); }
+.page .secureCheckout { margin: 18px 0 0; color: var(--ag-muted); text-align: center; font: 500 11px/1.5 var(--font-mono), monospace; }
+.beforePay { margin-top: 18px; padding: 20px 22px; border: 1px solid rgba(255,255,255,.2); border-radius: 16px; background: rgba(255,255,255,.07); backdrop-filter: blur(8px); }
+.page .beforePay h2 { margin: 0 0 12px; color: var(--ag-gold); font: 600 11px/1.4 var(--font-mono), monospace; letter-spacing: .1em; text-transform: uppercase; }
+.beforePay ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.beforePay li { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; color: #fff; font-size: 14px; line-height: 1.5; }
+.beforePay li::before { content: "✓"; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--ag-gold); color: var(--ag-navy); font-weight: 800; }
+.beforePay a { color: #fff; font-weight: 700; text-decoration: underline; text-decoration-color: var(--ag-gold); text-underline-offset: 3px; }
+.heroTrust { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 22px; margin: 30px auto 0; padding: 0; list-style: none; color: rgba(255,255,255,.82); font: 500 12px/1.5 var(--font-mono), monospace; }
+.heroTrust li::before { content: "◆"; margin-right: 7px; color: var(--ag-gold); }
+.detailsSection { max-width: 900px; padding-top: 30px; padding-bottom: 36px; }
+.page .detailsSection > h2 { margin: 0 0 12px; color: var(--ag-gold-ink); font: 600 12px/1.4 var(--font-mono), monospace; letter-spacing: .12em; text-transform: uppercase; }
+.detailsList { border-top: 1px solid var(--ag-line); }.detailsList > details { border-bottom: 1px solid var(--ag-line); }
+.detailsList > details > summary { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 20px 0; list-style: none; cursor: pointer; font: 500 21px/1.3 var(--font-title), Georgia, serif; }
+.detailsList > details > summary::-webkit-details-marker { display: none; }
+.detailsList > details > summary::after { content: "+"; display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: #fff; font: 500 22px var(--font-sans), sans-serif; }
+.detailsList > details[open] > summary::after { content: "−"; background: var(--ag-navy); color: var(--ag-gold); }
+.compactSection { padding: 0 0 24px; }.compactPanel { padding: 0; }.compactSection .pathGrid { grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: 0; }
+.compactSection .faq { margin-top: 0; }.compactSection .disclaimer { display: none; }
+.page .detailsDisclaimer { margin: 25px 0 0; color: var(--ag-muted); font-size: 12.5px; line-height: 1.6; }
+.miniFooter { display: flex; justify-content: center; flex-wrap: wrap; gap: 20px; padding: 22px 20px 45px; border-top: 1px solid var(--ag-line); color: var(--ag-muted); font-size: 13px; }
+.miniFooter a { text-decoration: underline; text-underline-offset: 3px; }
+@keyframes goldBeams { from { transform: translateX(-50%) rotate(-3deg); } to { transform: translateX(-50%) rotate(3deg); } }
+@keyframes goldShimmer { to { background-position: -200% 0; } }
+@keyframes buttonSweep { 0%, 35% { transform: translateX(-110%); } 80%, 100% { transform: translateX(110%); } }
+@media (min-width: 761px) { .passwordGrid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 760px) {
+  .miniHeader > div { width: calc(100% - 40px); height: 58px; }.miniHeader > div > span { font-size: 12px; }
+  .heroContent { padding: 28px 20px 56px; }.page .heroContent h1 { margin-bottom: 12px; font-size: 36px; }
+  .page .heroLead { margin-bottom: 24px; font-size: 15.5px; }.cardWrap::before { inset: -40px -30px; }
+  .cardWrap .signup { padding: 22px 18px; border-radius: 20px; }.priceRow { align-items: flex-start; flex-direction: column; gap: 14px; }
+  .priceRow .price strong { font-size: 44px; }.progress { gap: 5px; font-size: 9px; }.progress span { gap: 3px; }.progress b { width: 21px; height: 21px; }
+  .heroTrust { flex-direction: column; align-items: center; gap: 8px; font-size: 11.5px; }.compactSection .pathGrid { grid-template-columns: 1fr; }
+  .mobileBar { background: rgba(255,255,255,.96); backdrop-filter: blur(8px); }.miniFooter { padding-bottom: 100px; }
+}
+@media (prefers-reduced-motion: reduce) { .checkoutHero::before, .heroContent h1 span, .signupForm .submitButton::before { animation: none; } }
