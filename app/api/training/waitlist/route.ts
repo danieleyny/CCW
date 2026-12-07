@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { clientIpFrom, rateLimit } from "@/lib/rate-limit"
 const input = z.object({ classId: z.string().uuid().nullable(), email: z.string().email() })
 export async function POST(request: NextRequest) {
-  if (!rateLimit(`training-waitlist:${clientIpFrom(request.headers)}`, 5, 10 * 60_000)) return NextResponse.json({ error: "Please wait before trying again." }, { status: 429 })
+  if (!await rateLimit(`training-waitlist:${clientIpFrom(request.headers)}`, 5, 10 * 60_000)) return NextResponse.json({ error: "Please wait before trying again." }, { status: 429 })
   const parsed = input.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 })
   const db = createAdminClient() as any

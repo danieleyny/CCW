@@ -27,7 +27,7 @@ export async function GET(request: Request) {
   // SEC-14 — image synthesis is expensive; throttle per IP so an attacker can't
   // spray unique ?title= values to exhaust CPU. Crawlers hitting the handful of
   // real page cards stay well under this.
-  if (!rateLimit(`og:${clientIpFrom(request.headers)}`, 30)) {
+  if (!await rateLimit(`og:${clientIpFrom(request.headers)}`, 30)) {
     return new Response("Too many requests", { status: 429 })
   }
 

@@ -34,7 +34,7 @@ export async function uploadSignedSafeguard(token: string, formData: FormData): 
   const check = validateFile({ name: file.name, size: file.size })
   if (!check.ok) return { error: check.errors[0] ?? "That file can't be uploaded." }
 
-  if (!rateLimit(`g:${token}`, 10)) return { error: "Too many requests — please wait a minute and try again." }
+  if (!await rateLimit(`g:${token}`, 10)) return { error: "Too many requests — please wait a minute and try again." }
   const admin = createAdminClient()
   const { data: invite } = await admin
     .from("safeguard_invites")
@@ -101,7 +101,7 @@ export async function uploadSafeguardId(token: string, formData: FormData): Prom
   const check = validateFile({ name: file.name, size: file.size })
   if (!check.ok) return { error: check.errors[0] ?? "That file can't be uploaded." }
 
-  if (!rateLimit(`g:${token}`, 10)) return { error: "Too many requests — please wait a minute and try again." }
+  if (!await rateLimit(`g:${token}`, 10)) return { error: "Too many requests — please wait a minute and try again." }
   const admin = createAdminClient()
   const { data: invite } = await admin
     .from("safeguard_invites")

@@ -55,7 +55,7 @@ export async function login(
 
   // SEC-22 — throttle credential-stuffing / brute force per IP and per email.
   const ip = await callerIp()
-  if (!rateLimit(`login:ip:${ip}`, 10) || !rateLimit(`login:email:${parsed.data.email.toLowerCase()}`, 8)) {
+  if (!await rateLimit(`login:ip:${ip}`, 10) || !await rateLimit(`login:email:${parsed.data.email.toLowerCase()}`, 8)) {
     return { error: "Too many attempts. Please wait a minute and try again." }
   }
 
@@ -90,7 +90,7 @@ export async function signUp(
 
   // SEC-06 — throttle automated account creation per IP.
   const ip = await callerIp()
-  if (!rateLimit(`signup:ip:${ip}`, 5)) {
+  if (!await rateLimit(`signup:ip:${ip}`, 5)) {
     return { error: "Too many sign-ups from this network. Please wait a minute and try again." }
   }
 

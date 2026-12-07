@@ -10,7 +10,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ tok
   const { token } = await params
   // SEC-15 — PDF generation is CPU-heavy; throttle per token so a leaked link
   // can't be turned into a resource-exhaustion lever.
-  if (!rateLimit(`rpdf:${token}`, 12)) return new Response("Too many requests", { status: 429 })
+  if (!await rateLimit(`rpdf:${token}`, 12)) return new Response("Too many requests", { status: 429 })
   const admin = createAdminClient()
 
   const { data: req } = await admin

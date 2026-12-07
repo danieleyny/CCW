@@ -32,7 +32,7 @@ export async function POST(request: Request) {
   if (!isFirearmAppHost(requestHeaders.get("host"))) {
     return Response.json({ error: "Not found." }, { status: 404 })
   }
-  if (!rateLimit(`firearm-assistant:${auth.userId}:${clientIpFrom(requestHeaders)}`, 10, 60_000)) {
+  if (!await rateLimit(`firearm-assistant:${auth.userId}:${clientIpFrom(requestHeaders)}`, 10, 60_000)) {
     return Response.json({ error: "Please wait a minute before asking another question." }, { status: 429 })
   }
 

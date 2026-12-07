@@ -35,6 +35,12 @@ describe("analytics collection policy", () => {
     expect(shouldTrackPath("/portal/concierge")).toBe(false)
     expect(shouldTrackPath("/admin/cases/opaque-id")).toBe(false)
     expect(shouldTrackPath("/r/private-token")).toBe(false)
+    expect(shouldTrackPath("/g/private-token")).toBe(false)
+    expect(shouldTrackPath("/g/private-token/document")).toBe(false)
+    expect(shouldTrackPath("/c/private-token")).toBe(false)
+    expect(shouldTrackPath("/invite/private-token")).toBe(false)
+    expect(shouldTrackPath("/auth/reset-password")).toBe(false)
+    expect(shouldLoadAnalytics("gunlicensenyc.com", "/g/private-token")).toBe(false)
     expect(shouldTrackPath("/visual-test")).toBe(false)
   })
 

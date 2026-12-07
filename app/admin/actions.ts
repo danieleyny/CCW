@@ -1497,7 +1497,7 @@ export type InviteResult = { ok?: boolean; link?: string; sent?: boolean; error?
 
 export async function sendClientInvite(caseId: string): Promise<InviteResult> {
   await requireStaff();
-  if (!rateLimit(`client-invite:${caseId}`, 3, 60_000)) {
+  if (!await rateLimit(`client-invite:${caseId}`, 3, 60_000)) {
     return { error: "Too many invites just now — give it a minute." };
   }
   const supabase = await createClient();

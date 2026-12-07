@@ -10,7 +10,7 @@ const input = z.object({
 })
 
 export async function POST(request: NextRequest) {
-  if (!rateLimit(`training-upload:${clientIpFrom(request.headers)}`, 8, 10 * 60_000)) {
+  if (!await rateLimit(`training-upload:${clientIpFrom(request.headers)}`, 8, 10 * 60_000)) {
     return NextResponse.json({ error: "Please wait before uploading another file." }, { status: 429 })
   }
   const parsed = input.safeParse(await request.json().catch(() => null))

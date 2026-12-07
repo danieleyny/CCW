@@ -99,10 +99,10 @@ export async function redeemAccessCode(_prev: RedeemResult, formData: FormData):
 
   // Rate limit FIRST, on both IP and case — IP alone rotates, case alone multiplies.
   const ip = clientIpFrom(await headers())
-  if (!rateLimit(`access-code:${ip}`, 5, 10 * 60_000)) {
+  if (!await rateLimit(`access-code:${ip}`, 5, 10 * 60_000)) {
     return { error: "Too many attempts. Try again shortly." }
   }
-  if (!rateLimit(`access-code-case:${myCase.id}`, 5, 10 * 60_000)) {
+  if (!await rateLimit(`access-code-case:${myCase.id}`, 5, 10 * 60_000)) {
     return { error: "Too many attempts. Try again shortly." }
   }
 

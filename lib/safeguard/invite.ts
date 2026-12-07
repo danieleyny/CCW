@@ -87,7 +87,8 @@ export interface InviteResult {
 
 /**
  * Create (or re-send) the tokenized self-service link for the safeguard person.
- * Reuses the latest invite row for the case, minting a fresh token if none/revoked.
+ * Reuses the latest invite row for the case, but always rotates its token.
+ * Old capability links stop working when an invitation is resent.
  * Mirrors inviteCohabitant — but this acknowledgement is WITNESSED, not notarized.
  */
 export async function inviteSafeguard(admin: DB, caseId: string, email: string): Promise<InviteResult | null> {
@@ -95,7 +96,7 @@ export async function inviteSafeguard(admin: DB, caseId: string, email: string):
   if (!clean) return null
 
   const existing = await loadSafeguardInvite(admin, caseId)
-  const token = existing?.token && !existing.token_revoked_at ? existing.token : newReferenceToken()
+  const token = newReferenceToken()
 
   if (existing) {
     await admin

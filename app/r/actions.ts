@@ -20,7 +20,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 /** Capture the reference's e-signature; their letter PDF then comes pre-signed. */
 export async function saveReferenceSignature(token: string, base64: string): Promise<{ ok?: boolean; error?: string }> {
   if (!isReasonableSignature(base64)) return { error: "Please draw or type your signature first." }
-  if (!rateLimit(`r:${token}`)) return { error: "Too many requests — please wait a minute and try again." }
+  if (!await rateLimit(`r:${token}`)) return { error: "Too many requests — please wait a minute and try again." }
   const admin = createAdminClient()
   const { data: req } = await admin
     .from("reference_requests")
@@ -98,7 +98,7 @@ export async function submitReferenceAnswers(
   }
   const email = (confirmedEmail || "").trim()
   if (!EMAIL_RE.test(email)) return { error: "Please confirm your email address." }
-  if (!rateLimit(`r:${token}`)) return { error: "Too many requests — please wait a minute and try again." }
+  if (!await rateLimit(`r:${token}`)) return { error: "Too many requests — please wait a minute and try again." }
   const admin = createAdminClient()
   const { data: req } = await admin
     .from("reference_requests")
@@ -143,7 +143,7 @@ export async function uploadNotarizedReference(
   const check = validateFile({ name: file.name, size: file.size })
   if (!check.ok) return { error: check.errors[0] ?? "That file can't be uploaded." }
 
-  if (!rateLimit(`r:${token}`, 10)) return { error: "Too many requests — please wait a minute and try again." }
+  if (!await rateLimit(`r:${token}`, 10)) return { error: "Too many requests — please wait a minute and try again." }
   const admin = createAdminClient()
   const { data: req } = await admin
     .from("reference_requests")

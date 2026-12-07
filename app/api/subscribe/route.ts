@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
 
   // Per-IP brake on this unauthenticated write endpoint.
   const ip = clientIpFrom(req.headers)
-  if (!rateLimit(`subscribe:${ip}`, 5)) {
+  if (!await rateLimit(`subscribe:${ip}`, 5)) {
     return NextResponse.json({ ok: false, error: "Too many requests — try again shortly." }, { status: 429, headers })
   }
 

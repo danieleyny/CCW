@@ -2,12 +2,13 @@
  * V3-P0 — minimal in-memory sliding-window rate limiter for public,
  * unauthenticated entry points (token flows, lead capture, signup/login).
  *
- * Scope honesty: on serverless each instance has its own memory, so this is a
- * per-instance brake on bursts, not a global quota. That is the right tool for
- * what it guards: the tokens themselves are 122-bit UUIDs (enumeration is
- * infeasible); this stops one client hammering a known endpoint. A durable
- * store (Upstash/pg) can replace `rateLimit` without changing call sites.
+ * Production uses an atomic shared database bucket, with HMACed keys so the
+ * database never stores raw emails, IP addresses, or capability tokens. Local
+ * development and unit tests retain the in-memory implementation below.
  */
+
+import { createHmac } from "node:crypto"
+import { createAdminClient } from "@/lib/supabase/admin"
 
 const buckets = new Map<string, number[]>()
 const MAX_KEYS = 10_000 // memory backstop
@@ -37,7 +38,7 @@ function evictIfNeeded(now: number, windowMs: number): void {
 }
 
 /** Record a hit for `key`; returns false when over `limit` per `windowMs`. */
-export function rateLimit(key: string, limit = 20, windowMs = 60_000): boolean {
+function localRateLimit(key: string, limit = 20, windowMs = 60_000): boolean {
   const now = Date.now()
   const cutoff = now - windowMs
 
@@ -51,6 +52,39 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000): boolean {
   hits.push(now)
   buckets.set(key, hits)
   return true
+}
+
+type RateLimitRpc = {
+  rpc(name: "consume_security_rate_limit", args: {
+    p_key_hash: string; p_limit: number; p_window_ms: number
+  }): PromiseLike<{ data: boolean | null; error: unknown }>
+}
+
+/** Production fails closed if the shared limiter or its secret is unavailable. */
+export async function rateLimit(key: string, limit = 20, windowMs = 60_000): Promise<boolean> {
+  if (process.env.VERCEL_ENV !== "production") return localRateLimit(key, limit, windowMs)
+  const secret = process.env.CRON_SECRET
+  if (!secret) {
+    console.error("[rate-limit] shared limiter secret is not configured")
+    return false
+  }
+  try {
+    const keyHash = createHmac("sha256", secret).update(key).digest("hex")
+    // Security-only RPC; service role is required because ordinary users may
+    // neither read nor tamper with other visitors' rate-limit buckets.
+    const db = createAdminClient() as unknown as RateLimitRpc
+    const { data, error } = await db.rpc("consume_security_rate_limit", {
+      p_key_hash: keyHash, p_limit: limit, p_window_ms: windowMs,
+    })
+    if (error || typeof data !== "boolean") {
+      console.error("[rate-limit] shared limiter unavailable")
+      return false
+    }
+    return data
+  } catch {
+    console.error("[rate-limit] shared limiter unavailable")
+    return false
+  }
 }
 
 /**

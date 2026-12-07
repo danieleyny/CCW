@@ -26,7 +26,7 @@ export async function createGuardAccount(_previous: GuardSignupState, input: For
   if (!parsed.success) return { error: "Enter a valid email and a password of at least 8 characters." }
   if (parsed.data.password !== parsed.data.confirmPassword) return { error: "Your passwords don't match. Please try again." }
   const ip = clientIpFrom(await headers())
-  if (!rateLimit(`guard-signup:ip:${ip}`, 5)) return { error: "Too many sign-ups. Please wait a minute and try again." }
+  if (!await rateLimit(`guard-signup:ip:${ip}`, 5)) return { error: "Too many sign-ups. Please wait a minute and try again." }
   const supabase = await createClient()
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email.toLowerCase(), password: parsed.data.password,
@@ -56,7 +56,7 @@ export async function resendGuardSignIn(_previous: GuardInterestState, input: Fo
   if (!email.success) return { error: "Enter a valid email address." }
   const normalized = email.data.toLowerCase()
   const ip = clientIpFrom(await headers())
-  if (!rateLimit(`guard-signin:ip:${ip}`, 5) || !rateLimit(`guard-signin:email:${normalized}`, 3)) {
+  if (!await rateLimit(`guard-signin:ip:${ip}`, 5) || !await rateLimit(`guard-signin:email:${normalized}`, 3)) {
     return { error: "Too many requests. Please wait a minute and try again." }
   }
   const sent = await sendGuardSignIn(normalized)
@@ -80,7 +80,7 @@ export async function submitGuardInterest(_previous: GuardInterestState, input: 
   const parsed = interestSchema.safeParse(Object.fromEntries(input))
   if (!parsed.success) return { error: "Please complete each field and enter a valid email address." }
   const v = parsed.data
-  if (!rateLimit(`guard-signin:email:${v.email.trim().toLowerCase()}`, 3)) {
+  if (!await rateLimit(`guard-signin:email:${v.email.trim().toLowerCase()}`, 3)) {
     return { error: "Too many requests. Please wait a minute and try again." }
   }
   const lead = new FormData()
