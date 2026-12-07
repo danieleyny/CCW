@@ -62,6 +62,49 @@ export async function previewGuardDiscount(_prev: GuardDiscountPreview, form: Fo
   return { ok: true, priceCents: discount.priceCents, label: discount.label }
 }
 
+// A previously opened, undiscounted Stripe checkout must be expired before a
+// new discount can be applied. Never alter paid or processing checkouts.
+export async function restartGuardCheckout(): Promise<{ ok?: true; error?: string }> {
+  const auth = await requireRole(["client"])
+  if (await getRequestBrandKey() !== "gln") return { error: "Please continue on Gun License NYC." }
+  if (!await rateLimit(`guard-restart:${auth.userId}`, 8)) return { error: "Please wait a minute and try again." }
+  const db = await createClient()
+  const { data: enrollment } = await db.from("armed_guard_enrollments")
+    .select("payment_id, case_id, client_id, status, discount_code_fingerprint")
+    .eq("profile_id", auth.userId).order("created_at", { ascending: false }).limit(1).maybeSingle()
+  if (!enrollment?.payment_id || enrollment.status !== "checkout_started" || enrollment.discount_code_fingerprint) {
+    return { error: "This checkout needs a team review before it can be changed." }
+  }
+  // The authenticated user's enrollment supplies the payment ID; staff-only
+  // payment records are accessed with the service role for Stripe reconciliation.
+  const admin = createAdminClient()
+  const { data: payment } = await admin.from("payments")
+    .select("id, case_id, client_id, status, amount_cents, currency, brand, package_key, stripe_session_id")
+    .eq("id", enrollment.payment_id).maybeSingle()
+  if (!payment || payment.case_id !== enrollment.case_id || payment.client_id !== enrollment.client_id ||
+      payment.status !== "pending" || payment.amount_cents !== ARMED_GUARD_PRICE_CENTS ||
+      payment.currency !== "usd" || payment.brand !== "gln" || payment.package_key !== ARMED_GUARD_PACKAGE_KEY ||
+      !payment.stripe_session_id) return { error: "This checkout needs a team review before it can be changed." }
+  const stripe = getStripe()
+  if (!stripe) return { error: "Checkout is temporarily unavailable. Please contact our team." }
+  try {
+    let session = await stripe.checkout.sessions.retrieve(payment.stripe_session_id)
+    if (session.status === "open" && session.payment_status === "unpaid") session = await stripe.checkout.sessions.expire(session.id)
+    if (session.status !== "expired" || session.payment_status !== "unpaid") {
+      return { error: "Your payment may be processing. Please contact our team before trying again." }
+    }
+    const result = await admin.rpc("reset_undiscounted_guard_checkout", {
+      p_payment_id: payment.id, p_profile_id: auth.userId, p_expected_session_id: session.id,
+    })
+    if (result.error || !result.data) return { error: "Checkout changed while we were updating it. Please refresh or contact our team." }
+    revalidatePath("/portal/armed-guard")
+    return { ok: true }
+  } catch (error) {
+    console.error("[armed-guard] checkout restart failed", error instanceof Error ? error.name : "unknown")
+    return { error: "We couldn't restart checkout safely. Please contact our team." }
+  }
+}
+
 export async function resumeDirectGuardEnrollment(_prev: GuardSetupState): Promise<GuardSetupState> {
   void _prev
   const auth = await requireRole(["client"])
@@ -143,7 +186,7 @@ export async function startGuardCheckout(_prev: GuardSetupState, form: FormData)
   // browser inputs. Payment rows are staff-write-only; the service role is
   // needed to link the Stripe session created for this verified caller.
   const { data: payment } = await admin.from("payments")
-    .select("id, case_id, client_id, amount_cents, currency, package_key, brand, status, stripe_session_id")
+    .select("id, case_id, client_id, amount_cents, currency, package_key, brand, status, stripe_session_id, updated_at")
     .eq("id", enrollment.payment_id).maybeSingle()
   if (!payment || payment.case_id !== enrollment.case_id || payment.client_id !== enrollment.client_id ||
       (payment.amount_cents !== 0 && payment.amount_cents < 50) || payment.amount_cents > ARMED_GUARD_PRICE_CENTS || payment.currency.toLowerCase() !== "usd" ||
@@ -199,7 +242,7 @@ export async function startGuardCheckout(_prev: GuardSetupState, form: FormData)
       success_url: brandUrl("gln", "/portal/armed-guard?checkout=return"),
       cancel_url: brandUrl("gln", "/portal/armed-guard?checkout=canceled"),
       metadata, payment_intent_data: { metadata },
-    }, { idempotencyKey: `armed_guard_${payment.id}_${previousSessionId ?? "initial"}` })
+    }, { idempotencyKey: `armed_guard_${payment.id}_${previousSessionId ?? payment.updated_at}` })
     if (!session.url) return { error: "Checkout could not be started. Please try again." }
     let update = admin.from("payments").update({ stripe_session_id: session.id }).eq("id", payment.id)
     update = previousSessionId ? update.eq("stripe_session_id", previousSessionId) : update.is("stripe_session_id", null)

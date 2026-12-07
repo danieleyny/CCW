@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(), brand: vi.fn(), clientFrom: vi.fn(), adminFrom: vi.fn(),
-  create: vi.fn(), retrieve: vi.fn(), redirect: vi.fn(), rpc: vi.fn(),
+  create: vi.fn(), retrieve: vi.fn(), expire: vi.fn(), redirect: vi.fn(), rpc: vi.fn(),
 }))
 vi.mock("server-only", () => ({}))
 vi.mock("@/lib/auth", () => ({ requireRole: mocks.auth }))
@@ -11,10 +11,12 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from: moc
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: mocks.adminFrom, rpc: mocks.rpc }) }))
 vi.mock("@/lib/onboarding", () => ({ ensureClientCaseForProfile: vi.fn() }))
 vi.mock("@/lib/portal", () => ({ getMyCase: vi.fn() }))
-vi.mock("@/lib/stripe", () => ({ getStripe: () => ({ checkout: { sessions: { create: mocks.create, retrieve: mocks.retrieve } } }) }))
+vi.mock("@/lib/stripe", () => ({ getStripe: () => ({ checkout: { sessions: { create: mocks.create, retrieve: mocks.retrieve, expire: mocks.expire } } }) }))
+vi.mock("@/lib/rate-limit", () => ({ rateLimit: async () => true }))
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 vi.mock("@/lib/brand/origin", () => ({ brandUrl: (_brand: string, path: string) => `https://gunlicensenyc.com${path}` }))
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }))
-import { startGuardCheckout } from "@/app/portal/armed-guard/actions"
+import { restartGuardCheckout, startGuardCheckout } from "@/app/portal/armed-guard/actions"
 
 function query(result: unknown) {
   const chain: Record<string, unknown> = {}
@@ -27,7 +29,7 @@ function query(result: unknown) {
 
 const enrollment = { id: "enr", case_id: "case", client_id: "client", payment_id: "pay", status: "pending" }
 const payment = { id: "pay", case_id: "case", client_id: "client", amount_cents: 100000,
-  currency: "usd", package_key: "armed_guard", brand: "gln", status: "pending", stripe_session_id: null }
+  currency: "usd", package_key: "armed_guard", brand: "gln", status: "pending", stripe_session_id: null, updated_at: "generation-1" }
 
 describe("guard checkout action", () => {
   beforeEach(() => {
@@ -53,7 +55,7 @@ describe("guard checkout action", () => {
     const [payload, options] = mocks.create.mock.calls[0]
     expect(payload.line_items[0].price_data.unit_amount).toBe(100000)
     expect(payload.metadata).toEqual({ payment_id: "pay", case_id: "case", client_id: "client", package_key: "armed_guard", brand: "gln" })
-    expect(options.idempotencyKey).toBe("armed_guard_pay_initial")
+    expect(options.idempotencyKey).toBe("armed_guard_pay_generation-1")
     expect(payload.payment_method_types).toBeUndefined()
   })
 
@@ -63,6 +65,36 @@ describe("guard checkout action", () => {
     mocks.retrieve.mockResolvedValue({ status: "complete", payment_status: "unpaid" })
     expect((await startGuardCheckout({}, new FormData())).error).toContain("processing")
     expect(mocks.create).not.toHaveBeenCalled()
+  })
+
+  it("expires an unpaid checkout before resetting its reservation", async () => {
+    mocks.clientFrom.mockReturnValue(query({ data: { ...enrollment, status: "checkout_started", discount_code_fingerprint: null }, error: null }))
+    mocks.adminFrom.mockReturnValue(query({ data: { ...payment, stripe_session_id: "cs_existing" }, error: null }))
+    mocks.retrieve.mockResolvedValue({ id: "cs_existing", status: "open", payment_status: "unpaid" })
+    mocks.expire.mockResolvedValue({ id: "cs_existing", status: "expired", payment_status: "unpaid" })
+    mocks.rpc.mockResolvedValue({ data: true, error: null })
+    expect(await restartGuardCheckout()).toEqual({ ok: true })
+    expect(mocks.expire).toHaveBeenCalledWith("cs_existing")
+    expect(mocks.rpc).toHaveBeenCalledWith("reset_undiscounted_guard_checkout", {
+      p_payment_id: "pay", p_profile_id: "user", p_expected_session_id: "cs_existing",
+    })
+    expect(mocks.expire.mock.invocationCallOrder[0]).toBeLessThan(mocks.rpc.mock.invocationCallOrder[0])
+  })
+
+  it("never resets a completed or processing Stripe checkout", async () => {
+    mocks.clientFrom.mockReturnValue(query({ data: { ...enrollment, status: "checkout_started", discount_code_fingerprint: null }, error: null }))
+    mocks.adminFrom.mockReturnValue(query({ data: { ...payment, stripe_session_id: "cs_existing" }, error: null }))
+    mocks.retrieve.mockResolvedValue({ id: "cs_existing", status: "complete", payment_status: "unpaid" })
+    expect((await restartGuardCheckout()).error).toContain("processing")
+    expect(mocks.expire).not.toHaveBeenCalled()
+    expect(mocks.rpc).not.toHaveBeenCalled()
+  })
+
+  it("does not alter an existing discount reservation", async () => {
+    mocks.clientFrom.mockReturnValue(query({ data: { ...enrollment, status: "checkout_started", discount_code_fingerprint: "reserved" }, error: null }))
+    expect((await restartGuardCheckout()).error).toContain("review")
+    expect(mocks.retrieve).not.toHaveBeenCalled()
+    expect(mocks.rpc).not.toHaveBeenCalled()
   })
 
   it("returns already-paid enrollments through the verified intake transition", async () => {

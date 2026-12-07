@@ -11,7 +11,7 @@
 .banner strong { display:block; }
 .bannerNeutral { background:#f2f2f2; border-color:#dedede; }
 .bannerInfo { background:#eef4fc; border-color:#cddcf1; }
-.grid { display:grid; grid-template-columns:minmax(0,1fr) 440px; gap:56px; align-items:start; margin-top:30px; }
+.grid { display:grid; grid-template-columns:440px minmax(0,1fr); gap:56px; align-items:start; margin-top:30px; }
 .card { background:#fff; border:1px solid rgba(20,37,74,.13); border-radius:22px; padding:30px; box-shadow:0 18px 45px rgba(20,37,74,.08); position:sticky; top:20px; }
 .card h2 { font-family:var(--font-title), Georgia, serif; font-size:26px; line-height:1.1; font-style:normal; margin:0 0 8px; }
 .cardIntro,.hint { color:#69748a; font-size:14px; line-height:1.5; margin-bottom:22px; }
@@ -24,6 +24,7 @@
 .total strong { font-family:var(--font-title), Georgia, serif; font-size:34px; font-weight:500; }
 .total del { color:#7a8296; font-size:14px; }
 .toggle { font-size:14px; font-weight:700; text-decoration:underline; text-decoration-color:#d3b36b; text-decoration-thickness:2px; text-underline-offset:4px; }
+.hint .toggle { margin-top:12px; color:#14254a; }
 .codeArea { margin:0 0 20px; }.codeForm { margin-top:14px; }.codeForm label { display:block; font-size:12px; font-weight:700; margin-bottom:7px; text-transform:uppercase; letter-spacing:.06em; }
 .codeRow { display:flex; gap:8px; }.codeRow input { min-width:0; width:100%; border:1px solid #aeb6c3; border-radius:8px; padding:10px; height:48px; text-transform:uppercase; background:#fff; }.codeRow input[aria-invalid=true] { border-color:#ae312c; }.codeRow button { border:1px solid #14254a; border-radius:8px; padding:0 14px; font-size:14px; font-weight:700; }.codeRow button:disabled { opacity:.5; }
 .error,.errorBox { color:#a42626; font-size:13px; margin-top:8px; }.errorBox { background:#fff0ef; border:1px solid #e9b9b5; padding:10px; border-radius:8px; margin:0 0 12px; }.success { color:#13795b; font-size:13px; margin-top:8px; }
