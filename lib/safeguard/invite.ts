@@ -98,15 +98,17 @@ export async function inviteSafeguard(admin: DB, caseId: string, email: string):
   const existing = await loadSafeguardInvite(admin, caseId)
   const token = newReferenceToken()
 
-  if (existing) {
-    await admin
+  const write = existing
+    ? await admin
       .from("safeguard_invites")
       .update({ email: clean, token, token_expires_at: tokenExpiry(), token_revoked_at: null, sent_at: new Date().toISOString() })
       .eq("id", existing.id)
-  } else {
-    await admin
+    : await admin
       .from("safeguard_invites")
       .insert({ case_id: caseId, email: clean, token, token_expires_at: tokenExpiry(), sent_at: new Date().toISOString() })
+  if (write.error) {
+    console.error("[safeguard] could not save invitation", write.error.code)
+    return null
   }
 
   const brandKey = await caseBrandFor(admin, caseId)
