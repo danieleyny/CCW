@@ -17,6 +17,7 @@ import { createHash, timingSafeEqual } from "node:crypto"
  *   GUARD_DISCOUNT_CODES="CODE4:armed_guard:priceCents:maxUses"
  *   GUARD_DISCOUNT_CODES_EXTRA="CODE5:armed_guard:priceCents:maxUses"
  *   GUARD_FULL_DISCOUNT_CODE="CODE6" (armed guard only; one use; $0)
+ *   GUARD_FULL_DISCOUNT_CODE_EXTRA="CODE8" (additional one-use $0 guard code)
  *   GUARD_QA_CHECKOUT_CODE="CODE7" (test-only guard checkout; one use; $0.50)
  *     priceCents — final full-payment price in cents (for example 75000)
  *     maxUses — number of distinct client cases allowed to claim it (default 1)
@@ -117,8 +118,10 @@ function parseDiscountCodes(): AccessCode[] {
 }
 
 function parseCodes(): AccessCode[] {
-  const code = normaliseAccessCode(process.env.GUARD_FULL_DISCOUNT_CODE ?? "")
-  const fullGuardDiscount: AccessCode[] = code ? [{ code, label: labelFor(code), packageKey: "armed_guard", kind: "discount", flavor: "comp", priceCents: 0, maxUses: 1 }] : []
+  const fullGuardDiscount: AccessCode[] = [process.env.GUARD_FULL_DISCOUNT_CODE, process.env.GUARD_FULL_DISCOUNT_CODE_EXTRA]
+    .map((value) => normaliseAccessCode(value ?? ""))
+    .filter(Boolean)
+    .map((code) => ({ code, label: labelFor(code), packageKey: "armed_guard", kind: "discount", flavor: "comp", priceCents: 0, maxUses: 1 }))
   // An isolated, one-use live-payment probe. It cannot be used after limited
   // test mode is turned off and never changes existing customer discounts.
   const qaCode = process.env.ARMED_GUARD_TEST_ONLY === "true" ? normaliseAccessCode(process.env.GUARD_QA_CHECKOUT_CODE ?? "") : ""
