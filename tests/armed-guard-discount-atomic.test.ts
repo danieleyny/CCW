@@ -71,4 +71,22 @@ describe.skipIf(!reachable)("guard discount reservation (local only)", () => {
     const payment = await admin.from("payments").select("amount_cents, status").eq("id", payments[0]).single()
     expect(payment.data).toEqual({ amount_cents: 50, status: "paid" })
   })
+
+  it("resets only the expected unpaid full-price session, once, for its owner", async () => {
+    const id = payments[1]
+    expect((await admin.from("payments").update({ stripe_session_id: "cs_test_restart" }).eq("id", id)).error).toBeNull()
+    const input = { p_payment_id: id, p_profile_id: profileId, p_expected_session_id: "cs_test_restart" }
+    expect((await admin.rpc("reset_undiscounted_guard_checkout", { ...input, p_profile_id: randomUUID() })).data).toBe(false)
+    expect((await admin.rpc("reset_undiscounted_guard_checkout", { ...input, p_expected_session_id: "wrong" })).data).toBe(false)
+    const owner = await anonClientFor("client1@carrypath.test")
+    expect((await owner.rpc("reset_undiscounted_guard_checkout", input)).error).toBeTruthy()
+    const before = await admin.from("payments").select("updated_at").eq("id", id).single()
+    const results = await Promise.all([admin.rpc("reset_undiscounted_guard_checkout", input), admin.rpc("reset_undiscounted_guard_checkout", input)])
+    expect(results.filter((result) => result.data === true)).toHaveLength(1)
+    const after = await admin.from("payments").select("status, amount_cents, stripe_session_id, updated_at").eq("id", id).single()
+    expect(after.data).toMatchObject({ status: "pending", amount_cents: 100000, stripe_session_id: null })
+    expect(after.data?.updated_at).not.toEqual(before.data?.updated_at)
+    const enrollment = await admin.from("armed_guard_enrollments").select("status").eq("payment_id", id).single()
+    expect(enrollment.data?.status).toBe("pending")
+  })
 })

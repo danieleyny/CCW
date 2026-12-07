@@ -6274,6 +6274,10 @@ export type Database = {
         Args: { p_payment_id: string; p_profile_id: string; p_fingerprint: string | null; p_label: string | null; p_price_cents: number | null; p_max_uses: number | null }
         Returns: number
       }
+      reset_undiscounted_guard_checkout: {
+        Args: { p_payment_id: string; p_profile_id: string; p_expected_session_id: string }
+        Returns: boolean
+      }
       fulfill_guard_payment: {
         Args: { p_payment_id: string; p_session_id: string; p_payment_intent: string }
         Returns: string

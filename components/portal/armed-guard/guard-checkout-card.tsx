@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react"
 import { useFormStatus } from "react-dom"
 import { LockKeyhole, Check } from "lucide-react"
-import { previewGuardDiscount, startGuardCheckout } from "@/app/portal/armed-guard/actions"
+import { previewGuardDiscount, restartGuardCheckout, startGuardCheckout } from "@/app/portal/armed-guard/actions"
 import styles from "./guard-checkout.module.css"
 
 const BASE = 100000
@@ -24,6 +24,7 @@ export function GuardCheckoutCard({ testMode, processing, reservedPrice }: { tes
   const [error, setError] = useState("")
   const [checkoutError, setCheckoutError] = useState("")
   const [checking, startChecking] = useTransition()
+  const [restarting, startRestarting] = useTransition()
   const amount = reservedPrice ?? applied?.price ?? BASE
 
   function applyCode(form: FormData) {
@@ -54,14 +55,24 @@ export function GuardCheckoutCard({ testMode, processing, reservedPrice }: { tes
   }
 
   return <div className={styles.grid}>
-    <div className={styles.next}><GuardPaymentSteps amount={amount} /></div>
     <div className={styles.card}>
     <h2>Your order</h2><p className={styles.cardIntro}>One payment. Government and training fees are paid separately to each agency.</p>
     <div className={styles.line}><span>Armed guard application preparation</span><strong>{money(BASE, true)}</strong></div>
     <div className={styles.line}><span>Government, fingerprint and course fees</span><span className={styles.separate}>Paid separately<br />to each agency</span></div>
     {amount < BASE && <div className={`${styles.line} ${styles.discount}`}><span>Discount{applied ? ` · ${applied.label}` : " · reserved"} {applied && <button type="button" onClick={() => { setApplied(null); setCode(""); setError("") }}>Remove</button>}</span><strong>−{money(BASE - amount, true)}</strong></div>}
     <div className={styles.total}><span>Due today</span><div>{amount < BASE && <del>{money(BASE)}</del>} <strong>{money(amount)}</strong></div></div>
-    {reservedPrice !== null && <p className={styles.hint}>Your checkout amount is reserved from your previous attempt. Contact us if it needs to change.{testMode ? " Re-enter your test code to continue." : ""}</p>}
+    {reservedPrice !== null && <div className={styles.hint}>
+      <p>Your checkout amount is reserved from your previous attempt.{testMode ? " Re-enter your test code to continue." : ""}</p>
+      {reservedPrice === BASE && <button type="button" className={styles.toggle} disabled={restarting} onClick={() => {
+        setCheckoutError("")
+        startRestarting(async () => {
+          const result = await restartGuardCheckout()
+          if (result.ok) setExpanded(true)
+          else setCheckoutError(result.error ?? "We couldn't restart checkout. Please contact our team.")
+        })
+      }}>{restarting ? "Preparing…" : "Change or add a discount code"}</button>}
+      {reservedPrice !== BASE && <p>Contact our team if this amount needs to change.</p>}
+    </div>}
     {(reservedPrice === null || testMode) && <div className={styles.codeArea}>
       <button type="button" className={styles.toggle} aria-expanded={expanded} aria-controls="guard-code" onClick={() => setExpanded(!expanded)}>Have a discount code?</button>
       {expanded && <form id="guard-code" action={applyCode} className={styles.codeForm}>
@@ -75,11 +86,12 @@ export function GuardCheckoutCard({ testMode, processing, reservedPrice }: { tes
     <form action={checkout}>
       <input type="hidden" name="discountCode" value={applied ? code : ""} />
       {checkoutError && <p role="alert" className={styles.errorBox}>{checkoutError}</p>}
-      <PayButton amount={amount} disabled={processing || checking || (testMode && !applied)} />
+      <PayButton amount={amount} disabled={processing || checking || restarting || (testMode && !applied)} />
     </form>
     <p className={styles.stripe}>{amount === 0 ? "The service fee is fully covered. No card or payment is required." : <>Secure payment by <strong>Stripe</strong>. You&apos;ll confirm the amount before you pay.</>}</p>
     <ul className={styles.reassurance}>{["You'll start your intake after payment is confirmed", "Your employer can't see your information without your consent", "You submit your own application"].map(x => <li key={x}><Check size={16} aria-hidden="true" />{x}</li>)}</ul>
     </div>
+    <div className={styles.next}><GuardPaymentSteps amount={amount} /></div>
   </div>
 }
 
