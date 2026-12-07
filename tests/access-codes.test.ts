@@ -19,6 +19,8 @@ describe("access codes", () => {
     delete process.env.DISCOUNT_CODES_EXTRA
     delete process.env.GUARD_DISCOUNT_CODES
     delete process.env.GUARD_DISCOUNT_CODES_EXTRA
+    delete process.env.GUARD_FULL_DISCOUNT_CODE
+    delete process.env.GUARD_FULL_DISCOUNT_CODE_EXTRA
     delete process.env.GUARD_QA_CHECKOUT_CODE
     delete process.env.ARMED_GUARD_TEST_ONLY
   })
@@ -76,6 +78,14 @@ describe("access codes", () => {
     expect(matchAccessCode("OLD-GUARD", "armed_guard")).toMatchObject({ priceCents: 50, maxUses: 1 })
     expect(matchAccessCode("NEW-GUARD", "armed_guard")).toMatchObject({ priceCents: 50, maxUses: 1 })
     expect(matchAccessCode("NEW-GUARD", "full_concierge")).toBeNull()
+  })
+
+  it("keeps an existing full guard waiver while adding another one-use waiver", () => {
+    process.env.GUARD_FULL_DISCOUNT_CODE = "GUARD-OLD"
+    process.env.GUARD_FULL_DISCOUNT_CODE_EXTRA = "GUARD-NEW"
+    expect(matchAccessCode("GUARD-OLD", "armed_guard")).toMatchObject({ priceCents: 0, maxUses: 1 })
+    expect(matchAccessCode("GUARD-NEW", "armed_guard")).toMatchObject({ priceCents: 0, maxUses: 1 })
+    expect(matchAccessCode("GUARD-NEW", "full_concierge")).toBeNull()
   })
 
   it("permits the dedicated 50-cent QA code only while guard checkout is in test mode", () => {
