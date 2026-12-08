@@ -18,6 +18,7 @@ import { createHash, timingSafeEqual } from "node:crypto"
  *   GUARD_DISCOUNT_CODES_EXTRA="CODE5:armed_guard:priceCents:maxUses"
  *   GUARD_FULL_DISCOUNT_CODE="CODE6" (armed guard only; one use; $0)
  *   GUARD_FULL_DISCOUNT_CODE_EXTRA="CODE8" (additional one-use $0 guard code)
+ *   GUARD_FULL_DISCOUNT_CODES="CODE9,CODE10" (additional one-use $0 guard codes)
  *   GUARD_QA_CHECKOUT_CODE="CODE7" (test-only guard checkout; one use; $0.50)
  *     priceCents — final full-payment price in cents (for example 75000)
  *     maxUses — number of distinct client cases allowed to claim it (default 1)
@@ -118,7 +119,7 @@ function parseDiscountCodes(): AccessCode[] {
 }
 
 function parseCodes(): AccessCode[] {
-  const fullGuardDiscount: AccessCode[] = [process.env.GUARD_FULL_DISCOUNT_CODE, process.env.GUARD_FULL_DISCOUNT_CODE_EXTRA]
+  const fullGuardDiscount: AccessCode[] = [process.env.GUARD_FULL_DISCOUNT_CODE, process.env.GUARD_FULL_DISCOUNT_CODE_EXTRA, ...(process.env.GUARD_FULL_DISCOUNT_CODES ?? "").split(",")]
     .map((value) => normaliseAccessCode(value ?? ""))
     .filter(Boolean)
     .map((code) => ({ code, label: labelFor(code), packageKey: "armed_guard", kind: "discount", flavor: "comp", priceCents: 0, maxUses: 1 }))
