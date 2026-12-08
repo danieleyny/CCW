@@ -375,7 +375,6 @@ export function CaseHeader(props: HeaderProps) {
                       props.stalled ? "font-semibold text-danger" : "text-text-mid",
                     )}
                   >
-                    {props.stalled && "⚠ "}
                     {props.daysInStage} days in stage
                     {props.stalled ? ` · ${props.whoseMove}'s move` : ""}
                   </p>

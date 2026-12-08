@@ -48,7 +48,7 @@ export default async function RequirementsAdminPage({
         description="The versioned, authority-cited compliance registry. A rule change is a dated data edit — retire a version and add a new one; future cases pick up the change while existing cases keep their prior version."
       />
       <div className="rounded-md border border-warn/30 bg-warn/10 px-4 py-3 text-xs text-warn">
-        ⚠ <b>{reviewCounts.attention} rules need a review</b> by our team before they&apos;re relied on for filing.{" "}
+        <b>{reviewCounts.attention} rules need a review</b> by our team before they&apos;re relied on for filing.{" "}
         <Link href="/admin/legal" className="font-medium underline">
           Open Rule review
         </Link>

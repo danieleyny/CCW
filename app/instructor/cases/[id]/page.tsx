@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button"
 import { confirmBooking, completeBooking, cancelBooking, sendStaffMessage } from "../actions"
 import { sendEngagementMessage, markEngagementMessagesRead } from "@/app/portal/actions"
 import { TRAINER_MESSAGE_TEMPLATES } from "@/config/message-templates"
+import { isGuardRequirementOnHold } from "@/lib/armed-guard/review-holds"
 
 export const metadata = { title: "Applicant" }
 
@@ -51,15 +52,17 @@ export default async function InstructorCaseDetail({
     getRosterProgress(supabase, id),
     getTrainerReviews(supabase, id),
   ])
-  const progress = progressOf(reqs)
-  const next = computeTrainerNextStep(reqs)
+  const actionableReqs = reqs.filter((r) => !isGuardRequirementOnHold(r.reqCode))
+  const heldTrainingRequirement = reqs.some((r) => r.status !== "na" && isGuardRequirementOnHold(r.reqCode))
+  const progress = progressOf(actionableReqs)
+  const next = computeTrainerNextStep(actionableReqs)
   const rosterByCode = new Map(roster.map((r) => [r.reqCode, r]))
   const docByReq = new Map(docs.map((d) => [d.caseRequirementId, d]))
   // Latest first from the query, so the first hit per item is the current one.
   const reviewByReq = new Map<string, (typeof reviews)[number]>()
   for (const r of reviews) if (!reviewByReq.has(r.caseRequirementId)) reviewByReq.set(r.caseRequirementId, r)
 
-  const reviewItems: ReviewItem[] = reqs
+  const reviewItems: ReviewItem[] = actionableReqs
     .filter((r) => r.status !== "na")
     .map((r) => {
       const p = rosterByCode.get(r.reqCode)
@@ -87,7 +90,8 @@ export default async function InstructorCaseDetail({
   // §5-09 — this case needs the instructor's verified statement only when the
   // pre-licence exemption (PLE-01) is on the file (armed-guard, no other pistol
   // licence). PLE-01 is a full-scope item, so it surfaces in the trainer feed.
-  const needsPrelicenseStatement = reqs.some((r) => r.reqCode === "PLE-01")
+  // The old form is on hold pending review; do not solicit new statements.
+  const needsPrelicenseStatement = reqs.some((r) => r.reqCode === "PLE-01" && !isGuardRequirementOnHold(r.reqCode))
   let prelicenseStatement: InstructorStatement | null = null
   if (needsPrelicenseStatement) {
     const { data } = await supabase
@@ -199,6 +203,8 @@ export default async function InstructorCaseDetail({
       </div>
 
       <TrainerRequirementReview items={reviewItems} />
+
+      {heldTrainingRequirement && <p className="rounded-md border border-warn/30 bg-warn/10 p-3 text-sm">A training-related form is under review. Please contact the case team before preparing an older exemption statement.</p>}
 
       {needsPrelicenseStatement && <PrelicenseStatementForm caseId={id} statement={prelicenseStatement} />}
 

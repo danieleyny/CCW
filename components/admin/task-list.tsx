@@ -26,7 +26,7 @@ export function TaskList({ tasks }: { tasks: TaskRow[] }) {
   if (tasks.length === 0) {
     return (
       <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-        Nothing in the queue. You&apos;re all caught up. 🎉
+        Nothing in the queue. You&apos;re all caught up.
       </p>
     )
   }

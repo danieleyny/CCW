@@ -865,6 +865,29 @@ function StepEligibility({
           <Field label="Security company or employer name">
             <Input value={a.guardEmployerName ?? ""} onChange={(e) => patch({ guardEmployerName: e.target.value })} placeholder="Company name, if known" />
           </Field>
+          <details className="rounded-md border border-hairline bg-surface-2/30 p-3 text-sm">
+            <summary className="cursor-pointer font-semibold">Why do you need my employer&apos;s information?</summary>
+            <p className="mt-2 text-text-mid">The NYPD says Carry Guard applications require paperwork from the company&apos;s gun custodian. A contact helps our team coordinate that paperwork with your permission. Your employer does not gain access to your account.</p>
+          </details>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Employer contact name" hint="A gun custodian or another authorized representative, if known.">
+              <Input aria-label="Employer contact name" autoComplete="off" value={a.guardContactName ?? ""} onChange={(e) => patch({ guardContactName: e.target.value })} placeholder="Full name" />
+            </Field>
+            <Field label="Contact's role">
+              <Input aria-label="Employer contact role" autoComplete="off" value={a.guardContactRole ?? ""} onChange={(e) => patch({ guardContactRole: e.target.value })} placeholder="For example, gun custodian" />
+            </Field>
+            <Field label="Employer contact email">
+              <Input aria-label="Employer contact email" type="email" autoComplete="off" value={a.guardContactEmail ?? ""} onChange={(e) => patch({ guardContactEmail: e.target.value })} placeholder="Email, if known" />
+            </Field>
+            <Field label="Employer contact phone">
+              <Input aria-label="Employer contact phone" type="tel" autoComplete="off" value={a.guardContactPhone ?? ""} onChange={(e) => patch({ guardContactPhone: e.target.value })} placeholder="Phone, if known" />
+            </Field>
+          </div>
+          <Field label="May our team contact this person about employer paperwork?" hint="This does not grant access to your account or authorize sharing your private application. You can leave it unanswered and discuss it with our team.">
+            <select aria-label="Permission to contact employer" className={SELECT_CLASS} value={a.guardContactPermission ?? ""} onChange={(e) => patch({ guardContactPermission: (e.target.value || undefined) as WizardAnswers["guardContactPermission"] })}>
+              <option value="">Select, if known</option><option value="yes">Yes</option><option value="no">No</option><option value="unsure">I want to discuss this first</option>
+            </select>
+          </Field>
           <Field label="Has your employer agreed to support your application?">
             <select aria-label="Employer support" className={SELECT_CLASS} value={a.guardEmployerSupport ?? ""} onChange={(e) => patch({ guardEmployerSupport: (e.target.value || undefined) as WizardAnswers["guardEmployerSupport"] })}>
               <option value="">Select…</option><option value="yes">Yes</option><option value="no">No</option><option value="unsure">Not sure</option>

@@ -670,6 +670,7 @@ export default async function CaseFilePage({
             <section className="mb-4 rounded-lg border border-brass/40 bg-brass/8 p-5">
               <h2 className="font-semibold">Armed guard case</h2>
               <p className="mt-1 text-sm text-text-mid">{kase.license_track === "sponsored_unresolved" ? "Review the applicant's guard and employer answers. Link a confirmed employer so the appropriate checklist can be prepared; do not assume the category." : "The guard category is recorded. Review the application checklist and employer paperwork."}</p>
+              <p className="mt-3 rounded-md border border-warn/30 bg-warn/10 p-3 text-sm">Training rule review: an older pre-license exemption form is on hold. Confirm current NYPD and NYS training instructions before asking the applicant or instructor to complete it. The filing gate remains in place.</p>
               <div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold"><Link href={`/admin/cases/${id}?tab=intake`} className="underline">Review intake</Link><Link href="/admin/sponsors" className="underline">Manage employer sponsorship</Link></div>
             </section>
           )}
@@ -745,7 +746,7 @@ export default async function CaseFilePage({
                     </div>
                   ) : company.carry_business_status === "unsure" ? (
                     <div className="rounded bg-warn/10 px-1.5 py-0.5 font-medium text-warn">
-                      ⚠ Not sure — confirm with rep
+                      Not sure — confirm with rep
                     </div>
                   ) : company.carry_business_status === "no" ? (
                     <div className="text-text-mid">No</div>
@@ -1188,7 +1189,7 @@ export default async function CaseFilePage({
                         <TableCell>
                           {comped ? (
                             <span className="inline-flex rounded-full border border-[var(--comp-border)] bg-[var(--comp-tint)] px-2 py-1 text-xs font-semibold text-[var(--comp)]">
-                              🎁 Comped
+                              Comped
                             </span>
                           ) : (
                             <StatusBadge status={p.status} />

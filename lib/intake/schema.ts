@@ -163,6 +163,11 @@ export const wizardAnswersSchema = z
     otherPistolLicense: z.boolean().optional(),
     guardEmployerName: z.string().max(200).optional(),
     guardEmployerSupport: z.enum(["yes", "no", "unsure"]).optional(),
+    guardContactName: z.string().max(200).optional(),
+    guardContactRole: z.string().max(120).optional(),
+    guardContactEmail: z.string().max(254).optional(),
+    guardContactPhone: z.string().max(40).optional(),
+    guardContactPermission: z.enum(["yes", "no", "unsure"]).optional(),
     guardFullName: z.string().max(200).optional(),
     // Step 3 — household & safeguard
     cohabitants: z.array(cohabitantSchema).max(20).optional(),

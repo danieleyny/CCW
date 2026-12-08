@@ -241,7 +241,7 @@ export function FactRow({
         </button>
         {showExample && (
           <p className="details-example-strip">
-            <span aria-hidden>✨</span> <strong>Example:</strong> {example}
+            <strong>Example:</strong> {example}
           </p>
         )}
         </div>

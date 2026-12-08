@@ -1,5 +1,7 @@
 "use server"
 
+import { isGuardRequirementOnHold } from "@/lib/armed-guard/review-holds"
+
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { requireRole } from "@/lib/auth"
@@ -219,6 +221,7 @@ export async function generateRequirementDocument(
 ): Promise<Result> {
   const actor = await authorizeCaseActor(caseId)
   if (!actor) return { error: "No case found" }
+  if (isGuardRequirementOnHold(reqCode)) return { error: "This older training-related form is under review. Please contact your team before proceeding." }
 
   const action = actionFor(reqCode)
   if (!action || action.mode !== "generate") return { error: "That requirement isn't generated on-platform." }

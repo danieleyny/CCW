@@ -109,15 +109,20 @@ export function IntakeReview({ intake }: { intake: IntakeData | null }) {
         <Row label="Current unlawful drug use" value={yn(a.prohibitorUnlawfulDrug)} />
       </Section>
 
-      {(a.guardFullName || a.guardEmployerName || a.guardEmployerSupport || a.homeCountyPistolLicense || a.nycAssignment !== undefined || a.otherPistolLicense !== undefined) && (
+      {(a.guardFullName || a.guardEmployerName || a.guardEmployerSupport || a.guardContactName || a.guardContactRole || a.guardContactEmail || a.guardContactPhone || a.guardContactPermission || a.homeCountyPistolLicense || a.nycAssignment !== undefined || a.otherPistolLicense !== undefined) && (
         <Section title="Armed guard — applicant-provided information">
           <Row label="Name provided by applicant" value={dash(a.guardFullName)} />
           <Row label="Employer" value={dash(a.guardEmployerName)} />
+          <Row label="Employer contact" value={dash(a.guardContactName)} />
+          <Row label="Contact role" value={dash(a.guardContactRole)} />
+          <Row label="Contact email" value={dash(a.guardContactEmail)} />
+          <Row label="Contact phone" value={dash(a.guardContactPhone)} />
+          <Row label="Permission to contact about paperwork" value={dash(a.guardContactPermission)} />
           <Row label="Employer support" value={dash(a.guardEmployerSupport)} />
           <Row label="NYC work assignment" value={yn(a.nycAssignment)} />
           <Row label="Home-county pistol license" value={dash(a.homeCountyPistolLicense)} />
           <Row label="Other pistol license" value={yn(a.otherPistolLicense)} />
-          <p className="mt-2 text-xs text-text-low">These are the applicant&apos;s answers, not verified employer sponsorship or a category determination.</p>
+          <p className="mt-2 text-xs text-text-low">These are the applicant&apos;s answers, not verified employer sponsorship or a category determination. Contact details alone do not authorize sharing private case information; confirm the appropriate consent before outreach.</p>
         </Section>
       )}
 

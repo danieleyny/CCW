@@ -87,7 +87,7 @@ function precinctField(label: string, zip: string): WorksheetField[] {
  *  histories store month-only), so a guessed day on a sworn history is never silent. */
 function fDate(label: string, iso: string, opts: { optional?: boolean; presentIfEmpty?: boolean } = {}): WorksheetField {
   const value = portalDate(iso) || (opts.presentIfEmpty ? "Present" : "")
-  const flagged = isDayAssumed(iso) ? `${label} ⚠ day assumed — confirm` : label
+  const flagged = isDayAssumed(iso) ? `${label} (day assumed — confirm)` : label
   return { label: flagged, value, missing: !value && !opts.optional }
 }
 
@@ -250,9 +250,9 @@ export function buildPortalWorksheet(
   // (38 RCNY §5-25), so flag it at 90 days right on the field.
   const countyExp = countyExpiryStatus(s(v.outOfCityExpiresOn) || null)
   const expiryLabel = countyExp.expired
-    ? "Expiration Date ⚠ EXPIRED — the NYC licence is void until the county licence is renewed"
+    ? "Expiration Date: EXPIRED — the NYC licence is void until the county licence is renewed"
     : countyExp.expiringSoon
-      ? "Expiration Date ⚠ expires within 90 days — the NYC licence voids when it lapses"
+      ? "Expiration Date: expires within 90 days — the NYC licence voids when it lapses"
       : "Expiration Date"
   put("out_of_city", [
     f("Basic License Number", s(v.outOfCityLicenseNumber)),
@@ -349,13 +349,13 @@ export function buildPortalWorksheet(
   // already holds confidentiality on another NYC licence and picks B here silently
   // revokes it. Surface it, greyed (not counted as missing), so staff confirm intent.
   if (con.election === "withdraw") {
-    conFields.push(na("⚠ Withdrawal election", "picking B withdraws any confidentiality request already on file for other NYC licences — confirm this is intended"))
+    conFields.push(na("Review: Withdrawal election", "picking B withdraws any confidentiality request already on file for other NYC licences — confirm this is intended"))
   }
   // Ground 1B is the same fact as disclosure Q14 (protected person on an order of
   // protection). If Q14 is Yes but 1B is unchecked, that is an INCONSISTENCY to review,
   // not an error — the applicant may simply not be requesting confidentiality.
   if (isYes(disclosures.q14) && !g1bChecked) {
-    conFields.push(na("⚠ Cross-check (Q14 vs Ground 1B)", "Q14 (protected person on an order of protection) is Yes but confidentiality Ground 1B is unchecked — review whether 1B should apply"))
+    conFields.push(na("Review: Cross-check (Q14 vs Ground 1B)", "Q14 (protected person on an order of protection) is Yes but confidentiality Ground 1B is unchecked — review whether 1B should apply"))
   }
   put("confidentiality", conFields)
 
