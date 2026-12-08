@@ -867,7 +867,7 @@ export function CasesWorkspace({
           </span>
           {data.view !== "all" && (
             <span>
-              🔒 {data.hidden.test} test &amp; {data.hidden.duplicate} duplicate cases hidden ·{" "}
+              {data.hidden.test} test &amp; {data.hidden.duplicate} duplicate cases hidden ·{" "}
               <Link
                 href={showHref}
                 className="font-semibold text-[#14254A] underline underline-offset-2"

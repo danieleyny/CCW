@@ -240,12 +240,14 @@ function applicationTrack(
   const type = c.applicationType;
   if (type === "premise_residence") return { key: "premise", label: "PREMISE RES." };
   if (type === "premise_business") return { key: "premise", label: "PREMISE BUSINESS" };
-  if (type === "special_carry" || type === "special_carry_guard")
-    return { key: "special", label: "SPECIAL CARRY" };
+  if (type === "special_carry_guard") return { key: "special", label: "SPECIAL CARRY GUARD" };
+  if (type === "special_carry") return { key: "special", label: "SPECIAL CARRY" };
   if (type === "carry_guard") return { key: "concealed", label: "CARRY GUARD" };
   if (type === "retired_leo") return { key: "concealed", label: "RETIRED LEO" };
   if (type === "concealed_carry") return { key: "concealed", label: "CONCEALED CARRY" };
-  if (c.clientTrack === "non_resident" || c.licenseTrack === "special_carry_guard") {
+  if (c.licenseTrack === "sponsored_unresolved") return { key: "concealed", label: "ARMED GUARD - CATEGORY PENDING" };
+  if (c.licenseTrack === "special_carry_guard") return { key: "special", label: "SPECIAL CARRY GUARD" };
+  if (c.clientTrack === "non_resident") {
     return { key: "special", label: "SPECIAL CARRY" };
   }
   if (c.licenseTrack === "carry_guard") return { key: "concealed", label: "CARRY GUARD" };

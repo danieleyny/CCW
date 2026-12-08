@@ -128,10 +128,11 @@ function phaseFor(stage: CaseStageKey): ActivePhaseKey {
 }
 
 function closedTrack(applicationType: ApplicationType | null, legacyTrack: string) {
+  if (!applicationType && legacyTrack === "sponsored_unresolved") return { key: "concealed", label: "ARMED GUARD - CATEGORY PENDING" };
   if (applicationType === "premise_residence") return { key: "premise", label: "PREMISE RES." };
   if (applicationType === "premise_business") return { key: "premise", label: "PREMISE BUSINESS" };
-  if (applicationType === "special_carry" || applicationType === "special_carry_guard")
-    return { key: "special", label: "SPECIAL CARRY" };
+  if (applicationType === "special_carry_guard") return { key: "special", label: "SPECIAL CARRY GUARD" };
+  if (applicationType === "special_carry") return { key: "special", label: "SPECIAL CARRY" };
   const label = applicationType
     ? APPLICATION_TYPE_LABELS[applicationType]
     : legacyTrack.replaceAll("_", " ");

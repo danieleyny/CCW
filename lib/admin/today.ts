@@ -152,6 +152,9 @@ function trackLabel(value: string) {
     premise_residence: "PREMISE RESIDENCE",
     concealed_carry: "CONCEALED CARRY",
     special_carry: "SPECIAL CARRY",
+    special_carry_guard: "SPECIAL CARRY GUARD",
+    carry_guard: "CARRY GUARD",
+    sponsored_unresolved: "ARMED GUARD - CATEGORY PENDING",
     carry: "CONCEALED CARRY",
     premises: "PREMISE RESIDENCE",
   }

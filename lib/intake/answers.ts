@@ -169,6 +169,11 @@ export interface WizardAnswers {
   otherPistolLicense?: boolean // Q3 — holds any other pistol licence/permit, any state
   guardEmployerName?: string
   guardEmployerSupport?: "yes" | "no" | "unsure"
+  guardContactName?: string
+  guardContactRole?: string
+  guardContactEmail?: string
+  guardContactPhone?: string
+  guardContactPermission?: "yes" | "no" | "unsure"
   guardFullName?: string
   outOfCityIssuedBy?: string
   outOfCityCounty?: string

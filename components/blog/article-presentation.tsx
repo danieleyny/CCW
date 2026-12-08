@@ -85,7 +85,7 @@ function SectionContent({ section, sources }: { section: ArticleSection; sources
                   <strong className="block text-[15.5px] font-semibold text-[#14254A]">{source.title}</strong>
                   <span className="block truncate font-mono text-[12px] text-[#5F687B]">{source.host} · cited source</span>
                 </span>
-                <span aria-hidden className="font-mono text-[12px] font-semibold text-[#8E6F2E]">↗</span>
+                <span className="text-xs text-[#5F687B]">External source</span>
               </a>
             ))}
           </div>

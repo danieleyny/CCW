@@ -66,7 +66,7 @@ function ArticleLink({ href = "", children, ...props }: React.ComponentProps<"a"
   if (/^https?:\/\//i.test(href)) {
     return (
       <a href={href} target="_blank" rel="noopener noreferrer" className={className} {...props}>
-        {children}<span aria-hidden className="ml-1 text-[.8em] text-[#8E6F2E]">↗</span>
+        {children}
       </a>
     )
   }

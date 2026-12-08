@@ -49,6 +49,7 @@ import { cn } from "@/lib/utils"
 import { LADDER_COPY, reviewerLabel, type LadderState } from "@/lib/requirements/ladder"
 import { isUnenforced } from "@/lib/legal-status"
 import { DocumentExample } from "@/components/portal/document-example"
+import { isGuardRequirementOnHold } from "@/lib/armed-guard/review-holds"
 
 /**
  * ONE requirement, ONE card — the single presentation of a requirement, rendered by
@@ -203,6 +204,13 @@ export function RequirementCard({
   presentation?: "standard" | "concierge"
 }) {
   const [guideOpen, setGuideOpen] = useState(false)
+  if (isGuardRequirementOnHold(item.reqCode)) {
+    return <li id={item.reqCode} className="scroll-mt-40 rounded-lg border border-warn/30 bg-warn/10 p-4 text-sm">
+      <h4 className="font-semibold">Training documentation: team review</h4>
+      <p className="mt-2">Our team is checking whether an older training-related form is still required. Please do not prepare it until we confirm the current instructions with the licensing authorities.</p>
+      <Link href="/portal/messages" className="mt-2 inline-block font-semibold underline">Ask our team</Link>
+    </li>
+  }
   const tone = isUnenforced(item.legalStatus) ? "muted" : LADDER_COPY[item.ladder].tone
   const dot = PRIORITY_DOT[item.severity]
   const Icon = REQ_ICON[item.reqCode] ?? CATEGORY_ICON[categoryKeyFor(item.reqCode)] ?? FileText

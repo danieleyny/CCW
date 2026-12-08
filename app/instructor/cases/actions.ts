@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { maybeAdvanceStage } from "@/lib/cases/advance"
 import { logActivity } from "@/lib/activity"
 import { sendBookingInvites } from "@/lib/calendar/invites"
+import { isGuardRequirementOnHold } from "@/lib/armed-guard/review-holds"
 
 /** Instructor confirms a booking → emails both parties a .ics invite. */
 export async function confirmBooking(formData: FormData) {
@@ -120,6 +121,7 @@ export async function sendStaffMessage(caseId: string, engagementId: string, bod
  */
 export async function saveInstructorStatement(formData: FormData) {
   const { userId } = await requireRole(["instructor"])
+  if (isGuardRequirementOnHold("PLE-01")) throw new Error("This training-related form is under review. Contact the case team before proceeding.")
   const caseId = String(formData.get("caseId") ?? "")
   if (!caseId) return
   const str = (v: FormDataEntryValue | null) => {

@@ -8,6 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "@/lib/supabase/types"
 import { guardIdentityIssues, wizardAnswersSchema } from "@/lib/intake/schema"
 import { FACTS } from "@/lib/facts/registry"
+import { isGuardRequirementOnHold } from "@/lib/armed-guard/review-holds"
 
 function fakeDb(opts: { sponsor?: boolean; completed?: boolean; otherLicense?: boolean; residence?: string; state?: string; existingTrack?: string; updateFails?: boolean } = {}) {
   const updates: unknown[] = []
@@ -70,6 +71,28 @@ describe("guard portal safeguards", () => {
     const answers = wizardAnswersSchema.parse({ residence: "non_resident", legalState: "NJ", guardFullName: "Example Applicant", guardEmployerName: "Example Security" })
     expect(guardIdentityIssues(answers)).toEqual([])
     expect(answers.guardEmployerName).toBe("Example Security")
+  })
+  it("retains optional employer contact details and explicit contact preference", () => {
+    const raw = { guardContactName: "Example Contact", guardContactRole: "Custodian", guardContactEmail: "contact@example.test", guardContactPhone: "212-555-0100", guardContactPermission: "no" }
+    expect(wizardAnswersSchema.parse(raw)).toMatchObject(raw)
+    expect(wizardAnswersSchema.parse({ guardContactName: "Example" }).guardContactPermission).toBeUndefined()
+    expect(wizardAnswersSchema.safeParse({ guardContactPermission: "automatic" }).success).toBe(false)
+    const review = readFileSync("components/admin/intake-review.tsx", "utf8")
+    for (const key of Object.keys(raw)) expect(review).toContain(`a.${key}`)
+  })
+  it("provides guidance and an upload option for the child-support certification", () => {
+    const page = readFileSync("app/portal/armed-guard/page.tsx", "utf8")
+    expect(page).toContain('type: "child_support_cert"')
+    expect(page).toContain("When should I take the 47-hour course?")
+    expect(page).toContain("guide={item.guide}")
+    expect(page).not.toContain("↗")
+  })
+  it("holds the outdated exemption form without changing other requirements", () => {
+    expect(isGuardRequirementOnHold("PLE-01")).toBe(true)
+    expect(isGuardRequirementOnHold("FRM-01")).toBe(false)
+    expect(readFileSync("components/portal/requirement-card.tsx", "utf8")).toContain("isGuardRequirementOnHold(item.reqCode)")
+    expect(readFileSync("app/portal/requirements/actions.ts", "utf8")).toContain("isGuardRequirementOnHold(reqCode)")
+    expect(readFileSync("app/instructor/cases/actions.ts", "utf8")).toContain('isGuardRequirementOnHold("PLE-01")')
   })
   it("shows specific validation issues and a direct route back to the right step", () => {
     const src = readFileSync("components/portal/intake/intake-wizard.tsx", "utf8")

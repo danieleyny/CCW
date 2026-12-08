@@ -23,7 +23,7 @@ export const OPERATOR_BLOCKERS: OperatorBlocker[] = [
   { title: "Obtain the current 20-hour worksheet", description: "The current official 20-hour worksheet form — confirm we are using the live version." },
   { title: "Confirm the letter-of-necessity format", description: "The current NYPD letter-of-necessity format — page 3 of the application, or company letterhead." },
   { title: "Confirm authorised company signatories", description: "Who signs the company form — the rep or the custodian personally." },
-  { title: "Confirm the §5-09 submission process", description: "The pre-licence exemption submission + approval process in practice, and the firearms school's policy on a pending exemption." },
+  { title: "Confirm the §5-09 submission process", description: "The older pre-license exemption form is on hold. NYC's 2022 rule summary says the exemption application was repealed; confirm current NYPD and NYS guidance and course prerequisites before giving instructions." },
   { title: "Confirm the applicant's residence / track", description: "Carry Guard (NYC) vs Special Carry Guard (NY State outside NYC) — resolve the category." },
   { title: "Confirm the applicant's exact legal first name", description: "Resolve from the applicant's identity document (IDN-01) or directly from them. Do not guess or normalise." },
 ]

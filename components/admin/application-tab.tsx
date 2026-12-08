@@ -499,7 +499,6 @@ function SlotRow({ slot, openDocument, caseId }: { slot: PortalSlotView; openDoc
         {slot.sharedFromLabel && <div className="mt-0.5 text-xs text-text-low">Provided from another upload</div>}
         {slot.conversionNote && (
           <div className="mt-0.5 flex items-start gap-1 text-xs text-warn">
-            <span aria-hidden>⚙</span>
             <span>{slot.conversionNote}</span>
           </div>
         )}

@@ -45,6 +45,7 @@ export function DocumentUploader({
   photoSpec = false,
   smartKinds,
   conciergeVoice = false,
+  shareIfAvailable = false,
   separateCamera = false,
   guide = null,
 }: {
@@ -66,6 +67,8 @@ export function DocumentUploader({
   /** CONCIERGE QA Phase 9 — warm done-for-you voice: a pending upload reads
    *  "Got it — we're checking this", not a raw PENDING chip. */
   conciergeVoice?: boolean
+  /** An early collection prompt, not a claim that an absent file is overdue. */
+  shareIfAvailable?: boolean
   /** Concierge cards expose file selection and phone capture as two clear actions.
    *  Other surfaces retain the existing single capture-enabled upload control. */
   separateCamera?: boolean
@@ -207,7 +210,7 @@ export function DocumentUploader({
           {description && !recede && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
         </div>
         {conciergeVoice ? (
-          <StateChip state={docState} label={sharedProvided ? "Provided" : undefined} />
+          <StateChip state={docState} label={sharedProvided ? "Provided" : shareIfAvailable && !current ? "Share if available" : undefined} />
         ) : current ? (
           <StatusBadge status={current.status} />
         ) : (

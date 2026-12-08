@@ -75,8 +75,9 @@ function trackLabel(value: string) {
     concealed_carry: "CONCEALED CARRY",
     carry: "CONCEALED CARRY",
     special_carry: "SPECIAL CARRY",
-    special_carry_guard: "SPECIAL CARRY",
+    special_carry_guard: "SPECIAL CARRY GUARD",
     carry_guard: "CARRY GUARD",
+    sponsored_unresolved: "ARMED GUARD - CATEGORY PENDING",
   };
   return labels[value] ?? value.replaceAll("_", " ").toUpperCase();
 }
