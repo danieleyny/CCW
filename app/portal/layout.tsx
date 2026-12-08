@@ -129,16 +129,11 @@ export default async function PortalLayout({
             </>}
           </div>
         </div>
-            {guardWorkspaceMode && <nav aria-label="Armed guard navigation" className="mx-auto flex max-w-[1120px] gap-6 overflow-x-auto px-4 py-3 text-sm sm:px-6">
-              <Link href="/portal/armed-guard" className="whitespace-nowrap font-medium">My workspace</Link>
-              <Link href="/portal/intake" className="whitespace-nowrap font-medium">My intake</Link>
-              <Link href="/portal/armed-guard#documents" className="whitespace-nowrap font-medium">Documents</Link>
-              <Link href="/portal/messages" className="whitespace-nowrap font-medium">Messages</Link>
-            </nav>}
-            {!guardCheckoutMode && !guardWorkspaceMode && <PortalTopNav
+            {!guardCheckoutMode && <PortalTopNav
               concierge={isConcierge}
               brand={(myCase?.brand as BrandKey | undefined) ?? requestBrand}
               assistantAvailable={assistantAvailable}
+              guard={guardWorkspaceMode}
             />}
       </header>}
 
@@ -167,12 +162,13 @@ export default async function PortalLayout({
       {/* Intake is a focused task flow with its own sticky action bar — two
           stacked bottom bars is one too many. The soft intake gate already keeps
           a new applicant here, and the wizard has a "Save & exit" out. */}
-      {!guardCheckoutMode && !guardWorkspaceMode && !pathname.startsWith("/portal/intake") && (
+      {!guardCheckoutMode && !pathname.startsWith("/portal/intake") && (
         <PortalBottomNav
           unread={unread ?? 0}
           concierge={isConcierge}
           brand={(myCase?.brand as BrandKey | undefined) ?? requestBrand}
           assistantAvailable={assistantAvailable}
+          guard={guardWorkspaceMode}
         />
       )}
     </div>

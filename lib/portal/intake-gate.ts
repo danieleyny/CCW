@@ -39,6 +39,12 @@ const EXEMPT_PREFIXES = [
   "/portal/privacy",
 ]
 
+/** Shared checklist roster links are safe for a paid guard after their intake.
+ * Other standard-portal destinations remain closed until reviewed for this path. */
+export function guardChecklistDestination(pathname: string): boolean {
+  return pathname === "/portal/people" || pathname.startsWith("/portal/people/")
+}
+
 /** Pure routing decision — the DB reads live in resolveOnboardingRedirect. */
 export function decideOnboardingRedirect(input: {
   pathname: string
@@ -89,6 +95,7 @@ export async function resolveOnboardingRedirect(
       const db = await createClient()
       const { data: intake } = await db.from("intake_sessions").select("completed_at").eq("case_id", myCase.id).maybeSingle()
       if (!intake?.completed_at) return "/portal/intake"
+      if (guardChecklistDestination(pathname)) return null
       // Guard-specific document and checklist pages have not yet been walked;
       // keep applicants on their own workspace rather than silently showing the
       // regular concealed-carry portal. Messaging stays available.

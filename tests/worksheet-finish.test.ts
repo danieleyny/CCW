@@ -106,6 +106,38 @@ describe("#7 Letter of Necessity is gated by licence type", () => {
 })
 
 describe("Carry Guard alignment (tasks 1–5)", () => {
+  it("uses unverified applicant custodian information only as a guard-track fallback", () => {
+    const intake = { guardCustodianName: "Applicant supplied", guardCustodianLicenseNumber: "GUARD-123" } as WizardAnswers
+    const v = buildApplicationValues({}, intake, { licenseTrack: "carry_guard" })
+    expect(v.custodianName).toBe("Applicant supplied")
+    expect(v.custodianLicenseNumber).toBe("GUARD-123")
+    expect(v.custodianFromApplicant).toBe(true)
+    const sponsor = buildApplicationValues({ "sponsor.custodianName": "Sponsor supplied", "sponsor.custodianLicenseNumber": "SP-1" }, intake, { licenseTrack: "carry_guard" })
+    expect(sponsor.custodianName).toBe("Sponsor supplied")
+    expect(sponsor.custodianFromApplicant).toBe(false)
+    expect(buildApplicationValues({}, intake, { licenseTrack: "concealed_carry" }).custodianName).toBe("")
+    const w = buildPortalWorksheet(v, {}, { licenseTrack: "carry_guard" })
+    expect(sectionByTitle(w, "Employment").fields.find((field) => field.label === "Gun custodian — verification")?.attention).toBe(true)
+  })
+  it("does not turn missing license or firearm information into a no for a guard", () => {
+    const w = buildPortalWorksheet(buildApplicationValues({}, {} as WizardAnswers, { licenseTrack: "carry_guard" }), {}, { licenseTrack: "carry_guard" })
+    const license = sectionByTitle(w, "Other Licenses").fields.find((field) => field.label === "Do you have other licenses?")!
+    const firearm = sectionByTitle(w, "Existing Guns").fields.find((field) => field.label.startsWith("Do you currently own"))!
+    expect(license).toMatchObject({ value: "", missing: true })
+    expect(firearm).toMatchObject({ value: "", missing: true })
+  })
+  it("flags incomplete existing license and firearm rows on the guard worksheet", () => {
+    const intake = { otherLicenses: [{ number: "123" }], firearms: [{ make: "Example" }] } as WizardAnswers
+    const w = buildPortalWorksheet(buildApplicationValues({}, intake, { licenseTrack: "carry_guard" }), {}, { licenseTrack: "carry_guard" })
+    expect(sectionByTitle(w, "Other Licenses").fields.find((field) => field.label === "Licence 1 — Issuing Agency")?.missing).toBe(true)
+    expect(sectionByTitle(w, "Existing Guns").fields.find((field) => field.label === "Firearm 1 — Serial")?.missing).toBe(true)
+  })
+  it("highlights the NYPD Q6 validation conflict without supplying an answer", () => {
+    const w = buildPortalWorksheet(buildApplicationValues({}, {} as WizardAnswers, { licenseTrack: "carry_guard" }), { q5: "no" }, { licenseTrack: "carry_guard" })
+    const field = w.flatMap((section) => section.fields).find((item) => item.label.startsWith("6. "))!
+    expect(field.attention).toBe(true)
+    expect(field.value).toContain("do not assume an answer")
+  })
   it("task 1 — the employer's gun custodian is emitted on step 3 for a guard track", () => {
     const facts = { "sponsor.custodianName": "Pat Custodian", "sponsor.custodianLicenseNumber": "CUS-4471" }
     const w = buildPortalWorksheet(buildApplicationValues(facts, {} as WizardAnswers, {}), {}, { licenseTrack: "carry_guard" })

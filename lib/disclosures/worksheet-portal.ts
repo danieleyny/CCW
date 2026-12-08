@@ -205,7 +205,11 @@ export function buildPortalWorksheet(
     // number, so they are emitted as required (red when empty), not optional.
     // Only guard tracks see this block on the portal; other licence types never do.
     ...(isGuardTrack(ctx.licenseTrack)
-      ? [f("Gun Custodian — Name", s(v.custodianName)), f("Gun Custodian — License Number", s(v.custodianLicenseNumber))]
+      ? [
+          f("Gun Custodian — Name", s(v.custodianName)),
+          f("Gun Custodian — License Number", s(v.custodianLicenseNumber)),
+          ...(v.custodianFromApplicant ? [attention("Gun custodian — verification", "These details include applicant-provided information. Confirm them with the applicant and employer before relying on them.")] : []),
+        ]
       : []),
   ])
 
@@ -231,14 +235,16 @@ export function buildPortalWorksheet(
   // titles this "Other Licenses" (step 5); Special Carry titles it "Additional licenses"
   // (step 6, after the out-of-city screen). Built once so the two never drift.
   const otherLicenses = asRecords(v.otherLicenses)
+  const guardTrack = isGuardTrack(ctx.licenseTrack)
   const licenseFields = [
-    f("Do you have other licenses?", otherLicenses.length ? "Yes" : "No", { optional: true }),
+    f("Do you have other licenses?", otherLicenses.length ? "Yes" : guardTrack ? (v.hasOtherLicense === true ? "Yes" : v.hasOtherLicense === false ? "No" : "") : "No", { optional: !guardTrack }),
+    ...(guardTrack && v.hasOtherLicense === true && !otherLicenses.length ? [attention("Other license details", "A license was indicated, but no license details are listed. Confirm the complete information with the applicant.")] : []),
     ...otherLicenses.flatMap((l, i) => [
-      f(`Licence ${i + 1} — Number`, s(l.number), { optional: true }),
-      f(`Licence ${i + 1} — Issuing Agency`, s(l.agency), { optional: true }),
-      f(`Licence ${i + 1} — State & County`, s(l.stateCounty), { optional: true }),
-      f(`Licence ${i + 1} — Date Issued`, portalDate(s(l.issuedOn)), { optional: true }),
-      f(`Licence ${i + 1} — Expiration`, portalDate(s(l.expiresOn)), { optional: true }),
+      f(`Licence ${i + 1} — Number`, s(l.number), { optional: !isGuardTrack(ctx.licenseTrack) }),
+      f(`Licence ${i + 1} — Issuing Agency`, s(l.agency), { optional: !isGuardTrack(ctx.licenseTrack) }),
+      f(`Licence ${i + 1} — State & County`, s(l.stateCounty), { optional: !isGuardTrack(ctx.licenseTrack) }),
+      f(`Licence ${i + 1} — Date Issued`, portalDate(s(l.issuedOn)), { optional: !isGuardTrack(ctx.licenseTrack) }),
+      f(`Licence ${i + 1} — Expiration`, portalDate(s(l.expiresOn)), { optional: !isGuardTrack(ctx.licenseTrack) }),
     ]),
   ]
   put("other_licenses", licenseFields)
@@ -265,12 +271,12 @@ export function buildPortalWorksheet(
   // Existing Guns
   const firearms = asRecords(v.firearms)
   put("existing_guns", [
-    f("Do you currently own any handguns or rifle/shotguns?", firearms.length ? "Yes" : "No", { optional: true }),
+    f("Do you currently own any handguns or rifle/shotguns?", firearms.length ? "Yes" : guardTrack ? "" : "No", { optional: !guardTrack }),
     ...firearms.flatMap((g, i) => [
-      f(`Firearm ${i + 1} — Make`, s(g.make), { optional: true }),
-      f(`Firearm ${i + 1} — Model`, s(g.model), { optional: true }),
-      f(`Firearm ${i + 1} — Caliber`, s(g.caliber), { optional: true }),
-      f(`Firearm ${i + 1} — Serial`, s(g.serial), { optional: true }),
+      f(`Firearm ${i + 1} — Make`, s(g.make), { optional: !isGuardTrack(ctx.licenseTrack) }),
+      f(`Firearm ${i + 1} — Model`, s(g.model), { optional: !isGuardTrack(ctx.licenseTrack) }),
+      f(`Firearm ${i + 1} — Caliber`, s(g.caliber), { optional: !isGuardTrack(ctx.licenseTrack) }),
+      f(`Firearm ${i + 1} — Serial`, s(g.serial), { optional: !isGuardTrack(ctx.licenseTrack) }),
       // Portal modal: "Is this firearm licensed?" (Yes/No, required), then the
       // License/Permit Number ONLY when Yes — a real conditional, not a visible optional.
       f(`Firearm ${i + 1} — Is this firearm licensed?`, s(g.licensed)),
@@ -306,7 +312,12 @@ export function buildPortalWorksheet(
         // A real not-applicable state — only when genuinely unanswered AND the portal
         // wouldn't ask it. An actual Yes/No always wins over N/A.
         if (raw == null) {
-          if (q.conditionalOnYesOf === 5 && !isYes(disclosures.q5)) return [na(`${q.no}. ${q.text}`, "only asked if Q5 is Yes")]
+          if (q.conditionalOnYesOf === 5 && !isYes(disclosures.q5)) {
+            if (ctx.licenseTrack === "carry_guard" && isNo(disclosures.q5)) {
+              return [attention(`${q.no}. ${q.text}`, "NYPD's Carry Guard screen says this follows a Yes to Q5, but its validation required a response even after No. Confirm how to proceed with NYPD; do not assume an answer.")]
+            }
+            return [na(`${q.no}. ${q.text}`, "only asked if Q5 is Yes")]
+          }
           if (q.leoOnly && !ctx.leo) return [na(`${q.no}. ${q.text}`, "law-enforcement applicants only")]
         }
         const answer = isYes(raw) ? "Yes" : isNo(raw) ? "No" : ""

@@ -100,9 +100,11 @@ export function buildApplicationValues(
     // Gun custodian — the employer's, NOT the applicant's. Portal step 3 ends with
     // "Please provide your employer's Gun Custodian information" and BOTH fields are
     // required, so a Carry Guard application cannot be submitted without them. They are
-    // sponsor-owned facts (set once at sponsor provisioning) and resolve sponsor-first.
-    custodianName: f("sponsor.custodianName"),
-    custodianLicenseNumber: f("sponsor.custodianLicenseNumber"),
+    // Sponsor facts take precedence; applicant-supplied details are an unverified
+    // fallback on guard tracks and must be confirmed with the employer.
+    custodianName: f("sponsor.custodianName") || (opts.licenseTrack === "carry_guard" || opts.licenseTrack === "special_carry_guard" ? intake.guardCustodianName ?? "" : ""),
+    custodianLicenseNumber: f("sponsor.custodianLicenseNumber") || (opts.licenseTrack === "carry_guard" || opts.licenseTrack === "special_carry_guard" ? intake.guardCustodianLicenseNumber ?? "" : ""),
+    custodianFromApplicant: (opts.licenseTrack === "carry_guard" || opts.licenseTrack === "special_carry_guard") && ((!f("sponsor.custodianName") && !!intake.guardCustodianName) || (!f("sponsor.custodianLicenseNumber") && !!intake.guardCustodianLicenseNumber)),
     priorLicenseNumber: f("applicant.priorLicenseNumber"),
     // Licence type — best effort, applicant confirms.
     licenseType: premises ? "Premises" : LICENSE_TYPE_BY_TRACK[opts.licenseTrack ?? ""] ?? "",
@@ -151,6 +153,7 @@ export function buildApplicationValues(
     // Portal record tables with no scalar home (intake).
     firearms: intake.firearms ?? [],
     otherLicenses: intake.otherLicenses ?? [],
+    hasOtherLicense: intake.hasOtherLicense,
     // Letter of Necessity (page 4) — the six statements, from LON-01.
     lop1: String(lon.lop1 ?? ""),
     lop2: String(lon.lop2 ?? ""),

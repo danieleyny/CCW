@@ -126,6 +126,19 @@ const DESKTOP_CONCIERGE: Item[] = [
   { href: "/portal/appeal", label: "Appeal", icon: Scale },
 ]
 
+// Paid direct-enrollment guard cases keep their own workspace and payment gate,
+// but use the same desktop tabs and mobile More sheet as the other paths.
+const PRIMARY_GUARD: Item[] = [
+  { href: "/portal/armed-guard", label: "My workspace", icon: Home, exact: true },
+  { href: "/portal/intake", label: "My intake", icon: ListChecks },
+  { href: "/portal/armed-guard#documents", label: "Documents", icon: Upload },
+  { href: "/portal/messages", label: "Messages", icon: MessageCircle },
+]
+const MORE_GUARD: MoreItem[] = [
+  { href: "/portal/profile", label: "Profile & your data", icon: ShieldCheck, status: "Account, password & privacy" },
+]
+const DESKTOP_GUARD: Item[] = [...PRIMARY_GUARD]
+
 const UPGRADE_ITEM: MoreItem = {
   href: "/portal/upgrade",
   label: "Upgrade to Concierge",
@@ -151,15 +164,17 @@ export function PortalTopNav({
   concierge = false,
   brand = "gln",
   assistantAvailable = false,
+  guard = false,
 }: {
   concierge?: boolean
   brand?: BrandKey
   assistantAvailable?: boolean
+  guard?: boolean
 }) {
   const isActive = useActive()
   const { messages } = usePortalI18n()
   const shell = messages.shell
-  const baseItems = concierge ? DESKTOP_CONCIERGE : brand === "fl" ? [...DESKTOP, UPGRADE_ITEM] : DESKTOP
+  const baseItems = guard ? DESKTOP_GUARD : concierge ? DESKTOP_CONCIERGE : brand === "fl" ? [...DESKTOP, UPGRADE_ITEM] : DESKTOP
   const items = assistantAvailable ? [...baseItems, ASSISTANT_ITEM] : baseItems
   return (
     <nav aria-label={shell.primary} className="portal-v2-top-nav hidden border-t border-hairline md:block">
@@ -194,18 +209,20 @@ export function PortalBottomNav({
   concierge = false,
   brand = "gln",
   assistantAvailable = false,
+  guard = false,
 }: {
   unread?: number
   concierge?: boolean
   brand?: BrandKey
   assistantAvailable?: boolean
+  guard?: boolean
 }) {
   const isActive = useActive()
   const [moreOpen, setMoreOpen] = useState(false)
   const { messages } = usePortalI18n()
   const shell = messages.shell
-  const primary = concierge ? PRIMARY_CONCIERGE : PRIMARY
-  const baseMore = concierge ? MORE_CONCIERGE : brand === "fl" ? [...MORE, UPGRADE_ITEM] : MORE
+  const primary = guard ? PRIMARY_GUARD : concierge ? PRIMARY_CONCIERGE : PRIMARY
+  const baseMore = guard ? MORE_GUARD : concierge ? MORE_CONCIERGE : brand === "fl" ? [...MORE, UPGRADE_ITEM] : MORE
   const more = assistantAvailable ? [ASSISTANT_ITEM, ...baseMore] : baseMore
   const moreActive = more.some((m) => isActive(m.href, m.exact))
 

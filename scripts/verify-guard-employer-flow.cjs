@@ -7,8 +7,9 @@ const { createClient } = require("@supabase/supabase-js")
 const { PDFDocument } = require("pdf-lib")
 
 async function main() {
-  const status = JSON.parse(execFileSync("supabase", ["status", "--output", "json"], { encoding: "utf8" }))
-  if (status.API_URL !== "http://127.0.0.1:54321") throw Error("Refusing a non-local database")
+  const workdirArgs = process.env.QA_SUPABASE_WORKDIR ? ["--workdir", process.env.QA_SUPABASE_WORKDIR] : []
+  const status = JSON.parse(execFileSync("supabase", ["status", "--output", "json", ...workdirArgs], { encoding: "utf8" }))
+  if (!["http://127.0.0.1:54321", "http://127.0.0.1:55321"].includes(status.API_URL)) throw Error("Refusing a non-local database")
   const suffix = `-employer${randomBytes(5).toString("hex")}`
   const applicant = `se2018+applicant${suffix}@gmail.com`
   const seededRep = `se2018+sponsor${suffix}@gmail.com`
@@ -72,6 +73,10 @@ async function main() {
 
     const worker = await browser.newPage()
     await signIn(worker, applicant, seed.applicant.tempPassword, "/portal/armed-guard")
+    await worker.getByText("Your armed guard workspace", { exact: true }).waitFor()
+    await worker.getByRole("link", { name: /My intake/ }).first().waitFor()
+    await worker.getByText("What documents should I start gathering?").waitFor()
+    console.log("PASS paid guard workspace and document guidance render for the applicant")
     await worker.getByText("Your sponsor needs your OK").waitFor()
     await worker.getByRole("link", { name: /Review & decide/ }).click()
     await worker.waitForURL("**/portal/sponsor")
@@ -102,6 +107,20 @@ async function main() {
     await employer.getByRole("heading", { name: "Your company packet" }).waitFor({ timeout: 30000 })
     console.log("PASS employer completed its company profile and opened its packet")
 
+    await worker.goto("http://localhost:3134/portal/armed-guard")
+    await worker.getByRole("heading", { name: "Your application checklist" }).waitFor({ timeout: 30000 })
+    if (process.env.QA_SCREENSHOT_DIR) await worker.screenshot({ path: `${process.env.QA_SCREENSHOT_DIR}/guard-desktop.png`, fullPage: false })
+    console.log("PASS applicant can see the prepared guard checklist")
+    await worker.goto("http://localhost:3134/portal/people?tab=references")
+    await worker.waitForURL("**/portal/people?tab=references")
+    await worker.getByRole("tab", { name: /references/i }).waitFor()
+    await worker.goto("http://localhost:3134/portal/people?tab=household")
+    await worker.waitForURL("**/portal/people?tab=household")
+    await worker.getByRole("tab", { name: /household/i }).waitFor()
+    console.log("PASS shared reference and household roster destinations are reachable")
+    await worker.goto("http://localhost:3134/portal/sponsor")
+    await worker.getByRole("button", { name: "Withdraw access" }).waitFor()
+
     const popupPromise = employer.waitForEvent("popup", { timeout: 30000 })
     await employer.getByRole("button", { name: "Pre-filled form" }).click()
     let popup
@@ -131,6 +150,16 @@ async function main() {
     const saved = await checked(admin.from("documents").select("id,status,req_code,file_path").eq("case_id", caseId).eq("req_code", "SPN-02").single())
     if (saved.status !== "pending" || !saved.file_path) throw Error("Employer upload was not attached for review")
     console.log("PASS employer upload attaches to the correct case for staff review")
+
+    const repUsers = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 })
+    if (repUsers.error) throw repUsers.error
+    const repId = repUsers.data.users.find(user => user.email === rep)?.id
+    if (!repId) throw Error("Test representative not found")
+    const audited = await checked(admin.from("activity_log").select("action,actor").eq("case_id", caseId).in("action", ["sponsor.company_profile_saved", "sponsor.company_form_prefilled", "sponsor.document_uploaded"]))
+    for (const action of ["sponsor.company_profile_saved", "sponsor.company_form_prefilled", "sponsor.document_uploaded"]) {
+      if (!audited.some(row => row.action === action && row.actor === repId)) throw Error(`Missing or incorrectly attributed audit event: ${action}`)
+    }
+    console.log("PASS company profile, form and upload actions are attributed to the employer")
 
     await staff.goto(`http://localhost:3134/admin/cases/${caseId}?tab=documents`)
     const reviewGroup = staff.locator("section").filter({ hasText: "SPN-02" }).first()

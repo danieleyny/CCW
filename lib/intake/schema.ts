@@ -168,6 +168,8 @@ export const wizardAnswersSchema = z
     guardContactEmail: z.string().max(254).optional(),
     guardContactPhone: z.string().max(40).optional(),
     guardContactPermission: z.enum(["yes", "no", "unsure"]).optional(),
+    guardCustodianName: z.string().max(200).optional(),
+    guardCustodianLicenseNumber: z.string().max(120).optional(),
     guardFullName: z.string().max(200).optional(),
     // Step 3 — household & safeguard
     cohabitants: z.array(cohabitantSchema).max(20).optional(),

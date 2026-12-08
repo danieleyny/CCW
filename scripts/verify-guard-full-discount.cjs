@@ -6,8 +6,9 @@ const { chromium } = require("@playwright/test")
 const { createClient } = require("@supabase/supabase-js")
 
 async function run() {
-  const status = JSON.parse(execFileSync("supabase", ["status", "--output", "json"], { encoding: "utf8" }))
-  if (status.API_URL !== "http://127.0.0.1:54321") throw new Error("Refusing non-local database")
+  const workdirArgs = process.env.QA_SUPABASE_WORKDIR ? ["--workdir", process.env.QA_SUPABASE_WORKDIR] : []
+  const status = JSON.parse(execFileSync("supabase", ["status", "--output", "json", ...workdirArgs], { encoding: "utf8" }))
+  if (!["http://127.0.0.1:54321", "http://127.0.0.1:55321"].includes(status.API_URL)) throw new Error("Refusing non-local database")
   const admin = createClient(status.API_URL, status.SERVICE_ROLE_KEY, { auth: { persistSession: false } })
   const fingerprint = createHash("sha256").update("LOCAL-GUARD-FULL").digest("hex")
   const emails = [0, 1].map(() => `guard-comp-${randomUUID()}@example.test`)
@@ -15,8 +16,18 @@ async function run() {
   let cleanupError
   try {
     for (let i = 0; i < emails.length; i++) {
-      const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+      // This harness uses a production build with an HTTP loopback Supabase, which
+      // production CSP intentionally blocks. Bypass CSP only in this isolated
+      // browser test; deployed CSP remains unchanged and needs separate coverage.
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, bypassCSP: true })
       const page = await context.newPage()
+      page.on("requestfailed", request => {
+        const url = new URL(request.url())
+        console.error("Local browser request failed:", url.origin, request.failure()?.errorText)
+      })
+      page.on("console", message => {
+        if (message.type() === "error") console.error("Local browser error:", message.text().slice(0, 250))
+      })
       await page.goto("http://localhost:3134/armed-guard-interest")
       await page.getByLabel("Your email address").fill(emails[i])
       await page.getByLabel("Create password").fill("example-password-123")
@@ -34,11 +45,24 @@ async function run() {
         if (client.error) throw client.error
         const payment = await admin.from("payments").select("amount_cents, status, stripe_session_id").eq("client_id", client.data.id).single()
         if (payment.error || payment.data.amount_cents !== 0 || payment.data.status !== "paid" || payment.data.stripe_session_id !== null) throw new Error("Waiver payment state mismatch")
+        // Prove the credentials work in a fresh session, rather than relying on
+        // the session created automatically by signup.
+        await context.clearCookies()
+        await page.goto("http://localhost:3134/auth/login?redirect=%2Fportal%2Farmed-guard")
+        await page.locator("#email").fill(emails[i])
+        await page.locator("input[name=password]").fill("example-password-123")
+        await page.getByRole("button", { name: "Sign in", exact: true }).click()
+        await page.waitForURL("**/portal/armed-guard", { timeout: 30000 })
+        console.log("PASS newly created guard account signs in with its own credentials")
         await page.goto("http://localhost:3134/portal/armed-guard")
-        await page.getByRole("heading", { name: "Your armed guard workspace" }).waitFor({ timeout: 15000 })
+        await page.getByText("Your armed guard workspace", { exact: true }).waitFor({ timeout: 15000 })
         await page.getByRole("heading", { name: "Employer paperwork" }).waitFor()
+        if (process.env.QA_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.QA_SCREENSHOT_DIR}/guard-mobile.png`, fullPage: false })
         if (process.env.GUARD_WAIVER_ONLY !== "1") {
         const uploads = [
+          ["Proof of residence, if available", "proof_residence", "assets/form-templates/forms-company.pdf"],
+          ["Social Security card, if available", "social_security_card", "assets/form-templates/forms-company.pdf"],
+          ["New York lifetime driving abstract, if available", "driving_abstract", "assets/form-templates/forms-company.pdf"],
           ["Company Carry Guard application", "carry_guard_company_form", "assets/form-templates/forms-company.pdf"],
           ["Employer letter of necessity", "letter_of_necessity", "assets/form-templates/letter-of-necessity.pdf"],
           ["20-hour worksheet", "sponsor_hours_worksheet", "assets/form-templates/forms-company.pdf"],
@@ -53,24 +77,40 @@ async function run() {
           const viewUrl = await card.getByRole("link", { name: "View" }).getAttribute("href")
           if (!viewUrl || !(await page.request.get(viewUrl)).ok()) throw new Error(`${label}: uploaded document could not be viewed`)
         }
-        // Seed synthetic answers to reach the final screen, then actually submit
-        // that screen through the browser. This does not exercise each input field.
+        // Complete the synthetic intake through its real UI, including employer
+        // contact and custodian information. Nothing is sent to NYPD.
         const enrollment = await admin.from("armed_guard_enrollments").select("case_id").eq("client_id", client.data.id).single()
         if (enrollment.error) throw enrollment.error
         const caseId = enrollment.data.case_id
-        const answers = {
-          dob: "1990-01-01", residence: "nyc", legalState: "NY", guardFullName: "Synthetic Test Applicant",
-          guardEmployerName: "Example Security", guardEmployerSupport: "yes", otherPistolLicense: false,
-          questionnaireVersion: "nypd_portal_v1",
-          questionnaire: [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(no => ({ no, yes: false })),
-        }
-        const seeded = await admin.from("intake_sessions").upsert({ case_id: caseId, current_step: 6, answers }, { onConflict: "case_id" })
-        if (seeded.error) throw seeded.error
         await page.goto("http://localhost:3134/portal/intake")
+        await page.getByLabel("Birth month").selectOption("01")
+        await page.getByLabel("Birth day").fill("01")
+        await page.getByLabel("Birth year").fill("1990")
+        await page.getByLabel("Residence", { exact: true }).selectOption("nyc")
+        await page.getByPlaceholder("Company name, if known").fill("Example Security")
+        await page.getByLabel("Employer contact name").fill("Example Representative")
+        await page.getByLabel("Employer contact email").fill("representative@example.test")
+        await page.getByLabel("Company gun custodian's name").fill("Example Custodian")
+        await page.getByLabel("Gun custodian's license number").fill("EXAMPLE-123")
+        await page.getByLabel("Permission to contact employer").selectOption("no")
+        await page.getByLabel("Employer support").selectOption("yes")
+        await page.getByLabel("Other pistol license").selectOption("no")
+        await page.getByRole("button", { name: /^Next:/ }).click()
+        await page.getByLabel("Full name as shown on your ID").fill("Synthetic Test Applicant")
+        await page.getByRole("button", { name: /^Next:/ }).click()
+        await page.getByRole("heading", { name: "Household & safeguard" }).waitFor()
+        await page.getByRole("button", { name: /^Next:/ }).click()
+        await page.getByText("NYPD disclosures", { exact: false }).first().waitFor()
+        const groups = page.getByRole("radiogroup")
+        for (let j = 0; j < await groups.count(); j++) await groups.nth(j).getByRole("radio", { name: "No", exact: true }).click()
+        await page.getByRole("button", { name: /^Next:/ }).click()
+        await page.getByRole("heading", { name: "Carry-specific & history" }).waitFor()
+        await page.getByRole("button", { name: /^Next:/ }).click()
         await page.getByRole("button", { name: "Complete my intake" }).click()
         await page.getByText("Your intake is complete").first().waitFor({ timeout: 30000 })
-        const saved = await admin.from("intake_sessions").select("completed_at").eq("case_id", caseId).single()
+        const saved = await admin.from("intake_sessions").select("completed_at,answers").eq("case_id", caseId).single()
         if (saved.error || !saved.data.completed_at) throw saved.error ?? new Error("Intake was not marked complete")
+        if (saved.data.answers.guardCustodianName !== "Example Custodian" || saved.data.answers.guardCustodianLicenseNumber !== "EXAMPLE-123" || saved.data.answers.guardContactPermission !== "no") throw new Error("Employer contact or custodian details did not round-trip")
         const tasks = await admin.from("tasks").select("id").eq("case_id", caseId).eq("title", "Review armed guard intake and employer")
         if (tasks.error || tasks.data.length !== 1) throw tasks.error ?? new Error("Guard intake review task missing or duplicated")
         const kase = await admin.from("cases").select("license_track").eq("id", caseId).single()
@@ -81,7 +121,7 @@ async function run() {
       }
       await context.close()
     }
-    console.log(process.env.GUARD_WAIVER_ONLY === "1" ? "PASS: $0 code, direct intake, workspace and one-use rejection; uploads not tested" : "PASS: $0 code, direct intake, three uploads and views, seeded final-step submission, employer hold, task, and one-use rejection; no Stripe checkout")
+    console.log(process.env.GUARD_WAIVER_ONLY === "1" ? "PASS: $0 code, account login, direct intake, workspace and one-use rejection; uploads not tested" : "PASS: $0 code, account login, six uploads and views, all intake steps, employer hold, task, and one-use rejection; no Stripe checkout")
   } finally {
     await browser.close()
     for (const email of emails) {

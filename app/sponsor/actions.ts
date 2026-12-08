@@ -5,7 +5,6 @@ import { requireRole } from "@/lib/auth"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { loadSponsorCase } from "@/lib/sponsor/queries"
-import { logActivity } from "@/lib/activity"
 import { fillTemplate } from "@/lib/forms/fill"
 import { sniffFileType } from "@/lib/files/magic"
 
@@ -22,6 +21,40 @@ import { sniffFileType } from "@/lib/files/magic"
 
 const sanitize = (name: string) =>
   name.replace(/[^\w.\- ]+/g, "_").replace(/\s+/g, "_").slice(-120) || "upload"
+
+/** Sponsors cannot insert case-scoped activity through case_visible: that policy
+ * intentionally denies them direct case access. Recheck their consented, bound
+ * sponsorship with their own RLS-scoped client before writing only these
+ * server-selected audit events. Never accept the actor from the browser. */
+async function logSponsorCaseActivity(input: {
+  action: "sponsor.document_uploaded" | "sponsor.company_form_prefilled" | "sponsor.company_profile_saved"
+  caseId: string
+  entity: "case" | "document"
+  entityId: string
+  reqCode?: string
+}): Promise<void> {
+  try {
+    const { userId } = await requireRole(["sponsor"])
+    if (!await loadSponsorCase(input.caseId)) {
+      console.error("[sponsor activity] access no longer available")
+      return
+    }
+    // Service role is necessary only for this append: sponsors have no direct
+    // case grant. Scope and actor were verified above with the caller's session.
+    const admin = createAdminClient()
+    const { error } = await admin.from("activity_log").insert({
+      actor: userId,
+      action: input.action,
+      case_id: input.caseId,
+      entity: input.entity,
+      entity_id: input.entityId,
+      detail: input.reqCode ? { req_code: input.reqCode } : {},
+    })
+    if (error) console.error("[sponsor activity] failed to log", { code: error.code })
+  } catch (error) {
+    console.error("[sponsor activity] failed to log", { kind: error instanceof Error ? error.name : "unknown" })
+  }
+}
 
 /** Open a full-scope applicant document: the RPC checks access AND logs the read. */
 export async function openSponsorDocument(documentId: string): Promise<{ url?: string; error?: string }> {
@@ -121,12 +154,12 @@ export async function uploadSponsorDocument(formData: FormData): Promise<{ ok?: 
     req_code: reqCode,
     action: "upload",
   })
-  await logActivity({
+  await logSponsorCaseActivity({
     action: "sponsor.document_uploaded",
     caseId,
     entity: "document",
     entityId: documentId,
-    detail: { req_code: reqCode },
+    reqCode,
   })
 
   revalidatePath(`/sponsor/${caseId}`)
@@ -202,7 +235,7 @@ export async function prepareSponsorForm(caseId: string): Promise<{ url?: string
     .upload(path, Buffer.from(filled.bytes), { contentType: "application/pdf", upsert: true })
   if (upErr) return { error: "Couldn't prepare the form." }
   const { data: signed } = await admin.storage.from("documents").createSignedUrl(path, 300)
-  await logActivity({ action: "sponsor.company_form_prefilled", caseId, entity: "case", entityId: caseId })
+  await logSponsorCaseActivity({ action: "sponsor.company_form_prefilled", caseId, entity: "case", entityId: caseId })
   return { url: signed?.signedUrl }
 }
 
@@ -276,7 +309,7 @@ export async function saveCompanyProfile(formData: FormData): Promise<{ ok?: tru
     .eq("req_code", "SPN-05")
   if (custodian.error) return { error: "Your company profile was saved, but the custodian item needs review. Please contact our team." }
 
-  await logActivity({ action: "sponsor.company_profile_saved", caseId, entity: "case", entityId: caseId })
+  await logSponsorCaseActivity({ action: "sponsor.company_profile_saved", caseId, entity: "case", entityId: caseId })
   revalidatePath(`/sponsor/${caseId}`)
   return { ok: true }
 }

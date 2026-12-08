@@ -109,7 +109,7 @@ export function IntakeReview({ intake }: { intake: IntakeData | null }) {
         <Row label="Current unlawful drug use" value={yn(a.prohibitorUnlawfulDrug)} />
       </Section>
 
-      {(a.guardFullName || a.guardEmployerName || a.guardEmployerSupport || a.guardContactName || a.guardContactRole || a.guardContactEmail || a.guardContactPhone || a.guardContactPermission || a.homeCountyPistolLicense || a.nycAssignment !== undefined || a.otherPistolLicense !== undefined) && (
+      {(a.guardFullName || a.guardEmployerName || a.guardEmployerSupport || a.guardContactName || a.guardContactRole || a.guardContactEmail || a.guardContactPhone || a.guardContactPermission || a.guardCustodianName || a.guardCustodianLicenseNumber || a.homeCountyPistolLicense || a.nycAssignment !== undefined || a.otherPistolLicense !== undefined) && (
         <Section title="Armed guard — applicant-provided information">
           <Row label="Name provided by applicant" value={dash(a.guardFullName)} />
           <Row label="Employer" value={dash(a.guardEmployerName)} />
@@ -118,6 +118,8 @@ export function IntakeReview({ intake }: { intake: IntakeData | null }) {
           <Row label="Contact email" value={dash(a.guardContactEmail)} />
           <Row label="Contact phone" value={dash(a.guardContactPhone)} />
           <Row label="Permission to contact about paperwork" value={dash(a.guardContactPermission)} />
+          <Row label="Gun custodian — applicant provided" value={dash(a.guardCustodianName)} />
+          <Row label="Gun custodian license — applicant provided" value={dash(a.guardCustodianLicenseNumber)} />
           <Row label="Employer support" value={dash(a.guardEmployerSupport)} />
           <Row label="NYC work assignment" value={yn(a.nycAssignment)} />
           <Row label="Home-county pistol license" value={dash(a.homeCountyPistolLicense)} />

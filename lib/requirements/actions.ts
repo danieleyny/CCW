@@ -335,7 +335,7 @@ export const REQUIREMENT_ACTIONS: Record<string, RequirementAction> = {
     manageHref: "/portal/people?tab=references",
     documentType: "reference_letter",
     notarize: true,
-    help: "Two non-family character references for a premises license. Each gets a private link to write and notarize their letter.",
+    help: "Two non-family character references. Each gets a private link to write and notarize their letter.",
   },
   "LON-01": {
     conciergeScope: "full",

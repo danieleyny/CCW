@@ -3,7 +3,7 @@
  * Self-Guided → intake; Full Concierge → never intake (we fill it out for them).
  */
 import { describe, expect, it } from "vitest"
-import { decideOnboardingRedirect } from "@/lib/portal/intake-gate"
+import { decideOnboardingRedirect, guardChecklistDestination } from "@/lib/portal/intake-gate"
 import type { CaseStageKey } from "@/config/stages"
 
 const base = {
@@ -76,5 +76,15 @@ describe("decideOnboardingRedirect", () => {
     expect(
       decideOnboardingRedirect({ ...base, isSponsored: true, hasAttorneyReview: true })
     ).toBeNull()
+  })
+})
+
+describe("guard checklist destinations", () => {
+  it("allows the shared people roster without opening unrelated portal routes", () => {
+    expect(guardChecklistDestination("/portal/people")).toBe(true)
+    expect(guardChecklistDestination("/portal/people/something")).toBe(true)
+    for (const path of ["/portal/people-other", "/portal/details", "/portal/checklist", "/portal/forms"]) {
+      expect(guardChecklistDestination(path)).toBe(false)
+    }
   })
 })

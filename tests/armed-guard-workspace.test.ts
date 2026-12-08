@@ -80,6 +80,14 @@ describe("guard portal safeguards", () => {
     const review = readFileSync("components/admin/intake-review.tsx", "utf8")
     for (const key of Object.keys(raw)) expect(review).toContain(`a.${key}`)
   })
+  it("retains separate optional gun-custodian details for staff review", () => {
+    const raw = { guardCustodianName: "Example Custodian", guardCustodianLicenseNumber: "EX-123" }
+    expect(wizardAnswersSchema.parse(raw)).toMatchObject(raw)
+    expect(wizardAnswersSchema.parse({}).guardCustodianName).toBeUndefined()
+    const review = readFileSync("components/admin/intake-review.tsx", "utf8")
+    for (const key of Object.keys(raw)) expect(review).toContain(`a.${key}`)
+    expect(wizardAnswersSchema.safeParse({ guardCustodianLicenseNumber: "x".repeat(121) }).success).toBe(false)
+  })
   it("provides guidance and an upload option for the child-support certification", () => {
     const page = readFileSync("app/portal/armed-guard/page.tsx", "utf8")
     expect(page).toContain('type: "child_support_cert"')
@@ -103,5 +111,14 @@ describe("guard portal safeguards", () => {
   it("checks paid access before rendering the guard workspace or recording documents", () => {
     expect(readFileSync("app/portal/armed-guard/page.tsx", "utf8")).toContain("!access.allowed")
     expect(readFileSync("app/portal/actions.ts", "utf8")).toContain("guardCaseAccess(input.caseId)")
+  })
+  it("keeps guard navigation on supported destinations, not the CCW path selector", () => {
+    const nav = readFileSync("components/portal/portal-nav.tsx", "utf8")
+    const guardNav = nav.slice(nav.indexOf("const PRIMARY_GUARD"), nav.indexOf("const UPGRADE_ITEM"))
+    expect(guardNav).toContain("/portal/armed-guard#documents")
+    expect(guardNav).toContain("/portal/intake")
+    expect(guardNav).toContain("/portal/messages")
+    expect(guardNav).not.toContain("/portal/license-path")
+    expect(guardNav).not.toContain('href: "/portal/forms"')
   })
 })

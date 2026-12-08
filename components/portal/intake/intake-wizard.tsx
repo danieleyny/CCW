@@ -883,6 +883,18 @@ function StepEligibility({
               <Input aria-label="Employer contact phone" type="tel" autoComplete="off" value={a.guardContactPhone ?? ""} onChange={(e) => patch({ guardContactPhone: e.target.value })} placeholder="Phone, if known" />
             </Field>
           </div>
+          <details className="rounded-md border border-hairline bg-surface-2/30 p-3 text-sm">
+            <summary className="cursor-pointer font-semibold">Who is the gun custodian?</summary>
+            <p className="mt-2 text-text-mid">NYPD&apos;s Carry Guard application asks for the employer&apos;s designated gun custodian and their license number. This person may be different from your employer contact or the person who would safeguard a firearm if you were incapacitated. Ask your employer if you don&apos;t know; our team will verify the details.</p>
+          </details>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Company gun custodian's name" hint="If known; your employer can provide this later.">
+              <Input aria-label="Company gun custodian's name" autoComplete="off" value={a.guardCustodianName ?? ""} onChange={(e) => patch({ guardCustodianName: e.target.value })} />
+            </Field>
+            <Field label="Gun custodian's license number" hint="If known; our team will verify it with you.">
+              <Input aria-label="Gun custodian's license number" autoComplete="off" value={a.guardCustodianLicenseNumber ?? ""} onChange={(e) => patch({ guardCustodianLicenseNumber: e.target.value })} />
+            </Field>
+          </div>
           <Field label="May our team contact this person about employer paperwork?" hint="This does not grant access to your account or authorize sharing your private application. You can leave it unanswered and discuss it with our team.">
             <select aria-label="Permission to contact employer" className={SELECT_CLASS} value={a.guardContactPermission ?? ""} onChange={(e) => patch({ guardContactPermission: (e.target.value || undefined) as WizardAnswers["guardContactPermission"] })}>
               <option value="">Select, if known</option><option value="yes">Yes</option><option value="no">No</option><option value="unsure">I want to discuss this first</option>

@@ -174,6 +174,9 @@ export interface WizardAnswers {
   guardContactEmail?: string
   guardContactPhone?: string
   guardContactPermission?: "yes" | "no" | "unsure"
+  /** Applicant-provided, unverified employer information; never grants employer access. */
+  guardCustodianName?: string
+  guardCustodianLicenseNumber?: string
   guardFullName?: string
   outOfCityIssuedBy?: string
   outOfCityCounty?: string
