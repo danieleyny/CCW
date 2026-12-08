@@ -1,11 +1,9 @@
 import Link from "next/link"
-import { redirect } from "next/navigation"
 import { requireRole } from "@/lib/auth"
 import { createClient } from "@/lib/supabase/server"
 import { hasRecentOtp } from "@/lib/armed-guard/identity"
 import { GuardEnrollmentForm } from "@/components/portal/guard-enrollment-form"
 import { GuardCheckoutCard } from "@/components/portal/armed-guard/guard-checkout-card"
-import styles from "@/components/portal/armed-guard/guard-checkout.module.css"
 import { GuardResumeButton } from "@/components/portal/guard-resume-button"
 import { guardCaseAccess } from "@/lib/armed-guard/access"
 import { getMyCase } from "@/lib/portal"
@@ -17,6 +15,8 @@ import { GuardPaymentPending } from "@/components/portal/armed-guard/guard-payme
 import { shouldOpenGuardIntake } from "@/lib/armed-guard/post-payment"
 import { isApplicantEmployerEvidence } from "@/lib/armed-guard/employer-evidence"
 import { SponsorBanner } from "@/components/portal/sponsor/sponsor-banner"
+import { GuardPortalStage } from "@/components/portal/armed-guard/guard-portal-stage"
+import { GuardPaymentDone } from "@/components/portal/armed-guard/guard-payment-done"
 
 export const metadata = { title: "Armed guard enrollment" }
 
@@ -32,13 +32,13 @@ export default async function ArmedGuardPage({ searchParams }: { searchParams: P
     const [{ data: user }, { data: claims }] = await Promise.all([db.auth.getUser(), db.auth.getClaims()])
     const verified = user.user?.id === auth.userId && !!user.user.email && !user.user.phone &&
       claims?.claims.sub === auth.userId && hasRecentOtp(claims?.claims.amr)
-    if (!verified) return <div className="mx-auto max-w-xl space-y-4"><h1 className="font-display text-3xl">Armed guard enrollment</h1>
+    if (!verified) return <GuardPortalStage mode="pay"><div className="space-y-4"><h2>Armed guard enrollment</h2>
       <p>Continue setting up your armed guard account and payment. Government and training fees are separate.</p>
-      <GuardResumeButton /></div>
-    return <div className="mx-auto max-w-xl space-y-6"><h1 className="font-display text-3xl">Set up your armed guard account</h1>
+      <GuardResumeButton /></div></GuardPortalStage>
+    return <GuardPortalStage mode="pay"><div className="space-y-6"><h2>Set up your armed guard account</h2>
       <p>Enter your name and choose a password, then continue to secure payment. The service fee is $1,000; government and training fees are separate.</p>
       <p className="text-sm text-text-mid">We&apos;ll review employer support and the appropriate application path. You submit your own application.</p>
-      <GuardEnrollmentForm /></div>
+      <GuardEnrollmentForm /></div></GuardPortalStage>
   }
 
   if (enrollment.status === "paid") {
@@ -53,7 +53,9 @@ export default async function ArmedGuardPage({ searchParams }: { searchParams: P
       db.from("case_sponsorships").select("id").eq("case_id", enrollment.case_id).is("revoked_at", null).limit(1).maybeSingle(),
     ])
     const intake = intakeResult.data
-    if (shouldOpenGuardIntake({ checkout: query.checkout, accessVerified: true, intakeComplete: !!intake?.completed_at, intakeAvailable: !intakeResult.error })) redirect("/portal/intake")
+    if (shouldOpenGuardIntake({ checkout: query.checkout, accessVerified: true, intakeComplete: !!intake?.completed_at, intakeAvailable: !intakeResult.error })) {
+      return <GuardPortalStage mode="done"><GuardPaymentDone waived={enrollment.discount_price_cents === 0} amount={enrollment.discount_price_cents ?? 100000} email={auth.email ?? ""} /></GuardPortalStage>
+    }
     const categoryResolved = !sponsorResult.error && !!sponsorResult.data && (myCase.license_track === "carry_guard" || myCase.license_track === "special_carry_guard")
     const view = categoryResolved ? await loadRequirementView(db, myCase) : null
     const hasChecklist = !!view && view.items.some((item) => !item.sponsorManaged && item.status !== "na")
@@ -116,27 +118,15 @@ export default async function ArmedGuardPage({ searchParams }: { searchParams: P
     </div>
   }
 
-  if (enrollment.status === "review") return <div className="mx-auto max-w-xl space-y-4">
-    <h1 className="font-display text-3xl">Your payment needs a review</h1>
+  if (enrollment.status === "review") return <GuardPortalStage mode="review"><div className="space-y-4">
+    <h2>Your payment needs a review</h2>
     <p>Our team needs to check the payment before you continue. Please contact us and we&apos;ll help you with the next step.</p>
     <a href="mailto:gunlicensenyc@gmail.com" className="underline">Email Gun License NYC</a>
-  </div>
+  </div></GuardPortalStage>
 
-  if (query.checkout === "return") return <GuardPaymentPending />
+  if (query.checkout === "return") return <GuardPortalStage mode="processing"><GuardPaymentPending /></GuardPortalStage>
 
   const testMode = process.env.ARMED_GUARD_TEST_ONLY === "true"
   const reservedPrice = enrollment.status === "checkout_started" ? enrollment.discount_price_cents ?? 100000 : null
-  return <div className={styles.page}>
-    <nav aria-label="Enrollment progress" className={styles.stepper}>
-      <span className={`${styles.step} ${styles.stepDone}`}><i>✓</i> Account</span><span className={styles.connector} />
-      <span className={`${styles.step} ${styles.stepNow}`} aria-current="step"><i>2</i> Payment</span><span className={styles.connector} />
-      <span className={styles.step}><i>3</i> Intake</span><span className={styles.connector} />
-      <span className={styles.step}><i>4</i> Checklist</span>
-    </nav>
-    <h1>Complete your armed guard enrollment</h1>
-    <p className={styles.lead}>One payment unlocks your armed guard workspace. After payment is confirmed, you can start your intake while our team reviews the employer paperwork.</p>
-    {testMode && <div role="status" className={styles.banner}><strong>Limited test checkout</strong>This checkout is open for a limited test. Enter the test code you were given.</div>}
-    {query.checkout === "canceled" && <div role="status" className={`${styles.banner} ${styles.bannerNeutral}`}><strong>Checkout canceled</strong>No payment was taken. You can try again whenever you&apos;re ready.</div>}
-    <GuardCheckoutCard testMode={testMode} processing={false} reservedPrice={reservedPrice} />
-  </div>
+  return <GuardPortalStage mode="pay"><GuardCheckoutCard testMode={testMode} processing={false} reservedPrice={reservedPrice} email={auth.email ?? ""} canceled={query.checkout === "canceled"} /></GuardPortalStage>
 }
