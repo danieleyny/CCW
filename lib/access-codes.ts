@@ -19,6 +19,7 @@ import { createHash, timingSafeEqual } from "node:crypto"
  *   GUARD_FULL_DISCOUNT_CODE="CODE6" (armed guard only; one use; $0)
  *   GUARD_FULL_DISCOUNT_CODE_EXTRA="CODE8" (additional one-use $0 guard code)
  *   GUARD_FULL_DISCOUNT_CODES="CODE9,CODE10" (additional one-use $0 guard codes)
+ *   CONCIERGE_FULL_WAIVER_CODE="CODE" (one-use $0 Full Concierge access)
  *   GUARD_QA_CHECKOUT_CODE="CODE7" (test-only guard checkout; one use; $0.50)
  *     priceCents — final full-payment price in cents (for example 75000)
  *     maxUses — number of distinct client cases allowed to claim it (default 1)
@@ -119,6 +120,10 @@ function parseDiscountCodes(): AccessCode[] {
 }
 
 function parseCodes(): AccessCode[] {
+  const conciergeWaiverCode = normaliseAccessCode(process.env.CONCIERGE_FULL_WAIVER_CODE ?? "")
+  const conciergeWaiver: AccessCode[] = conciergeWaiverCode
+    ? [{ code: conciergeWaiverCode, label: "CONCIERGE-WAIVER", packageKey: "full_concierge", kind: "comp", flavor: "comp", maxUses: 1 }]
+    : []
   const fullGuardDiscount: AccessCode[] = [process.env.GUARD_FULL_DISCOUNT_CODE, process.env.GUARD_FULL_DISCOUNT_CODE_EXTRA, ...(process.env.GUARD_FULL_DISCOUNT_CODES ?? "").split(",")]
     .map((value) => normaliseAccessCode(value ?? ""))
     .filter(Boolean)
@@ -127,7 +132,7 @@ function parseCodes(): AccessCode[] {
   // test mode is turned off and never changes existing customer discounts.
   const qaCode = process.env.ARMED_GUARD_TEST_ONLY === "true" ? normaliseAccessCode(process.env.GUARD_QA_CHECKOUT_CODE ?? "") : ""
   const guardQaDiscount: AccessCode[] = qaCode ? [{ code: qaCode, label: "QA", packageKey: "armed_guard", kind: "discount", flavor: "demo", priceCents: 50, maxUses: 1 }] : []
-  return [...parseCompCodes(), ...parseDiscountCodes(), ...fullGuardDiscount, ...guardQaDiscount]
+  return [...parseCompCodes(), ...parseDiscountCodes(), ...fullGuardDiscount, ...guardQaDiscount, ...conciergeWaiver]
 }
 
 /** Whether the feature is configured at all (drives whether the UI renders). */

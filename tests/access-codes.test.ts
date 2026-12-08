@@ -24,6 +24,7 @@ describe("access codes", () => {
     delete process.env.GUARD_FULL_DISCOUNT_CODES
     delete process.env.GUARD_QA_CHECKOUT_CODE
     delete process.env.ARMED_GUARD_TEST_ONLY
+    delete process.env.CONCIERGE_FULL_WAIVER_CODE
   })
 
   it("is enabled only when configured", () => {
@@ -79,6 +80,14 @@ describe("access codes", () => {
     expect(matchAccessCode("OLD-GUARD", "armed_guard")).toMatchObject({ priceCents: 50, maxUses: 1 })
     expect(matchAccessCode("NEW-GUARD", "armed_guard")).toMatchObject({ priceCents: 50, maxUses: 1 })
     expect(matchAccessCode("NEW-GUARD", "full_concierge")).toBeNull()
+  })
+
+  it("scopes the one-use concierge waiver without changing existing codes", () => {
+    process.env.CONCIERGE_FULL_WAIVER_CODE = "CONCIERGE-EXAMPLE-1234"
+    expect(matchAccessCode("CONCIERGE-EXAMPLE-1234", "full_concierge")).toMatchObject({ kind: "comp", flavor: "comp", maxUses: 1 })
+    expect(matchAccessCode("CONCIERGE-EXAMPLE-1234", "self_guided")).toBeNull()
+    expect(matchAccessCode("CONCIERGE-EXAMPLE-1234", "armed_guard")).toBeNull()
+    expect(matchAccessCode("GLNYC-DEMO-AAAA-BBBB", "full_concierge")?.flavor).toBe("demo")
   })
 
   it("keeps an existing full guard waiver while adding another one-use waiver", () => {

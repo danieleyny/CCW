@@ -159,6 +159,22 @@ export async function redeemAccessCode(_prev: RedeemResult, formData: FormData):
     return startCheckout(_prev, formData)
   }
 
+  // Bounded complimentary codes use the existing database claim lock, so a
+  // single-use waiver cannot be redeemed by two different cases. A retry for
+  // the same case is allowed if writing the payment row failed previously.
+  if (matched.maxUses) {
+    const { data: claim, error: claimError } = await admin.rpc("claim_promo_code", {
+      p_code_fingerprint: matched.fingerprint,
+      p_code_label: matched.label,
+      p_case_id: myCase.id,
+      p_client_id: myCase.client_id,
+      p_max_uses: matched.maxUses,
+    })
+    if (claimError || !claim) return { error: "Couldn't apply that code. Try again." }
+    if (claim === "exhausted") return { error: "This code has already been used." }
+    if (claim !== "claimed" && claim !== "existing") return { error: "Couldn't apply that code. Try again." }
+  }
+
   // The paid $0 row — same shape as recordOfflinePayment. $0 + the explicit
   // description means a comp can never be mistaken for revenue.
   const { error: payErr } = await admin.from("payments").insert({
