@@ -9236,3 +9236,10 @@ button.profile-shortcut:hover {
     transition: none;
   }
 }
+/* A verified guard payment return uses the same full-screen stage as checkout.
+   :has scopes this to the page that actually rendered the stage; paid
+   workspaces and every other portal page keep their normal navigation. */
+.portal-v2:has([data-guard-stage]) { background: #091128; }
+.portal-v2:has([data-guard-stage]) > .portal-v2-header,
+.portal-v2:has([data-guard-stage]) > footer { display: none; }
+.portal-v2:has([data-guard-stage]) > main { max-width: none; padding: 0; }

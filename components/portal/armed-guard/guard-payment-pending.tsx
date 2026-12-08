@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
+import styles from "./guard-payment-state.module.css"
 
 export function GuardPaymentPending() {
   const router = useRouter()
   const [delayed, setDelayed] = useState(false)
 
   useEffect(() => {
+    try { sessionStorage.setItem("gln-ag-pending", String(Date.now())) } catch { /* storage may be disabled */ }
     const interval = window.setInterval(() => router.refresh(), 3000)
     const timeout = window.setTimeout(() => {
       window.clearInterval(interval)
@@ -19,12 +21,13 @@ export function GuardPaymentPending() {
     }
   }, [router])
 
-  return <div className="mx-auto max-w-xl space-y-4" role="status" aria-live="polite">
-    <h1 className="font-display text-3xl">Checking your payment</h1>
+  return <div className={styles.state} role="status" aria-live="polite">
+    <div className={styles.spinner} aria-hidden="true" />
+    <h2>Confirming your payment…</h2>
     {delayed ? <>
       <p>Payment confirmation is taking longer than expected. Please don&apos;t pay again. Check again or contact our team for help.</p>
-      <button type="button" onClick={() => router.refresh()} className="rounded-md bg-brass px-5 py-3 font-semibold text-brand-foreground">Check again</button>
+      <button type="button" onClick={() => router.refresh()} className={styles.button}>Check again</button>
       <p><a className="underline" href="mailto:gunlicensenyc@gmail.com">Email our team</a></p>
-    </> : <p>We&apos;re confirming your payment. Your intake will open automatically as soon as it&apos;s confirmed. Please don&apos;t pay again.</p>}
+    </> : <p>This usually takes a few seconds. Please don&apos;t pay again.</p>}
   </div>
 }

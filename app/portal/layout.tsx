@@ -47,6 +47,7 @@ export default async function PortalLayout({
     : { data: null }
   const guardCheckoutMode = !!guardEnrollment && guardEnrollment.status !== "paid"
   const guardWorkspaceMode = !!guardEnrollment && guardEnrollment.status === "paid"
+  const guardStageMode = guardCheckoutMode && pathname === "/portal/armed-guard"
   const guardRedirect = guardCheckoutRedirect(pathname, guardCheckoutMode)
   if (guardRedirect) redirect(guardRedirect)
   if (myCase && !guardCheckoutMode) {
@@ -89,10 +90,10 @@ export default async function PortalLayout({
       className="portal-v2 flex min-h-svh flex-col bg-background text-foreground"
       // The tab bar's height, exposed so pages with their own sticky action bar
       // (intake) can extend their bottom padding past it.
-      style={{ "--shell-bottom": guardCheckoutMode ? "0px" : "calc(60px + env(safe-area-inset-bottom))", ...(guardCheckoutMode ? { backgroundColor: "#F7F4EE" } : {}) } as React.CSSProperties}
+      style={{ "--shell-bottom": guardCheckoutMode ? "0px" : "calc(60px + env(safe-area-inset-bottom))", ...(guardStageMode ? { backgroundColor: "#091128" } : {}) } as React.CSSProperties}
     >
       {guardCheckoutMode && <GuardCheckoutRedirect />}
-      <header
+      {!guardStageMode && <header
         className="portal-v2-header sticky top-0 z-40 border-b border-hairline"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
@@ -139,14 +140,14 @@ export default async function PortalLayout({
               brand={(myCase?.brand as BrandKey | undefined) ?? requestBrand}
               assistantAvailable={assistantAvailable}
             />}
-      </header>
+      </header>}
 
       {/* Single bottom pad: clear the tab bar (var --shell-bottom) plus breathing
           room. The old layout applied pb-24 on BOTH main and footer, doubling it.
           On intake the tab bar is hidden and the wizard's own sticky action bar
           carries the safe area, so we don't reserve tab-bar space there. */}
       <main
-        className={`mx-auto w-full ${guardCheckoutMode ? "max-w-[1280px]" : "max-w-[1120px]"} flex-1 px-4 py-8 sm:px-6 md:pb-10 lg:px-8 lg:py-11 ${
+        className={guardStageMode ? "w-full flex-1" : `mx-auto w-full ${guardCheckoutMode ? "max-w-[1280px]" : "max-w-[1120px]"} flex-1 px-4 py-8 sm:px-6 md:pb-10 lg:px-8 lg:py-11 ${
           pathname.startsWith("/portal/intake") ? "pb-0" : "pb-[calc(var(--shell-bottom)+24px)]"
         }`}
       >
