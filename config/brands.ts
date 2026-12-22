@@ -4,7 +4,6 @@ export const BRAND_KEYS = ["gln", "fl"] as const
 export type BrandKey = (typeof BRAND_KEYS)[number]
 
 export type BrandFeatures = {
-  instructorMarketplace: boolean
   attorneyPartner: boolean
   trainingClasses: boolean
   conciergeSurfaces: boolean
@@ -64,7 +63,6 @@ export const STRIPE_ACCOUNT_DESCRIPTOR_PREFIX =
   process.env.STRIPE_ACCOUNT_DESCRIPTOR_PREFIX?.trim() || "GUNLICNYC"
 
 const noFlFeatures: BrandFeatures = {
-  instructorMarketplace: false,
   attorneyPartner: false,
   trainingClasses: false,
   conciergeSurfaces: false,
@@ -86,7 +84,6 @@ export const BRANDS: Record<BrandKey, BrandConfig> = {
     payInFull: true,
     upgradeCreditMode: "none",
     features: {
-      instructorMarketplace: true,
       attorneyPartner: true,
       trainingClasses: true,
       conciergeSurfaces: true,

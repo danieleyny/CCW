@@ -153,11 +153,11 @@ export async function loadCalendar(
     }
   }
 
-  const sourceNames = ["Intro calls", "NYPD appointments", "Training bookings", "Training sessions", "Payments", "Staff"] as const
+  const sourceNames = ["Intro calls", "NYPD appointments", "Scheduled training", "Training sessions", "Payments", "Staff"] as const
   const settled = await Promise.allSettled([
     db.from("intro_calls").select("id, case_id, scheduled_at, status, join_url, rep_id, created_at, profiles:rep_id(full_name)"),
     db.from("appointments").select("id, case_id, type, scheduled_at, location"),
-    db.from("bookings").select("id, case_id, type, status, starts_at, ends_at, instructors(name), training_locations(label, address)").neq("status", "cancelled"),
+    db.from("cases").select("id, training_scheduled_on").not("training_scheduled_on","is",null),
     Promise.all([
       trainingDb.from("training_classes").select("id, title, sessions, location_public, instructor_name, status"),
       trainingDb.from("training_registrations").select("class_id, status"),
@@ -176,9 +176,6 @@ export async function loadCalendar(
       : hasQueryError(result.value)
         ? result.value.error
         : nestedError
-    // The newer group-class tables are not part of every deployed schema. In
-    // that case the brief explicitly says to use booking events only, so a
-    // missing optional table is not a partial calendar failure.
     if (sourceError && !(index === 3 && isUnavailableOptionalTrainingSource(sourceError))) {
       const detail = typeof sourceError === "object" && sourceError
         ? JSON.stringify(sourceError, Object.getOwnPropertyNames(sourceError))
@@ -279,59 +276,7 @@ export async function loadCalendar(
     })
   }
 
-  const bookingRows = data<{
-    id: string
-    case_id: string
-    type: string
-    status: string
-    starts_at: string
-    ends_at: string
-    instructors: { name: string } | null
-    training_locations: { label: string; address: string | null } | null
-  }>(2)
-  const futureBookingCases = new Set<string>()
-  for (const row of bookingRows) {
-    const calendarCase = visibleCase(row.case_id)
-    if (!calendarCase) continue
-    if (new Date(row.starts_at).getTime() >= now.getTime()) futureBookingCases.add(row.case_id)
-    if (row.status === "requested") {
-      needsScheduling.push({
-        id: `booking-${row.id}`,
-        caseId: row.case_id,
-        clientName: calendarCase.clientName,
-        ...brandIdentity(calendarCase),
-        label: "Booking awaiting confirmation",
-        detail: `${calendarEventType(row.type)} · instructor confirmation needed`,
-        owner: "Instructor",
-        action: "Open case",
-        href: `/admin/cases/${row.case_id}?tab=training`,
-      })
-    }
-    const type = calendarEventType(row.type)
-    const instructorName = row.instructors?.name || "Instructor"
-    const location = row.training_locations
-      ? [row.training_locations.label, row.training_locations.address].filter(Boolean).join(" · ")
-      : "Training location not recorded"
-    events.push({
-      id: `booking-${row.id}`,
-      source: "booking",
-      caseId: row.case_id,
-      clientName: calendarCase.clientName,
-      ...brandIdentity(calendarCase),
-      type,
-      rawType: row.type,
-      startsAt: row.starts_at,
-      endsAt: row.ends_at,
-      place: location,
-      hostLine: `Instructor ${instructorName}`,
-      hostId: null,
-      owner: "Instructor",
-      href: `/admin/cases/${row.case_id}?tab=training`,
-      joinUrl: null,
-      canJoin: false,
-      isGroup: false,
-    })
-  }
+  const scheduledCases = new Set(data<{id:string,training_scheduled_on:string}>(2).filter(row=>row.training_scheduled_on>=now.toISOString().slice(0,10)).map(row=>row.id))
 
   const trainingResult = settled[3]
   const trainingParts = trainingResult.status === "fulfilled" && Array.isArray(trainingResult.value) && !trainingResult.value.some(hasQueryError)
@@ -381,7 +326,7 @@ export async function loadCalendar(
 
   const paid = new Set(data<{ case_id: string | null }>(4).map((row) => row.case_id).filter((id): id is string => !!id))
   for (const calendarCase of cases.values()) {
-    if (!paid.has(calendarCase.id) || !visibleCase(calendarCase.id) || futureBookingCases.has(calendarCase.id)) continue
+    if (!paid.has(calendarCase.id) || !visibleCase(calendarCase.id) || scheduledCases.has(calendarCase.id)) continue
     const ageDays = Math.max(0, Math.floor((now.getTime() - new Date(calendarCase.stageEnteredAt || calendarCase.createdAt).getTime()) / 86_400_000))
     const due = calendarCase.stage === "training_scheduled" || (calendarCase.stage === "signed_up_paid" && ageDays > 7)
     if (!due) continue
@@ -392,7 +337,7 @@ export async function loadCalendar(
       clientName: calendarCase.clientName,
       ...brandIdentity(calendarCase),
       label: "Training not scheduled",
-      detail: calendarCase.stage === "signed_up_paid" ? `${ageDays} days since enrollment` : "No upcoming booking",
+      detail: calendarCase.stage === "signed_up_paid" ? `${ageDays} days since enrollment` : "No upcoming training date",
       owner: concierge ? "Staff" : "Client",
       action: concierge ? "Message" : "Open case",
       href: concierge

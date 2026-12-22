@@ -54,7 +54,7 @@ export interface ConciergeLeadRow {
 export interface ConciergeTeamMember {
   id: string;
   name: string;
-  role: "admin" | "staff" | "instructor";
+  role: "admin" | "staff";
   isAgent: boolean;
   clientCount: number;
   ourMoveCount: number;
@@ -197,7 +197,7 @@ async function loadBoardCore(
     db
       .from("profiles")
       .select("id, full_name, role, is_concierge_agent")
-      .in("role", ["staff", "admin", "instructor"])
+      .in("role", ["staff", "admin"])
       .order("full_name"),
     db
       .from("cases")

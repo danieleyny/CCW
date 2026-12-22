@@ -8,7 +8,6 @@ import { toast } from "sonner"
 import { postMessage, reviewDocument, setCaseRequirementStatus } from "@/app/admin/actions"
 import { CaseNotes, type NoteRow } from "@/components/admin/case-notes"
 import type { DocRow } from "@/components/admin/document-review"
-import { StaffInstructorThread } from "@/components/admin/training-controls"
 import { MessageThread, type MessageRow } from "@/components/shared/message-thread"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -36,13 +35,6 @@ export interface WorkbenchRequirement {
   thirdPartyStatus: string | null
 }
 
-interface InstructorMessage {
-  id: string
-  body: string
-  createdAt: string
-  senderName: string | null
-  senderRole: string | null
-}
 
 interface ChecklistProps {
   caseId: string
@@ -53,8 +45,6 @@ interface ChecklistProps {
   selectedId: string | null
   messages: MessageRow[]
   notes: NoteRow[]
-  engagementId: string | null
-  instructorMessages: InstructorMessage[]
   openDocument: (documentId: string) => Promise<{ url?: string; error?: string }>
 }
 
@@ -87,7 +77,7 @@ export function ChecklistWorkbench(props: ChecklistProps) {
   const router = useRouter()
   const [grouping, setGrouping] = useState<"who" | "topic">("who")
   const [blockingOnly, setBlockingOnly] = useState(false)
-  const [lane, setLane] = useState<"client" | "notes" | "instructor">("client")
+  const [lane, setLane] = useState<"client" | "notes">("client")
   const [draftSeed, setDraftSeed] = useState("")
   const [rejecting, setRejecting] = useState<DocRow | null>(null)
   const [reason, setReason] = useState("")
@@ -241,11 +231,10 @@ export function ChecklistWorkbench(props: ChecklistProps) {
       </main>
 
       <aside className="hidden min-w-0 overflow-hidden rounded-2xl border border-hairline bg-card xl:block">
-        <div className="grid grid-cols-3 border-b border-hairline bg-surface-1 p-1 text-xs"><LaneButton active={lane === "client"} onClick={() => setLane("client")}>Client</LaneButton><LaneButton active={lane === "notes"} onClick={() => setLane("notes")}>Notes</LaneButton><LaneButton active={lane === "instructor"} onClick={() => setLane("instructor")}>Instructor</LaneButton></div>
-        <div className={cn("max-h-[74dvh] overflow-y-auto p-3", lane === "client" && "bg-signal/[.025]", lane === "notes" && "bg-warn/[.035]", lane === "instructor" && "bg-purple-500/[.035]")}>
+        <div className="grid grid-cols-2 border-b border-hairline bg-surface-1 p-1 text-xs"><LaneButton active={lane === "client"} onClick={() => setLane("client")}>Client</LaneButton><LaneButton active={lane === "notes"} onClick={() => setLane("notes")}>Notes</LaneButton></div>
+        <div className={cn("max-h-[74dvh] overflow-y-auto p-3", lane === "client" && "bg-signal/[.025]", lane === "notes" && "bg-warn/[.035]")}>
           {lane === "client" && <><p className="mb-3 text-[10px] uppercase tracking-wide text-signal">Client will see replies in their portal</p><MessageThread key={draftSeed || "blank"} caseId={props.caseId} messages={props.messages} send={postMessage} placeholder={`Reply to ${props.clientFirstName}…`} draftSeed={draftSeed} /></>}
           {lane === "notes" && <><p className="mb-3 text-[10px] font-semibold uppercase tracking-wide text-warn">Staff-only — never shown to the client</p><CaseNotes caseId={props.caseId} notes={props.notes} /></>}
-          {lane === "instructor" && <><p className="mb-3 text-[10px] font-semibold uppercase tracking-wide text-purple-600">Private staff ↔ instructor lane</p><StaffInstructorThread caseId={props.caseId} engagementId={props.engagementId} messages={props.instructorMessages} /></>}
         </div>
       </aside>
 

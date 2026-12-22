@@ -24,12 +24,14 @@ function readDismissed(): boolean {
 export function WelcomeCard({
   firstName,
   trainingHandled = false,
+  showTraining = true,
   intakeDone = false,
   applicationType = null,
 }: {
   firstName: string
-  /** true once an instructor is chosen or a session is booked */
+  /** true for scheduled or completed training */
   trainingHandled?: boolean
+  showTraining?: boolean
   intakeDone?: boolean
   applicationType?: ApplicationType | null
 }) {
@@ -67,7 +69,7 @@ export function WelcomeCard({
           : "A NYC carry application isn’t just a form — it’s an investigation you assemble evidence for. Three things, started in parallel, keep you organized:"}
       </p>
       <ol className="mt-3 space-y-2 text-sm">
-        {trainingRequired && (
+        {trainingRequired && showTraining && (
         <li className="flex gap-2">
           {trainingHandled ? (
             <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok" />
@@ -75,25 +77,7 @@ export function WelcomeCard({
             <GraduationCap className="mt-0.5 size-4 shrink-0 text-brass" />
           )}
           <span>
-            {trainingHandled ? (
-              <>
-                <b>Training — handled.</b> You&apos;ve lined up your instructor. Schedule and
-                complete your 16+2-hour course from{" "}
-                <Link href="/portal/marketplace" className="text-signal underline">
-                  Find an instructor
-                </Link>
-                .
-              </>
-            ) : (
-              <>
-                <b>Book training first.</b> The 16+2-hour course is the longest step and the
-                certificate expires 6 months after completion —{" "}
-                <Link href="/portal/marketplace" className="text-signal underline">
-                  find a verified instructor now
-                </Link>
-                .
-              </>
-            )}
+            {trainingHandled ? "Your training date is on file." : <>Plan your training. <Link className="underline" href="#training-options">Find me an instructor</Link> or <Link className="underline" href="/#training">see upcoming classes</Link>.</>}
           </span>
         </li>
         )}

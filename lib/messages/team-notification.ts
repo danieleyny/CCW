@@ -3,7 +3,7 @@ import "server-only"
 import { brand } from "@/config/brand"
 import { notifyFormspree } from "@/lib/formspree"
 
-export type PortalMessageThread = "concierge" | "instructor"
+export type PortalMessageThread = "concierge"
 
 export interface TeamPortalMessageNotification {
   caseId: string
@@ -26,7 +26,7 @@ export async function notifyTeamOfPortalMessage(input: TeamPortalMessageNotifica
     name: input.senderName || "Portal client",
     email: input.senderEmail,
     case_id: input.caseId,
-    thread: input.thread === "concierge" ? "Concierge / staff" : "Training instructor",
+    thread: "Concierge / staff",
     open_message: `${brand.url}/admin/cases/${input.caseId}`,
   })
 }

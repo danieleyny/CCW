@@ -110,40 +110,6 @@ async function caseContacts(admin: DB, caseIds: string[]): Promise<Map<string, C
 
 const DAY = 86400000
 
-export interface MsgNudge {
-  engagementId: string
-  messageId: string
-  /** Who to nudge — the party that did NOT send the message. */
-  recipient: "client" | "instructor"
-}
-
-/**
- * From unread applicant↔instructor messages (passed OLDEST-FIRST) pick the
- * oldest unread message per (engagement, recipient direction) — one nudge per
- * unread run per direction. `roleOf` resolves a message's SENDER to a role;
- * the recipient is the other party. Pure + exported so the direction/dedup
- * logic is unit-tested without a database.
- */
-export function pickUnansweredNudges(
-  unreadOldestFirst: { id: string; engagement_id: string | null; sender_id: string | null }[],
-  roleOf: (engagementId: string, senderId: string | null) => "client" | "instructor" | null
-): MsgNudge[] {
-  const out: MsgNudge[] = []
-  const seen = new Set<string>()
-  for (const m of unreadOldestFirst) {
-    if (!m.engagement_id) continue
-    const senderRole = roleOf(m.engagement_id, m.sender_id)
-    if (!senderRole) continue
-    const recipient = senderRole === "client" ? "instructor" : "client"
-    const key = `${m.engagement_id}:${recipient}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    out.push({ engagementId: m.engagement_id, messageId: m.id, recipient })
-  }
-  return out
-}
-
-/** Run every rule once. Returns the notifications that actually fired this run. */
 export async function runReminderEngine(admin: DB, now = new Date()): Promise<Fired[]> {
   // Demo cases are silent — resolve them once so every fireOnce can skip them.
   const { data: demos } = await admin.from("cases").select("id").eq("is_demo", true)
@@ -245,56 +211,6 @@ export async function runReminderEngine(admin: DB, now = new Date()): Promise<Fi
     }))
   }
 
-  // ── Rule: a booking was confirmed → confirm to the client ─────────────────
-  const { data: confirmed } = await admin
-    .from("bookings")
-    .select("id, case_id")
-    .eq("status", "confirmed")
-  const bookingContacts = await caseContacts(admin, (confirmed ?? []).map((b) => b.case_id))
-  for (const b of confirmed ?? []) {
-    const c = bookingContacts.get(b.case_id)
-    if (!c) continue
-    push(await fireOnce(admin, {
-      ruleKey: "booking_confirmed",
-      target: c.profileId ?? c.email ?? c.clientId,
-      windowKey: b.id,
-      caseId: b.case_id,
-      recipient: c.profileId,
-      email: c.email,
-      kind: "booking",
-      title: "Your training session is confirmed",
-      body: "Your instructor confirmed your session. Check your calendar invite.",
-      link: "/portal/marketplace",
-    }))
-  }
-
-  // ── V3-P2.6 Rule: booking starts in 24h / 2h → remind the client ──────────
-  const { data: upcoming } = await admin
-    .from("bookings")
-    .select("id, case_id, starts_at, type")
-    .eq("status", "confirmed")
-    .gte("starts_at", now.toISOString())
-    .lte("starts_at", new Date(now.getTime() + DAY).toISOString())
-  const upcomingContacts = await caseContacts(admin, (upcoming ?? []).map((b) => b.case_id))
-  for (const b of upcoming ?? []) {
-    const hoursOut = (new Date(b.starts_at).getTime() - now.getTime()) / 3600000
-    const bucket = hoursOut <= 2 ? "2h" : "24h"
-    const c = upcomingContacts.get(b.case_id)
-    if (!c) continue
-    push(await fireOnce(admin, {
-      ruleKey: `booking_${bucket}`,
-      target: c.profileId ?? c.email ?? c.clientId,
-      windowKey: `${b.id}:${bucket}`,
-      caseId: b.case_id,
-      recipient: c.profileId,
-      email: c.email,
-      kind: "booking",
-      title: bucket === "2h" ? "Your training session starts soon" : "Training session tomorrow",
-      body: `Your ${b.type.replace(/_/g, " ")} session starts ${bucket === "2h" ? "in about 2 hours" : "within 24 hours"}. Bring photo ID.`,
-      link: "/portal/marketplace",
-    }))
-  }
-
   // ── V3-P2.6 Rule: case stalled past the stage SLA → nudge the OWNER ───────
   const STALL_DAYS = 14
   const TERMINAL = ["licensed", "decision"]
@@ -356,7 +272,7 @@ export async function runReminderEngine(admin: DB, now = new Date()): Promise<Fi
       kind: "reminder",
       title: "Book your safety training now — it's the longest step",
       body: "The 16+2-hour course is the longest-lead item, and the certificate must be recent when you file. Booking it this week keeps everything on schedule.",
-      link: "/portal/marketplace",
+      link: "/portal",
     }))
   }
 
@@ -757,115 +673,6 @@ export async function runReminderEngine(admin: DB, now = new Date()): Promise<Fi
       body: `Your underlying county license expires ${k.county_license_expires_on}. If it lapses, your Special Carry voids automatically. Renew the county license first.`,
       link: "/portal/license",
     }))
-  }
-
-  // ── Rule: a new offer is waiting in an instructor's feed ──────────────────
-  const { data: matches } = await admin
-    .from("offer_matches")
-    .select("offer_id, instructor_id, responded")
-    .is("responded", null)
-  const offerIds = [...new Set((matches ?? []).map((m) => m.offer_id))]
-  const { data: openOffers } = offerIds.length
-    ? await admin.from("case_offers").select("id").eq("status", "open").in("id", offerIds)
-    : { data: [] as { id: string }[] }
-  const openSet = new Set((openOffers ?? []).map((o) => o.id))
-  const openMatches = (matches ?? []).filter((m) => openSet.has(m.offer_id))
-  const instrIds = [...new Set(openMatches.map((m) => m.instructor_id))]
-  const { data: instrs } = instrIds.length
-    ? await admin.from("instructors").select("id, profile_id, email").in("id", instrIds)
-    : { data: [] as { id: string; profile_id: string | null; email: string | null }[] }
-  const byInstr = new Map((instrs ?? []).map((i) => [i.id, i]))
-  for (const m of openMatches) {
-    const i = byInstr.get(m.instructor_id)
-    if (!i) continue
-    push(await fireOnce(admin, {
-      ruleKey: "new_offer",
-      target: i.profile_id ?? i.email ?? i.id,
-      windowKey: `${m.offer_id}:${m.instructor_id}`,
-      recipient: i.profile_id,
-      email: i.email,
-      kind: "offer",
-      title: "A new case is waiting in your feed",
-      body: "A local applicant near you requested help. Review it in your feed.",
-      link: "/instructor/feed",
-    }))
-  }
-
-  // ── Rule: an applicant↔instructor message sat unread for an hour ──────────
-  // A message is "unopened" until the recipient views the thread (mark-read on
-  // mount), so read=false + age≥1h means it's been sitting. One nudge per unread
-  // run per direction (windowKey = the oldest unread message for that recipient);
-  // once they catch up, a NEW message starts a fresh run. Both directions.
-  const anHourAgo = new Date(now.getTime() - 3600_000).toISOString()
-  const { data: unreadMsgs } = await admin
-    .from("messages")
-    .select("id, engagement_id, case_id, sender_id, created_at")
-    .eq("staff_only", false)
-    .not("engagement_id", "is", null)
-    .eq("read", false)
-    .lte("created_at", anHourAgo)
-    .order("created_at", { ascending: true })
-  if (unreadMsgs && unreadMsgs.length) {
-    const msgEngIds = [...new Set(unreadMsgs.map((m) => m.engagement_id).filter((x): x is string => !!x))]
-    const { data: msgEngs } = await admin
-      .from("engagements")
-      .select("id, case_id, instructor_id")
-      .in("id", msgEngIds)
-    const msgEngById = new Map((msgEngs ?? []).map((e) => [e.id, e]))
-    const msgClientContacts = await caseContacts(admin, (msgEngs ?? []).map((e) => e.case_id))
-    const msgInstrIds = [...new Set((msgEngs ?? []).map((e) => e.instructor_id))]
-    const { data: msgInstrs } = msgInstrIds.length
-      ? await admin.from("instructors").select("id, profile_id, email, name").in("id", msgInstrIds)
-      : { data: [] as { id: string; profile_id: string | null; email: string | null; name: string }[] }
-    const msgInstrById = new Map((msgInstrs ?? []).map((i) => [i.id, i]))
-
-    // Resolve a message's SENDER to a role, for the pure direction/dedup picker.
-    const roleOf = (engId: string, senderId: string | null): "client" | "instructor" | null => {
-      const eng = msgEngById.get(engId)
-      if (!eng) return null
-      const client = msgClientContacts.get(eng.case_id)
-      const instr = msgInstrById.get(eng.instructor_id)
-      if (senderId && client?.profileId && senderId === client.profileId) return "client"
-      if (senderId && instr?.profile_id && senderId === instr.profile_id) return "instructor"
-      return null
-    }
-
-    for (const n of pickUnansweredNudges(unreadMsgs, roleOf)) {
-      const eng = msgEngById.get(n.engagementId)
-      if (!eng) continue
-      const client = msgClientContacts.get(eng.case_id)
-      const instr = msgInstrById.get(eng.instructor_id)
-      if (!client || !instr) continue
-      if (n.recipient === "client") {
-        push(await fireOnce(admin, {
-          ruleKey: "message_unanswered",
-          target: client.profileId ?? client.email ?? client.clientId,
-          windowKey: n.messageId,
-          caseId: eng.case_id,
-          recipient: client.profileId,
-          email: client.email,
-          kind: "info",
-          title: "Your instructor sent you a message",
-          body: `${instr.name} messaged you about an hour ago and hasn't heard back. Open the conversation to reply.`,
-          link: "/portal/marketplace",
-          cta: { label: "Reply to your instructor", url: `${siteBase()}/portal/marketplace` },
-        }))
-      } else {
-        push(await fireOnce(admin, {
-          ruleKey: "message_unanswered",
-          target: instr.profile_id ?? instr.email ?? instr.id,
-          windowKey: n.messageId,
-          caseId: eng.case_id,
-          recipient: instr.profile_id,
-          email: instr.email,
-          kind: "info",
-          title: "Your applicant sent you a message",
-          body: `${client.name} messaged you about an hour ago and hasn't heard back. Open the conversation to reply.`,
-          link: "/instructor/cases",
-          cta: { label: "Reply to your applicant", url: `${siteBase()}/instructor/cases` },
-        }))
-      }
-    }
   }
 
   // ── CONCIERGE Phases 2 + 7 — done-for-you nudges ─────────────────────────

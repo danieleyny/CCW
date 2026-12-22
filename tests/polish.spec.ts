@@ -373,3 +373,14 @@ for (const viewport of viewports) {
     })
   })
 }
+
+test("former trainer links show closure and class profiles redirect", async ({page})=>{
+  for(const path of ["/instructor","/instructor/cases/example","/auth/instructor"]){
+    await page.goto(path)
+    await expect(page.getByText("The instructor portal has closed.")).toBeVisible()
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content",/noindex/)
+  }
+  await page.goto("/instructors/old-profile")
+  await expect(page).toHaveURL(/\/instructors$/)
+  await expect(page.locator("#training")).toBeVisible()
+})

@@ -295,14 +295,12 @@ function LeadsView({ data }: { data: ConciergeBoardData }) {
 
 function TeamView({ data, canEdit }: { data: ConciergeBoardData; canEdit: boolean }) {
   const staff = data.team.filter((member) => member.role === "staff" || member.role === "admin")
-  const trainers = data.team.filter((member) => member.role === "instructor")
   return (
     <div className="space-y-5">
       <div className="rounded-xl border border-[#D9B25F]/35 bg-[#FFF9EA] p-4 text-xs text-[#694B13]">
         <strong>&ldquo;Agent&rdquo; is a label for assignment and this queue — not a permission.</strong> Every staff member can already work any case. Agent changes are available to admins on desktop.
       </div>
       <section className="space-y-2"><div className="flex items-center justify-between"><h2 className="font-display text-xl font-semibold text-[#101828]">Staff</h2><span className="text-xs text-[#667085]">{staff.length}</span></div><ConciergeTeam staff={staff} canEdit={canEdit} /></section>
-      <section className="space-y-2"><div className="flex items-center justify-between"><h2 className="font-display text-xl font-semibold text-[#101828]">Trainers</h2><span className="text-xs text-[#667085]">{trainers.length}</span></div>{trainers.length > 0 ? <ConciergeTeam staff={trainers} canEdit={canEdit} /> : <p className="rounded-xl border border-dashed border-black/15 bg-white p-6 text-center text-sm text-[#667085]">No trainers.</p>}</section>
     </div>
   )
 }

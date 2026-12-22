@@ -10,7 +10,7 @@ Notably: `proxy.ts` (not `middleware.ts`), and `params`/`searchParams`/`cookies`
 
 A Next.js 16 + Supabase platform that helps New Yorkers obtain an NYPD concealed-carry license, and helps licensed consultants run many such cases at once. Live at ccw-eight.vercel.app; hosted Supabase ref `nabohrqydjzborehqslc`.
 
-Four surfaces: **marketing** `app/(marketing)`, **client portal** `app/portal`, **consultant admin** `app/admin`, **instructor** `app/instructor` — plus tokenized public flows `app/r/[token]` (references) and `app/c/[token]` (cohabitant affidavits).
+Three surfaces: **marketing** `app/(marketing)`, **client portal** `app/portal`, **consultant admin** `app/admin` — plus tokenized public flows `app/r/[token]` (references) and `app/c/[token]` (cohabitant affidavits).
 
 ## Legal guardrails (non-negotiable — they can kill the company)
 
@@ -30,7 +30,7 @@ NYPD's published position: consulting firms **cannot represent applicants**, **c
 - **Reminders**: `lib/reminders/engine.ts`, idempotent via `reminder_log (rule_key,target,window_key)`; cron `/api/cron/reminders` fails closed without `CRON_SECRET`.
 - **Money**: `service_packages` table (admin-write RLS) → `/portal/enroll`; Stripe behind `STRIPE_ENABLED` with an invoice-request fallback; webhook reconciles by `payment_id` metadata.
 - **Post-issuance**: `purchase_authorizations` (30d/90d/72h clocks in `lib/license.ts`), `license_reports` (§5-24), `/portal/license`.
-- **Privacy firewall**: instructors NEVER see disclosures, notes, or client PII pre-accept (redacted `instructor_offer_feed` view + `accept_offer()` RPC). `case_notes` are staff-only RLS.
+- **Privacy firewall**: the instructor portal is retired. Preserve historical reviews and training records for staff. Never restore instructor access to client data.
 
 ## Conventions
 
@@ -41,7 +41,7 @@ NYPD's published position: consulting firms **cannot represent applicants**, **c
 - **RLS pitfalls learned here**: a SELECT policy whose helper re-queries the same table breaks `INSERT…RETURNING`; staff visibility = `is_staff_or_admin()` (assignment is ownership, not visibility — twice this codebase shipped policies confusing the two).
 - **supabase-js**: aliased embedded selects type as `GenericStringError` — flatten or cast `as unknown as`.
 - **Design system is the strongest asset**: tokens in `config/brand.ts` + `app/globals.css`; bespoke `components/ui/*` (ReticleProgress, HudStat). Extend, never replace; colors only from brand tokens; every animation respects `prefers-reduced-motion`. No tactical cosplay — the register is "my lawyer's office."
-- **Verification culture**: each phase has a `scripts/verify-*.ts` harness (per-role anon clients asserting RLS positively AND negatively) — run them after a reset+seed; `pnpm test` runs the vitest unit suite. Local demo logins all use password `Passw0rd!` (admin@/staff@/client1@/client2@/instructor@carrypath.test).
+- **Verification culture**: each phase has a `scripts/verify-*.ts` harness (per-role anon clients asserting RLS positively AND negatively) — run them after a reset+seed; `pnpm test` runs the vitest unit suite. Local demo logins all use password `Passw0rd!` (admin@/staff@/client1@/client2@@carrypath.test).
 
 ## Current state / open items
 

@@ -1754,7 +1754,7 @@ function StepHistory({
       <div className="space-y-3">
         <Field
           label="Firearms-safety training (16hr classroom + 2hr live-fire)"
-          hint="NYC requires this CCIA-approved course. If you haven't taken it yet, we'll match you with a verified instructor and schedule it for you."
+          hint="If you need training, use the class calendar or ask our team for an introduction."
         >
           <select
             aria-label="Training status"
@@ -1794,7 +1794,7 @@ function StepHistory({
         {trainingStatus === "planned" && (
           <p className="rounded-md border border-signal/30 bg-signal/5 p-3 text-xs text-text-mid">
             No problem — this is marked <b>not yet complete</b>. It won&apos;t block your other documents, and we&apos;ll
-            help you book a course from the <b>Find a verified local instructor</b> step.
+            help you find a course through the Training section.
           </p>
         )}
       </div>

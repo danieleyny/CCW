@@ -2,7 +2,7 @@
  * The integration suites that touch the shared local Postgres + GoTrue. These
  * run SERIALLY (see the "db" project in vitest.config.ts) — running them in
  * parallel saturates the connection pool and races shared seeded rows, which is
- * what made instructor-feed / instructor-escalation flaky.
+ * why these suites share a single worker.
  *
  * `tests/db-suites.guard.test.ts` fails if any file importing
  * `tests/helpers/supabase` is missing here, so a new DB test can't silently
@@ -21,7 +21,6 @@ export const DB_TEST_FILES = [
   "tests/concierge-scope.test.ts",
   "tests/concierge-unlock.test.ts",
   "tests/fees.test.ts",
-  "tests/instructor-feed.test.ts",
   "tests/qa-gate.test.ts",
   "tests/requirement-actions.test.ts",
   "tests/review-targets.test.ts",
@@ -31,8 +30,6 @@ export const DB_TEST_FILES = [
   "tests/upload-enforcement.test.ts",
   "tests/rls/client-writable-evidence.test.ts",
   "tests/rls/concierge-onboarding-scope.test.ts",
-  "tests/rls/instructor-escalation.test.ts",
-  "tests/rls/instructor-public-directory.test.ts",
   "tests/rls/matrix.test.ts",
   "tests/rls/signup-role.test.ts",
   "tests/sponsor-intake.test.ts",
@@ -42,5 +39,4 @@ export const DB_TEST_FILES = [
   "tests/rls/sponsor-multiworker.test.ts",
   "tests/rls/referral-channel.test.ts",
   "tests/rls/photo-conversion.test.ts",
-  "tests/rls/trainer-scope.test.ts",
 ]

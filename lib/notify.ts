@@ -10,8 +10,7 @@ import { caseBrandFor } from "@/lib/brand/case"
 type DB = SupabaseClient<Database>
 
 /**
- * Notify the applicant (in-app + email) and the engaged instructor (in-app only,
- * no PII). Used by the public reference/cohabitant flows after a status change.
+ * Notify the applicant by email and in the portal.
  */
 export async function notifyCaseParties(admin: DB, caseId: string, opts: { title: string; body: string }) {
   const brandKey = await caseBrandFor(admin, caseId)
@@ -33,20 +32,6 @@ export async function notifyCaseParties(admin: DB, caseId: string, opts: { title
         recipientReason: "You're receiving this because it concerns your NYC carry-license application.",
       })
       await sendEmail({ brand: brandKey, to: client.email, subject: opts.title, html, text })
-    }
-  }
-  const { data: eng } = await admin
-    .from("engagements")
-    .select("instructor_id")
-    .eq("case_id", caseId)
-    .eq("status", "active")
-    .maybeSingle()
-  if (eng) {
-    const { data: instr } = await admin.from("instructors").select("profile_id").eq("id", eng.instructor_id).single()
-    if (instr?.profile_id) {
-      await admin.from("notifications").insert({
-        recipient: instr.profile_id, case_id: caseId, kind: "info", title: opts.title, body: opts.body, link: "/instructor/cases",
-      })
     }
   }
 }

@@ -1,7 +1,5 @@
 /**
  * V3 Phase 0 gate — proves each safety fix against the live local stack:
- *   0.1 instructor identity resolves to the CALLER (and shows the old pattern
- *       really did leak the oldest verified instructor)
  *   0.2 staff with zero assignments see the pipeline
  *   0.3 legal-bearing actions are requireAdmin() (source-level assert)
  *   0.4 expired/revoked tokens are rejected by the shared guard
@@ -40,59 +38,6 @@ const src = (p: string) => readFileSync(p, "utf8")
 async function main() {
   console.log("\n— V3 Phase 0 verification —\n")
 
-  // ── 0.1 instructor identity ────────────────────────────────────────────────
-  const email2 = "instructor2.v3p0@carrypath.test"
-  await admin.auth.admin
-    .listUsers({ perPage: 200 })
-    .then(async ({ data }) => {
-      const old = data.users.find((u) => u.email === email2)
-      if (old) await admin.auth.admin.deleteUser(old.id)
-    })
-  const { data: created } = await admin.auth.admin.createUser({
-    email: email2,
-    password: "Passw0rd!",
-    email_confirm: true,
-    user_metadata: { full_name: "Second Instructor" },
-  })
-  // Role is set via the service role (signup metadata is no longer trusted).
-  await admin.from("profiles").update({ role: "instructor" }).eq("id", created!.user!.id)
-  await admin.from("instructors").delete().eq("email", email2)
-  await admin.from("instructors").insert({
-    profile_id: created!.user!.id,
-    name: "Second Instructor",
-    email: email2,
-    verified: true,
-    jurisdictions: ["nyc"],
-  })
-
-  const instr2 = await signIn(email2)
-  const {
-    data: { user: u2 },
-  } = await instr2.auth.getUser()
-
-  // Old buggy pattern: unfiltered limit(1) ordered by created_at.
-  const { data: leaked } = await instr2
-    .from("instructors")
-    .select("id, profile_id")
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle()
-  check(
-    leaked?.profile_id !== u2!.id,
-    "old unfiltered pattern really resolves to SOMEONE ELSE (bug was real)"
-  )
-
-  // Fixed pattern: profile_id-bound.
-  const { data: mine } = await instr2
-    .from("instructors")
-    .select("id, profile_id")
-    .eq("profile_id", u2!.id)
-    .maybeSingle()
-  check(mine?.profile_id === u2!.id, "profile_id-bound lookup resolves to the caller (0.1)")
-  for (const f of ["lib/instructor.ts", "app/instructor/availability/actions.ts", "app/instructor/actions.ts"]) {
-    check(!/limit\(1\)\s*\n?\s*\.maybeSingle/.test(src(f)) || src(f).includes("profile_id"), `${f} carries profile_id filter`)
-  }
-
   // ── 0.2 staff visibility ───────────────────────────────────────────────────
   const staff = await signIn("staff@carrypath.test")
   const { count: staffClients } = await staff.from("clients").select("id", { count: "exact", head: true })
@@ -106,7 +51,6 @@ async function main() {
   check((ownClients ?? 0) === 1, "a client still sees exactly their own record (0.2)")
 
   // ── 0.3 admin-only actions (source assert) ─────────────────────────────────
-  check(src("app/admin/instructors/actions.ts").includes("requireAdmin()"), "setInstructorVerified is admin-only (0.3)")
   const reqSrc = src("app/admin/requirements/actions.ts")
   check(
     (reqSrc.match(/requireAdmin\(\)/g) ?? []).length >= 2,
@@ -171,9 +115,6 @@ async function main() {
   check(disclaimer.includes("not attorneys") && disclaimer.includes("submit your own application"), "mandated disclaimer language present (0.7)")
   check(src("app/auth/sign-up/page.tsx").includes("brand.disclaimer"), "disclaimer shown at signup (0.7)")
 
-  // cleanup
-  await admin.from("instructors").delete().eq("email", email2)
-  if (created?.user) await admin.auth.admin.deleteUser(created.user.id)
 
   console.log(`\n${failures === 0 ? "✅ PASS" : `❌ ${failures} FAILURE(S)`} — V3 Phase 0\n`)
   process.exit(failures === 0 ? 0 : 1)

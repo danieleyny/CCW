@@ -10,6 +10,7 @@ describe("article journey links", () => {
     })
 
     expect(links.map((link) => link.href)).toContain("/instructors")
+    expect(links.find(link => link.href === "/instructors")?.title).toContain("classes")
     expect(links.map((link) => link.href)).toContain("/timeline")
   })
 

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test"
 import AxeBuilder from "@axe-core/playwright"
 import path from "node:path"
 
-const pages = ["/", "/V1", "/V2", "/V3", "/V4"]
+const pages = ["/", "/V1", "/V2", "/V3", "/V4", "/instructors"]
 const viewports = [
   { label: "mobile", width: 390, height: 844 },
   { label: "desktop", width: 1440, height: 900 },
@@ -30,7 +30,7 @@ function isAllowedPreviewNoise(message: string) {
 }
 
 test.describe("training section", () => {
-  for (const routePath of ["/", "/V2"]) {
+  for (const routePath of ["/", "/V2", "/instructors"]) {
     for (const viewport of viewports) {
       test(`${routePath} designed empty state stays contained and keeps the waitlist at ${viewport.label}`, async ({ page }) => {
         await page.route("**/api/training/next", async (route) => {
@@ -47,7 +47,7 @@ test.describe("training section", () => {
         await expect(training.getByText("TBA", { exact: true })).toHaveCount(3)
         await expect(training.getByText("The required NYS course")).toBeVisible()
         await expect(training.getByRole("link", { name: /start your application/i })).toHaveAttribute("href", "/eligibility")
-        await expect(page.locator('a[href="#training"]').filter({ hasText: "Next class:" }).first()).toContainText("announced soon")
+        if (routePath !== "/instructors")         await expect(page.locator('a[href="#training"]').filter({ hasText: "Next class:" }).first()).toContainText("announced soon")
 
         const cardBox = await card.boundingBox()
         const mainBox = await card.locator('[data-empty="true"]').first().boundingBox()
@@ -157,6 +157,7 @@ test.describe("training section", () => {
 
   for (const viewport of viewports) {
     test(`preview form steps render at ${viewport.label}`, async ({ page }) => {
+      await page.route("**/api/training/next", route => route.fulfill({json:{class:scheduledClass}}))
       await page.route("**/api/training/id-upload-url", async (route) => {
         await route.fulfill({ contentType: "application/json", body: JSON.stringify({ signedUrl: "/training-test-upload", fileKey: "pending/00000000-0000-4000-8000-000000000001/test-id.png" }) })
       })
@@ -165,7 +166,7 @@ test.describe("training section", () => {
         await route.fulfill({ contentType: "application/json", body: JSON.stringify({ registrationId: "00000000-0000-4000-8000-000000000002", clientSecret: "pi_preview_secret" }) })
       })
       await page.setViewportSize(viewport)
-      await page.goto("/", { waitUntil: "networkidle" })
+      await page.goto("/instructors", { waitUntil: "networkidle" })
       const card = page.locator("#training-form")
       await card.scrollIntoViewIfNeeded()
       await card.getByRole("button", { name: /reserve my seat/i }).click()
