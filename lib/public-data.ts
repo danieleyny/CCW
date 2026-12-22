@@ -55,7 +55,7 @@ const getPublicPackageCatalogCached = unstable_cache(
   async () => {
     try {
       const packages = await getActivePackages(marketingDataClient())
-      return packages.length >= 2 ? packages : PUBLIC_PACKAGE_FALLBACK
+      return packages.length ? packages : PUBLIC_PACKAGE_FALLBACK
     } catch {
       return PUBLIC_PACKAGE_FALLBACK
     }

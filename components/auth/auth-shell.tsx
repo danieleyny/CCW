@@ -1,4 +1,5 @@
 import BrandLogo from "@/components/brand/BrandLogo"
+import { Suspense } from "react"
 import { AuthSignUpLink } from "@/components/auth/auth-sign-up-link"
 import { getRequestBrand } from "@/lib/brand/server"
 
@@ -13,7 +14,7 @@ export async function AuthShell({ children }: { children: React.ReactNode }) {
   const year = new Date().getFullYear()
 
   return (
-    <div className="grid min-h-svh min-w-0 overflow-x-hidden bg-[#F7F4EE] font-sans text-[#14254A] min-[761px]:grid-cols-[44%_56%]">
+    <div className="grid min-h-svh min-w-0 overflow-x-hidden bg-[#F3EDE2] font-sans text-[#14254A] min-[761px]:grid-cols-[44%_56%]">
       <aside className="relative flex min-w-0 flex-col overflow-hidden bg-[#14254A] px-5 pb-[26px] pt-[22px] text-white min-[761px]:px-14 min-[761px]:py-12">
         <div
           aria-hidden="true"
@@ -58,7 +59,7 @@ export async function AuthShell({ children }: { children: React.ReactNode }) {
 
       <main className="flex min-w-0 flex-col px-5 pb-[30px] pt-7 min-[761px]:px-14 min-[761px]:py-10">
         <div className="hidden min-h-6 justify-end min-[761px]:flex">
-          <AuthSignUpLink />
+          <Suspense><AuthSignUpLink /></Suspense>
         </div>
 
         <div className="my-0 w-full max-w-[440px] min-[761px]:m-auto">

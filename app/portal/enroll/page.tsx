@@ -42,6 +42,24 @@ export default async function EnrollPage({
         .limit(1)
     : { data: [] }
   const purchased = (paid ?? [])[0]
+  if(myCase?.brand==="gln"){
+    const offer=packages.find(p=>p.key==="full_concierge")
+    return <section className="mx-auto grid min-h-[65svh] place-items-center rounded-xl bg-[#F3EDE2] px-5 py-10 text-[#14254A]">
+      <div className="w-full max-w-[520px] space-y-5">
+        <h1 className="font-display text-[40px] leading-tight md:text-[58px]">Your order</h1>
+        {sp.canceled==="1" && <p role="status">Checkout was canceled. No charge was made.</p>}
+        {purchased ? <p>You’re enrolled in {purchased.description}. Contact your team with questions.</p> :
+         offer ? <>
+           <div className="flex items-baseline justify-between border-t border-current/20 pt-5"><span>Full concierge</span><strong className="font-display text-4xl font-medium md:text-[46px]">{offer.priceLabel}</strong></div>
+           <div className="flex justify-between gap-4 border-t border-current/20 pt-5"><span>City, State, course and notary fees</span><span>Separate</span></div>
+           <p className="text-sm">NYPD {fees.applicationFee} · Fingerprints {fees.fingerprintFee}. You pay the training provider directly. We never charge for or mark up training.</p>
+           <EnrollButtons packageKey={offer.key} priceCents={offer.priceCents} stripeOn={STRIPE_ENABLED} featured invitation/>
+           {STRIPE_ENABLED ? <p className="text-center text-sm">Card details are entered on Stripe’s secure page.</p> : <p>We’ll email your invoice within one business day.</p>}
+           {codesEnabled && <AccessCodeField packageKey={offer.key} invitation/>}
+         </> : <p>Please contact our team for current pricing.</p>}
+      </div>
+    </section>
+  }
 
   return (
     <div className="space-y-6">

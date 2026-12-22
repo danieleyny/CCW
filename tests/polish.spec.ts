@@ -112,8 +112,8 @@ test.describe("V2 repair master · iPhone 14", () => {
 
 test("P0 content wiring", async ({ page }) => {
   await page.goto("/pricing", { waitUntil: "networkidle" })
-  await expect(page.getByTestId("pricing-plan")).toHaveCount(2)
-  await expect(page.getByTestId("pricing-plan").filter({ hasText: /\$/ })).toHaveCount(2)
+  await expect(page.getByTestId("pricing-plan")).toHaveCount(1)
+  await expect(page.getByTestId("pricing-plan").filter({ hasText: /\$/ })).toHaveCount(1)
 
   await page.goto("/checklist", { waitUntil: "networkidle" })
   for (const track of ["I live in NYC", "I run a business in NYC", "Outside NYC (Special Carry)"]) {

@@ -18,7 +18,7 @@ import {
 
 const schema = z.object({
   applicationType: z.enum(APPLICANT_SELECTABLE_APPLICATION_TYPES),
-  returnTo: z.enum(["choose-path", "license"]).default("choose-path"),
+  returnTo: z.enum(["choose-path", "license","enroll"]).default("choose-path"),
 })
 
 export type SelectApplicationTypeResult = { error?: string }
@@ -179,5 +179,6 @@ export async function selectApplicationType(
   })
 
   revalidatePath("/portal", "layout")
+  if(parsed.data.returnTo==="enroll" && myCase.brand==="gln") redirect("/portal/enroll?package=full_concierge")
   redirect(parsed.data.returnTo === "license" ? "/portal/license" : "/portal/choose-path")
 }

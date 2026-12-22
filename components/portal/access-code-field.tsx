@@ -17,9 +17,11 @@ import { usePortalI18n } from "@/components/shared/portal-i18n-provider"
 export function AccessCodeField({
   packageKey,
   planName,
+  invitation=false,
 }: {
   packageKey: string | null
   planName?: string
+  invitation?:boolean
 }) {
   const { messages } = usePortalI18n()
   const t = messages.choosePath
@@ -34,7 +36,7 @@ export function AccessCodeField({
         disabled={!packageKey}
         className="portal-access-trigger"
       >
-        {t.haveAccessCode}
+        {invitation?"Have a code?":t.haveAccessCode}
       </button>
     )
   }

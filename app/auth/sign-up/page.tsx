@@ -1,6 +1,8 @@
 "use client"
 
-import { useActionState, useEffect, useRef } from "react"
+import { invitationSuffix, invitationPath } from "@/lib/invitation"
+import { useSearchParams } from "next/navigation"
+import { Suspense, useActionState, useEffect, useRef } from "react"
 import { Lock } from "lucide-react"
 import { signUp, type AuthFormState } from "@/app/auth/actions"
 import { SIGNUP_PREFILL_KEY } from "@/components/marketing/lead-form"
@@ -23,6 +25,11 @@ import {
 const JOURNEY = ["Account", "Intake", "Checklist"]
 
 export default function SignUpPage() {
+  return <Suspense><SignupForm /></Suspense>
+}
+function SignupForm(){
+  const suffix = invitationSuffix(useSearchParams().get("redirect"))
+
   const [state, formAction, pending] = useActionState<AuthFormState, FormData>(
     signUp,
     {}
@@ -50,7 +57,7 @@ export default function SignUpPage() {
       {/* Account creation is step 1 of a real process, not a dead end. */}
       <div className="mb-5">
         <div aria-hidden className="flex items-center gap-1.5">
-          {JOURNEY.map((s, i) => (
+          {(suffix ? ["Account","License","Payment"] : JOURNEY).map((s, i) => (
             <div key={s} className="flex items-center gap-1.5">
               <span
                 className={cn(
@@ -76,6 +83,7 @@ export default function SignUpPage() {
       <form action={formAction} className="mt-7 space-y-5">
         {/* SEC-06 — honeypot: hidden from humans, tempting to bots. */}
         <HoneypotField />
+        {suffix && <input type="hidden" name="redirect" value={invitationPath}/>}
           {state.error && <AuthAlert>{state.error}</AuthAlert>}
           <div className="space-y-2">
             <Label htmlFor="fullName" className={authLabelClass}>Full name</Label>
@@ -108,7 +116,7 @@ export default function SignUpPage() {
             <span aria-hidden>·</span>
             <span>You always file your own application</span>
           </div>
-          <AuthAccountPrompt mode="existing" />
+          <AuthAccountPrompt suffix={suffix} mode="existing" />
           <AuthPrivateLine />
           </div>
       </form>

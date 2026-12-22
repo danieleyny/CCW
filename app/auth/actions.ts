@@ -12,6 +12,7 @@ import { getRequestBrandKey } from "@/lib/brand/server"
 import { BRANDS } from "@/config/brands"
 import { rateLimit, clientIpFrom } from "@/lib/rate-limit"
 import { honeypotTripped } from "@/lib/honeypot"
+import { invitationPath, invitationSuffix } from "@/lib/invitation"
 import { safeInternalPath } from "@/lib/safe-redirect"
 import { EMAIL_ENABLED, sendEmail } from "@/lib/email"
 import { renderEmail } from "@/lib/email/template"
@@ -100,6 +101,7 @@ export async function signUp(
   // handle_new_user deliberately ignores it for role — self-serve signups always
   // become 'client'. Non-client roles are set via app_metadata in the
   // service-role creation flows only.
+  const invited = requestBrandKey === "gln" && formData.get("redirect") === invitationPath
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
@@ -108,7 +110,7 @@ export async function signUp(
       // Only used if email confirmation is ever re-enabled at the project level;
       // with "Confirm email" OFF (see docs/AUTH_EMAIL_CONFIRMATION.md), signUp
       // returns a session directly and this round-trip never happens.
-      emailRedirectTo: brandUrl(requestBrandKey, "/auth/callback?next=/dashboard"),
+      emailRedirectTo: brandUrl(requestBrandKey, "/auth/callback?next=" + (invited ? encodeURIComponent(invitationPath) : "/dashboard")),
     },
   })
   // SEC-12 — don't echo the raw provider error. Neutral wording also avoids
@@ -140,8 +142,8 @@ export async function signUp(
   // send them to sign in (they'll confirm via the email link first).
   // The first thing a new applicant sees is the licence-category decision.
   // Service level comes next, after the system knows which checklist is truthful.
-  if (data.session) redirect("/portal/license-path?new=1")
-  redirect("/auth/login")
+  if (data.session) redirect(invited ? invitationPath : "/portal/license-path?new=1")
+  redirect("/auth/login"+(invited ? invitationSuffix(invitationPath) : ""))
 }
 
 /**

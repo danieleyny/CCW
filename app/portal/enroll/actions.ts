@@ -63,6 +63,12 @@ export async function startCheckout(_prev: EnrollResult, formData: FormData): Pr
     return { error: "We can't take payment while your eligibility is under attorney review. Your consultant will reach out about the right next step." }
   }
 
+  if (caseBrand === "gln" && packageKey === "full_concierge") {
+    const {data: prior, error} = await supabase.from("payments").select("id")
+      .eq("case_id",myCase.id).eq("package_key",packageKey).eq("status","paid").limit(1)
+    if(error) return {error:"We could not check your prior payments. Please contact our team."}
+    if(prior?.length) return {error:"This package is already on your account."}
+  }
   const pkg = await getPackageForBrand(supabase, packageKey, caseBrand)
   if (!pkg) return { error: "That package isn't available." }
 

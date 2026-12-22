@@ -86,7 +86,9 @@ function getSelectableType(type: ApplicationType | null, cards: Card[]) {
 export function ApplicationTypeCards({
   current,
   context = "setup",
+  invited=false,
 }: {
+  invited?:boolean
   current: ApplicationType | null
   context?: "setup" | "license"
 }) {
@@ -123,7 +125,7 @@ export function ApplicationTypeCards({
         })
       }}
     >
-      <input type="hidden" name="returnTo" value={context === "license" ? "license" : "choose-path"} />
+      <input type="hidden" name="returnTo" value={context === "license" ? "license" : invited ? "enroll" : "choose-path"} />
       <div className="portal-choice-grid" role="radiogroup" aria-label={t.radioLabel}>
         {cards.map((card) => (
           <ChoiceCard
