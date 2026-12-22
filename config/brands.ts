@@ -83,7 +83,7 @@ export const BRANDS: Record<BrandKey, BrandConfig> = {
     supportEmail: gunLicenseNycBrand.contact.email,
     email: { fromEnv: "EMAIL_FROM", replyTo: gunLicenseNycBrand.contact.email },
     packages: ["full_concierge"],
-    payInFull: false,
+    payInFull: true,
     upgradeCreditMode: "none",
     features: {
       instructorMarketplace: true,
