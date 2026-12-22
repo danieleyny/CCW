@@ -84,7 +84,7 @@ function Directory({ attorneys, trainers, indexed }: { attorneys: Partner[]; tra
             We prepare application materials. We are <strong>not a law firm</strong> and do not
             represent anyone before the NYPD License Division. Every listed professional remains
             independent. Attorneys handle their own services and fees; for the class listed here,
-            Gun License NYC handles registration and payment while 50B provides the instruction.
+            You pay the training provider directly. We never charge for or mark up training.
           </DirectAnswer>
         </section>
 

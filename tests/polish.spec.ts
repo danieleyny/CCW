@@ -182,10 +182,10 @@ test.describe("booking form and colorway map · iPhone 14", () => {
     test(`${path} keeps the booking form contained and its map route visible`, async ({ page }, testInfo) => {
       await page.goto(path, { waitUntil: "networkidle" })
       await page.locator("#training").scrollIntoViewIfNeeded()
-      const reserve = page.getByRole("button", { name: /reserve my seat/i })
+      const reserve = page.getByRole("button", { name: /request my seat/i })
       await expect(reserve).toBeEnabled()
       await reserve.click()
-      const form = page.locator('[role="region"][aria-label="Reserve your seat"]')
+      const form = page.locator('[role="region"][aria-label="Request a seat"]')
       await expect(form).toBeVisible()
       // Let the intentional focus/scroll handoff settle before comparing the
       // sticky header's geometry on both browser engines.

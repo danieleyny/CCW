@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
   const { data: pending } = await db.from("training_registrations").select("id,id_file_path").eq("status", "pending_payment").lt("created_at", staleAt)
   const stalePaths = (pending ?? []).map((row: { id_file_path: string | null }) => row.id_file_path).filter(Boolean)
   if (stalePaths.length) await db.storage.from(TRAINING_BUCKET).remove(stalePaths)
-  if (pending?.length) await db.from("training_registrations").delete().in("id", pending.map((row: { id: string }) => row.id))
+  if (pending?.length) await db.from("training_registrations").delete().eq("status", "pending_payment").in("id", pending.map((row: { id: string }) => row.id))
   const { data: classes } = await db.from("training_classes").select("id,sessions")
   const cutoff = new Date(Date.now() - TRAINING_CONFIG.ID_RETENTION_DAYS * 24 * 60 * 60 * 1000)
   for (const course of classes ?? []) {

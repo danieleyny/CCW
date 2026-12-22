@@ -13,13 +13,10 @@ export const TRAINING_CLASS_PRICE_CENTS = 60_000
 export const TRAINING_CONFIG = {
   HOURS_COPY: HOURS_COPY.classroom,
   TRAINING_PRICE_RANGE,
-  REFUND_POLICY: null as string | null, // CONFIRM: provide policy for eligibility, cancellations, and class cancellations.
-  REFUND_POLICY_URL: "/training/refund-policy", // CONFIRM: replace only after REFUND_POLICY text is approved.
-  VENDOR_TERMS_URLS: { terms: "", privacy: "", instructorPolicies: "" }, // CONFIRM: owner supplies the three vendor URLs.
   SHOW_INSTRUCTOR_NAME: false, // CONFIRM: instructor name is hidden unless explicitly approved.
-  CONFIRMATION_SLA_COPY: "within 1 business day", // CONFIRM: operational service-level promise.
   SHOW_SEATS_LIMITED: true, // CONFIRM: only keep true when a capacity is actually maintained.
   ID_RETENTION_DAYS: 30, // CONFIRM: retention period approved for instructor-required IDs.
-  TERMS_VERSION: "training-2026-11", // CONFIRM: bump whenever class/refund terms change.
 } as const
-export const hasConfirmedRefundPolicy = Boolean(TRAINING_CONFIG.REFUND_POLICY?.trim())
+
+export const TRAINING_PAYMENT_COPY = "You pay the training provider directly. We never charge for or mark up training."
+export const REQUEST_RECEIVED = "Request received. We'll connect you with the training provider by email. You'll pay them directly."

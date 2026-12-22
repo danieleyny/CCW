@@ -5368,23 +5368,23 @@ export type Database = {
       }
       training_registrations: {
         Row: {
-          address1: string
+          address1: string | null
           address2: string
           admin_notes: string | null
-          agreed_terms_at: string
-          agreed_terms_version: string
-          amount_cents: number
-          background: string
-          city: string
+          agreed_terms_at: string | null
+          agreed_terms_version: string | null
+          amount_cents: number | null
+          background: string | null
+          city: string | null
           class_id: string
           created_at: string
-          dob: string
+          dob: string | null
           email: string
-          emergency_name: string
-          emergency_phone: string
-          experience: string
+          emergency_name: string | null
+          emergency_phone: string | null
+          experience: string | null
           first_name: string
-          gender: string
+          gender: string | null
           home_phone: string
           id: string
           id_file_path: string | null
@@ -5392,34 +5392,35 @@ export type Database = {
           medical_notes: string | null
           middle_name: string
           mobile_phone: string
+          note: string | null
           paid_at: string | null
           sms_opt_in: boolean
-          state: string
+          state: string | null
           status: string
           stripe_payment_intent_id: string | null
           updated_at: string
-          us_citizen: string
+          us_citizen: string | null
           utm: Json
-          zip: string
+          zip: string | null
         }
         Insert: {
-          address1: string
+          address1?: string | null
           address2?: string
           admin_notes?: string | null
-          agreed_terms_at: string
-          agreed_terms_version: string
-          amount_cents: number
-          background: string
-          city: string
+          agreed_terms_at?: string | null
+          agreed_terms_version?: string | null
+          amount_cents?: number | null
+          background?: string | null
+          city?: string | null
           class_id: string
           created_at?: string
-          dob: string
+          dob?: string | null
           email: string
-          emergency_name: string
-          emergency_phone: string
-          experience: string
+          emergency_name?: string | null
+          emergency_phone?: string | null
+          experience?: string | null
           first_name: string
-          gender: string
+          gender?: string | null
           home_phone?: string
           id?: string
           id_file_path?: string | null
@@ -5427,34 +5428,35 @@ export type Database = {
           medical_notes?: string | null
           middle_name?: string
           mobile_phone: string
+          note?: string | null
           paid_at?: string | null
           sms_opt_in?: boolean
-          state: string
+          state?: string | null
           status?: string
           stripe_payment_intent_id?: string | null
           updated_at?: string
-          us_citizen: string
+          us_citizen?: string | null
           utm?: Json
-          zip: string
+          zip?: string | null
         }
         Update: {
-          address1?: string
+          address1?: string | null
           address2?: string
           admin_notes?: string | null
-          agreed_terms_at?: string
-          agreed_terms_version?: string
-          amount_cents?: number
-          background?: string
-          city?: string
+          agreed_terms_at?: string | null
+          agreed_terms_version?: string | null
+          amount_cents?: number | null
+          background?: string | null
+          city?: string | null
           class_id?: string
           created_at?: string
-          dob?: string
+          dob?: string | null
           email?: string
-          emergency_name?: string
-          emergency_phone?: string
-          experience?: string
+          emergency_name?: string | null
+          emergency_phone?: string | null
+          experience?: string | null
           first_name?: string
-          gender?: string
+          gender?: string | null
           home_phone?: string
           id?: string
           id_file_path?: string | null
@@ -5462,15 +5464,16 @@ export type Database = {
           medical_notes?: string | null
           middle_name?: string
           mobile_phone?: string
+          note?: string | null
           paid_at?: string | null
           sms_opt_in?: boolean
-          state?: string
+          state?: string | null
           status?: string
           stripe_payment_intent_id?: string | null
           updated_at?: string
-          us_citizen?: string
+          us_citizen?: string | null
           utm?: Json
-          zip?: string
+          zip?: string | null
         }
         Relationships: [
           {
