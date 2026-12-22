@@ -17,7 +17,7 @@ import { matchAccessCode } from "@/lib/access-codes"
 
 const startSchema = z.object({
   packageKey: z.string().min(1).max(60),
-  mode: z.enum(["full", "deposit"]),
+  mode: z.literal("full"),
   code: z.string().min(1).max(64).optional(),
 })
 
@@ -25,8 +25,7 @@ export type EnrollResult = { error?: string; requested?: boolean }
 
 /**
  * V3-P3.1 — self-serve purchase. With Stripe on: creates the pending payment
- * and redirects into Checkout (the webhook reconciles by payment_id metadata,
- * deposit → balance-on-filing stays as a second pending payment). With Stripe
+ * and redirects into Checkout (the webhook reconciles by payment_id metadata). With Stripe
  * dark: gracefully falls back to a recorded invoice request so no buyer is
  * ever dead-ended.
  */
@@ -47,9 +46,6 @@ export async function startCheckout(_prev: EnrollResult, formData: FormData): Pr
   const caseBrand = myCase.brand as BrandKey
   if (requestBrand !== caseBrand) {
     return { error: `This case belongs to ${BRANDS[caseBrand].displayName}. Continue there to pay.` }
-  }
-  if (BRANDS[caseBrand].payInFull && mode === "deposit") {
-    return { error: "This package is paid in full." }
   }
 
   const supabase = await createClient()
@@ -79,7 +75,6 @@ export async function startCheckout(_prev: EnrollResult, formData: FormData): Pr
   if (
     discount &&
     (
-      mode !== "full" ||
       !discount.priceCents ||
       !discount.maxUses ||
       discount.priceCents >= pkg.priceCents
@@ -91,12 +86,10 @@ export async function startCheckout(_prev: EnrollResult, formData: FormData): Pr
   // Custom-priced packages always go through a human.
   if (pkg.priceCents <= 0) return requestInvoice(supabase, myCase.id, myCase.client_id, caseBrand, pkg.key, pkg.name, 0)
 
-  const amount = discount?.priceCents ?? (mode === "deposit" && pkg.depositCents > 0 ? pkg.depositCents : pkg.priceCents)
+  const amount = discount?.priceCents ?? pkg.priceCents
   const description =
     discount
       ? `${pkg.name} — discounted full payment (${discount.label})`
-      : mode === "deposit" && pkg.depositCents > 0
-      ? `${pkg.name} — deposit (balance due on filing)`
       : `${pkg.name} — full payment`
 
   const stripe = getStripe()
@@ -126,14 +119,13 @@ export async function startCheckout(_prev: EnrollResult, formData: FormData): Pr
   // Service-role justified: payments RLS is staff-write-only by design; the
   // amount comes from the DB package table (never client input) after
   // requireRole + case-ownership checks above.
-  const paymentType = mode === "deposit" ? "deposit" : "full"
   const { data: pending } = await admin
     .from("payments")
     .select("id")
     .eq("case_id", myCase.id)
     .eq("package_key", pkg.key)
     .eq("amount_cents", amount)
-    .eq("type", paymentType)
+    .eq("type", "full")
     .eq("status", "pending")
     .order("created_at", { ascending: false })
     .limit(1)
@@ -146,7 +138,7 @@ export async function startCheckout(_prev: EnrollResult, formData: FormData): Pr
         case_id: myCase.id,
         client_id: myCase.client_id,
         amount_cents: amount,
-        type: paymentType,
+        type: "full",
         status: "pending",
         description,
         package_key: pkg.key,

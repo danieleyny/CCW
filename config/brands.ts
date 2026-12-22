@@ -32,7 +32,6 @@ export type BrandConfig = {
     replyTo: string
   }
   packages: readonly ("self_guided" | "full_concierge")[]
-  payInFull: boolean
   stripeDescriptorSuffix?: string
   upgradeCreditMode: "credit_paid" | "none"
   features: BrandFeatures
@@ -81,7 +80,6 @@ export const BRANDS: Record<BrandKey, BrandConfig> = {
     supportEmail: gunLicenseNycBrand.contact.email,
     email: { fromEnv: "EMAIL_FROM", replyTo: gunLicenseNycBrand.contact.email },
     packages: ["full_concierge"],
-    payInFull: true,
     upgradeCreditMode: "none",
     features: {
       attorneyPartner: true,
@@ -122,7 +120,6 @@ export const BRANDS: Record<BrandKey, BrandConfig> = {
     },
     email: { fromEnv: "EMAIL_FROM_FL", replyTo: flSupportEmail },
     packages: ["self_guided"],
-    payInFull: true,
     stripeDescriptorSuffix:
       process.env.FL_STRIPE_DESCRIPTOR_SUFFIX?.trim() || "APPLICATION",
     upgradeCreditMode:

@@ -55,7 +55,7 @@ export function RequestPaymentForm({
   const [pending, start] = useTransition();
   const [caseId, setCaseId] = useState("");
   const [amount, setAmount] = useState("");
-  const [type, setType] = useState<"deposit" | "full" | "installment">("deposit");
+  const [type, setType] = useState<"full" | "installment">("full");
   const [description, setDescription] = useState("");
   const [packageKey, setPackageKey] = useState("");
   const [allowOtherBrandPackage, setAllowOtherBrandPackage] = useState(false);
@@ -166,7 +166,6 @@ export function RequestPaymentForm({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="deposit">Deposit</SelectItem>
             <SelectItem value="full">Full / balance</SelectItem>
             <SelectItem value="installment">Installment</SelectItem>
           </SelectContent>
@@ -181,7 +180,7 @@ export function RequestPaymentForm({
           step="0.01"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
-          placeholder="500.00"
+          placeholder="1000.00"
         />
       </div>
       <div className="space-y-1.5">

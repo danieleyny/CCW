@@ -14,7 +14,6 @@ export interface ServicePackage {
   name: string
   blurb: string
   priceCents: number
-  depositCents: number
   priceLabel: string
   featured: boolean
   refilePromise: boolean
@@ -27,14 +26,14 @@ export interface ServicePackage {
  * connection from rendering an empty pricing page during a preview.
  */
 export const PUBLIC_PACKAGE_FALLBACK: ServicePackage[] = [
-  { key: "self_guided", name: "Self-Guided", blurb: "The complete playbook, in your hands.", priceCents: 49900, depositCents: 19900, priceLabel: "$499", featured: false, refilePromise: false, soldBy: ["fl"] },
-  { key: "full_concierge", name: "Full Concierge", blurb: "Hands-on preparation and case management.", priceCents: 100000, depositCents: 50000, priceLabel: "$1,000", featured: true, refilePromise: true, soldBy: ["gln"] },
+  { key: "self_guided", name: "Self-Guided", blurb: "The complete playbook, in your hands.", priceCents: 49900, priceLabel: "$499", featured: false, refilePromise: false, soldBy: ["fl"] },
+  { key: "full_concierge", name: "Full Concierge", blurb: "Hands-on preparation and case management.", priceCents: 100000, priceLabel: "$1,000", featured: true, refilePromise: true, soldBy: ["gln"] },
 ]
 
 export async function getActivePackages(db: DB): Promise<ServicePackage[]> {
   const { data } = await db
     .from("service_packages")
-    .select("key, name, blurb, price_cents, deposit_cents, price_label, featured, refile_promise, sold_by")
+    .select("key, name, blurb, price_cents, price_label, featured, refile_promise, sold_by")
     .eq("active", true)
     .order("sort", { ascending: true })
   return (data ?? []).map((p) => ({
@@ -42,7 +41,6 @@ export async function getActivePackages(db: DB): Promise<ServicePackage[]> {
     name: p.name,
     blurb: p.blurb,
     priceCents: p.price_cents,
-    depositCents: p.deposit_cents,
     priceLabel: p.price_label ?? `$${(p.price_cents / 100).toLocaleString("en-US")}`,
     featured: p.featured,
     refilePromise: p.refile_promise,
@@ -111,7 +109,7 @@ export async function paidPackageCaseIds(db: DB, caseIds: string[], key: string)
 
 /**
  * The package-agnostic batch form of the canonical paid-payment rule. Pipeline
- * classification uses this because access-code, offline, deposit, and full
+ * classification uses this because access-code, offline, legacy, and full
  * payments all make a case active regardless of which package produced them.
  */
 export async function paidCaseIds(db: DB, caseIds: string[]): Promise<Set<string>> {
