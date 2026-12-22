@@ -8,7 +8,7 @@ import { EnrollButtons } from "@/components/portal/enroll-buttons"
 import { AccessCodeField } from "@/components/portal/access-code-field"
 import { accessCodesEnabled } from "@/lib/access-codes"
 import { Card, CardContent } from "@/components/ui/card"
-import type { BrandKey } from "@/config/brands"
+import { BRANDS, type BrandKey } from "@/config/brands"
 
 export const metadata = { title: "Choose your package" }
 
@@ -80,7 +80,7 @@ export default async function EnrollPage({
                 depositCents={p.depositCents}
                 stripeOn={STRIPE_ENABLED}
                 featured={p.featured}
-                payInFull={myCase?.brand === "fl"}
+                payInFull={BRANDS[(myCase?.brand ?? "gln") as BrandKey].payInFull}
               />
               {codesEnabled && (p.key === "self_guided" || p.key === "full_concierge") && (
                 <AccessCodeField packageKey={p.key} />
