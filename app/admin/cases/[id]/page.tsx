@@ -1,3 +1,5 @@
+import {TrainingRecord} from "@/components/admin/record-training"
+import {todayNY} from "@/lib/training/record"
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -964,6 +966,11 @@ export default async function CaseFilePage({
         </TabsContent>
 
         <TabsContent value="training" className="mt-4 space-y-6">
+          <TrainingRecord key={[kase.training_completed_on,kase.training_scheduled_on,kase.training_certificate_id].join("/")}
+            caseId={id} today={todayNY()} scheduled={kase.training_scheduled_on} completed={kase.training_completed_on}
+            school={kase.training_school} certificate={kase.training_certificate_id}
+            files={(docsRes.data??[]).filter(d=>d.type==="training_cert" && d.file_path && !d.stale && String(d.status)!=="rejected")
+              .map(d=>({id:d.id,name:d.file_name??"Certificate "+d.created_at.slice(0,10)}))}/>
           <section>
             <h3 className="mb-2 text-sm font-semibold">Marketplace engagement</h3>
             {/* B3A — admin can assign/reassign any verified instructor directly,

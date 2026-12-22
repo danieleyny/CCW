@@ -1,3 +1,4 @@
+import { trainingDates } from "@/lib/training/record"
 /**
  * Intake processing core (no `server-only` so scripts can drive it). Turns the
  * wizard answers into the deterministic side effects:
@@ -270,35 +271,12 @@ export async function processIntake(
   // ── V3-P1: training is a decaying asset (≤6 months before submission) ──────
   const applicationType =
     (kase?.application_type as ApplicationType | null | undefined) ?? applicationTypeFromLegacy(answers)
-  if (
-    applicationTypeNeedsCarryTraining(applicationType) &&
-    answers.trainingStatus === "completed" &&
-    answers.trainingDate
-  ) {
-    const completed = new Date(`${answers.trainingDate}T00:00:00Z`)
-    const expires = new Date(completed)
-    expires.setUTCMonth(expires.getUTCMonth() + 6)
-    const expiresStr = expires.toISOString().slice(0, 10)
-    await admin
-      .from("cases")
-      .update({ training_completed_on: answers.trainingDate, training_expires_on: expiresStr })
-      .eq("id", caseId)
-    const expired = expires.getTime() < Date.now()
-    await admin
-      .from("case_requirements")
-      .update({
-        notes: expired
-          ? `Training completed ${answers.trainingDate} — EXPIRED ${expiresStr}. It must be ≤6 months old at submission; a refresher is needed.`
-          : `Training completed ${answers.trainingDate} — valid for submission until ${expiresStr}.`,
-      })
-      .eq("case_id", caseId)
-      .in("req_code", ["TRN-01", "RNW-01"])
-  } else {
-    await admin
-      .from("cases")
-      .update({ training_completed_on: null, training_expires_on: null })
-      .eq("id", caseId)
-  }
+  const date = applicationTypeNeedsCarryTraining(applicationType) && answers.trainingStatus === "completed"
+    ? answers.trainingDate || null : null
+  const { error: trainingError } = await admin.rpc("save_case_training", {
+    p_case:caseId, p_actor:null, p_mode:"intake", p_school:null, p_certificate:null, ...trainingDates(date)
+  })
+  if (trainingError) throw trainingError
 
   // ── V3-P1: surface the current fee schedule on FEE-01 (config-driven) ──────
   const { data: fees } = await admin.from("fees").select("key, amount_cents").eq("active", true)

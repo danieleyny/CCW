@@ -136,7 +136,7 @@ const MEANINGFUL_STAGES: Partial<
     applicant: {
       kind: "booking",
       title: "Training recorded",
-      body: "Your instructor recorded your training — a big step done.",
+      body: "Your training date has been recorded. Your certificate is reviewed separately.",
       link: "/portal/checklist",
     },
   },
