@@ -421,12 +421,7 @@ async function main() {
     // Payments
     if (here >= stageIndex("signed_up_paid")) {
       await db.from("payments").insert({
-        case_id: kase.id, client_id: client.id, amount_cents: 50000, type: "deposit", status: "paid", description: "Deposit — Full Concierge", paid_at: daysFromNow(-here * 11),
-      })
-    }
-    if (here >= stageIndex("filed")) {
-      await db.from("payments").insert({
-        case_id: kase.id, client_id: client.id, amount_cents: 149900, type: "full", status: "paid", description: "Balance on filing", paid_at: daysFromNow(-5),
+        case_id: kase.id, client_id: client.id, amount_cents: 100000, type: "full", package_key: "full_concierge", status: "paid", description: "Full Concierge — full payment", paid_at: daysFromNow(-here * 11),
       })
     }
 

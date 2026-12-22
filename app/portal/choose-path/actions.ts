@@ -16,7 +16,7 @@ import { BRANDS, type BrandKey } from "@/config/brands"
 
 const schema = z.object({
   packageKey: z.enum(["self_guided", "full_concierge"]),
-  mode: z.enum(["full", "deposit"]),
+  mode: z.literal("full"),
 })
 
 /**

@@ -10,17 +10,13 @@ import { trackEvent } from "@/lib/analytics"
 export function EnrollButtons({
   packageKey,
   priceCents,
-  depositCents,
   stripeOn,
   featured,
-  payInFull = false,
 }: {
   packageKey: string
   priceCents: number
-  depositCents: number
   stripeOn: boolean
   featured: boolean
-  payInFull?: boolean
 }) {
   const [state, action, pending] = useActionState<EnrollResult, FormData>(startCheckout, {})
 
@@ -64,24 +60,6 @@ export function EnrollButtons({
           {pending ? "Starting…" : primaryLabel}
         </Button>
       </form>
-      {!payInFull && !custom && depositCents > 0 && stripeOn && (
-        <form
-          action={action}
-          onSubmit={() =>
-            trackEvent("begin_checkout", {
-              package_key: packageKey,
-              payment_mode: "deposit",
-              transport_type: "beacon",
-            })
-          }
-        >
-          <input type="hidden" name="packageKey" value={packageKey} />
-          <input type="hidden" name="mode" value="deposit" />
-          <Button type="submit" disabled={pending} variant="ghost" size="sm" className="w-full text-text-mid">
-            or pay a ${(depositCents / 100).toLocaleString("en-US")} deposit — balance on filing
-          </Button>
-        </form>
-      )}
       {state.error && (
         <p className="text-xs text-danger" role="alert">
           {state.error} — please try again.

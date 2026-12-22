@@ -564,7 +564,7 @@ export interface RequestPaymentResult {
 const requestPaymentSchema = z.object({
   caseId: z.string().uuid(),
   amountCents: z.number().int().min(50),
-  type: z.enum(["deposit", "full", "installment"]),
+  type: z.enum(["full", "installment"]),
   description: z.string().trim().max(500),
   packageKey: z.enum(["self_guided", "full_concierge"]).optional(),
   allowOtherBrandPackage: z.boolean().optional().default(false),
@@ -578,7 +578,7 @@ const requestPaymentSchema = z.object({
 export async function requestPayment(input: {
   caseId: string;
   amountCents: number;
-  type: "deposit" | "full" | "installment";
+  type: "full" | "installment";
   description: string;
   /** CONCIERGE QA Phase 3 — persist so a staff-issued invoice, once paid, unlocks
    *  the matching package (concierge) exactly like self-serve checkout does. */
