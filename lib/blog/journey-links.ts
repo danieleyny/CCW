@@ -41,8 +41,8 @@ const JOURNEY_LINKS: readonly JourneyLinkCandidate[] = [
   },
   {
     href: "/instructors",
-    title: "Find a training instructor",
-    description: "Browse instructors for the required concealed-carry course.",
+    title: "See upcoming training classes",
+    description: "Check class dates and register for the required concealed-carry course.",
     keywords: ["training", "course", "ccia", "classroom", "live-fire", "instructor", "certificate"],
   },
   {

@@ -5,6 +5,7 @@ import { SponsorBanner } from "@/components/portal/sponsor/sponsor-banner"
 import { ReferralConsentCard } from "@/components/portal/referral-consent-card"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
+import {RequestHelpButton} from "@/components/portal/request-help-button"
 import { getMyCase, getTrainingState } from "@/lib/portal"
 import {
   stageMeta,
@@ -58,21 +59,16 @@ export default async function PortalHome() {
   const premisesApplication = isPremisesApplication(applicationType)
   const trainingRequired = applicationTypeNeedsCarryTraining(applicationType)
 
-  const [{ data: reqs }, { data: training }, { data: payments }, { data: intake }] =
+  const [{ data: reqs }, { data: payments }, { data: intake }] =
     await Promise.all([
       supabase.from("case_requirements").select("status").eq("case_id", myCase.id),
-      supabase
-        .from("training_sessions")
-        .select("class_date")
-        .eq("case_id", myCase.id)
-        .order("class_date", { ascending: true }),
       supabase.from("payments").select("amount_cents, status, package_key").eq("case_id", myCase.id),
       supabase.from("intake_sessions").select("completed_at").eq("case_id", myCase.id).maybeSingle(),
     ])
   const intakeDone = !!intake?.completed_at
   const trainingState = !trainingRequired
     || myCase.brand === "fl"
-    ? { status: "none" as const, interestedCount: 0, instructorName: null, bookingAt: null }
+    ? {status:"none",date:null}
     : await getTrainingState(myCase.id)
 
   // Phase 10 — the single most important outstanding action, computed from the
@@ -161,7 +157,6 @@ export default async function PortalHome() {
 
   // V3-P2.1 — to-dos come from the requirements engine (the one checklist).
   const outstanding = (reqs ?? []).filter((r) => r.status === "pending").length
-  const nextTraining = (training ?? []).find((t) => t.class_date)
   const paidCents = (payments ?? [])
     .filter((p) => p.status === "paid")
     .reduce((s, p) => s + p.amount_cents, 0)
@@ -279,8 +274,9 @@ export default async function PortalHome() {
       {/* V3-P4.4 — first-visit orientation (dismissible, early stages only) */}
       {!isLicensed && !isDenied && ["lead", "eligibility_screened", "signed_up_paid"].includes(stage) && (
         <WelcomeCard
+          showTraining={myCase.brand === "gln"}
           firstName={myCase.client.full_name.split(" ")[0]}
-          trainingHandled={trainingState.status === "engaged" || trainingState.status === "booked"}
+          trainingHandled={["scheduled","complete"].includes(trainingState.status)}
           intakeDone={intakeDone}
           applicationType={applicationType}
         />
@@ -364,30 +360,14 @@ export default async function PortalHome() {
         </Link>
       )}
 
-      {/* Marketplace entry — reflects where the applicant is in getting trained,
-          so "find an instructor" disappears once they're engaged/booked. */}
-      {trainingRequired && myCase.brand === "gln" && <Link
-        href="/portal/marketplace"
-        className={
-          trainingState.status === "engaged" || trainingState.status === "booked"
-            ? "flex items-center justify-between rounded-md border border-ok/30 bg-ok/8 px-4 py-3.5 text-ok transition-colors hover:border-ok/50"
-            : "flex items-center justify-between rounded-md border border-brass/30 bg-brass/8 px-4 py-3.5 text-brass-bright transition-colors hover:border-brass/50"
-        }
-      >
-        <span className="text-sm font-medium">
-          {trainingState.status === "booked" && trainingState.bookingAt
-            ? `Training booked — ${formatDate(trainingState.bookingAt)}`
-            : trainingState.status === "engaged"
-              ? `Your instructor: ${trainingState.instructorName} — schedule your session`
-              : trainingState.status === "pending"
-                ? trainingState.interestedCount > 0
-                  ? `${trainingState.interestedCount} instructor${trainingState.interestedCount === 1 ? "" : "s"} interested — choose yours`
-                  : "Training request sent — awaiting interested instructors"
-                : "Find a verified local instructor"}
-        </span>
-        <ArrowRight className="size-4" />
-      </Link>}
-
+      {trainingRequired && myCase.brand==="gln" && <section id="training-options" className="rounded-xl border bg-card p-5">
+        <h2 className="text-lg font-semibold">Training</h2>
+        <p className="mt-2 text-sm">{trainingState.status==="complete" ? "Training recorded on "+trainingState.date :
+          trainingState.status==="scheduled" ? "Training scheduled for "+trainingState.date :
+          trainingState.status==="expired" ? "Your training date has expired." :
+          trainingState.status==="unknown" ? "Unable to check your training date." : "No training date recorded yet."}</p>
+        {trainingState.status!=="complete" && <RequestHelpButton kind="training"/>}
+      </section>}
       {/* Prepared documents entry */}
       <Link
         href="/portal/forms"
@@ -459,7 +439,7 @@ export default async function PortalHome() {
         ) : (
           <HudCard
             icon={CalendarDays}
-            value={nextTraining?.class_date ? formatDate(nextTraining.class_date) : "—"}
+            value={trainingState.date ? formatDate(trainingState.date) : "—"}
             label="Training"
             small
           />

@@ -100,7 +100,7 @@ describe("guard portal safeguards", () => {
     expect(isGuardRequirementOnHold("FRM-01")).toBe(false)
     expect(readFileSync("components/portal/requirement-card.tsx", "utf8")).toContain("isGuardRequirementOnHold(item.reqCode)")
     expect(readFileSync("app/portal/requirements/actions.ts", "utf8")).toContain("isGuardRequirementOnHold(reqCode)")
-    expect(readFileSync("app/instructor/cases/actions.ts", "utf8")).toContain('isGuardRequirementOnHold("PLE-01")')
+    expect(readFileSync("app/portal/requirements/actions.ts","utf8")).toContain("prelicense_instructor_statements")
   })
   it("shows specific validation issues and a direct route back to the right step", () => {
     const src = readFileSync("components/portal/intake/intake-wizard.tsx", "utf8")

@@ -46,8 +46,8 @@ export function RequestHelpButton({ kind }: { kind: "training" | "dmv" }) {
         {sent ? "Request sent" : label}
       </Button>
       {kind === "training" && (
-        <Link href="/instructors" className="text-xs text-text-mid underline underline-offset-2 hover:text-foreground">
-          or browse instructors yourself
+        <Link href="/#training" className="text-xs text-text-mid underline underline-offset-2 hover:text-foreground">
+          See upcoming classes
         </Link>
       )}
 

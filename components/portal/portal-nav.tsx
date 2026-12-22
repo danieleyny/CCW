@@ -51,7 +51,7 @@ const LABEL_KEYS: Record<string, keyof Messages["shell"]> = {
 
 const STATUS_KEYS: Record<string, keyof Messages["shell"]> = {
   "Entered once, reused on every form": "detailsStatus",
-  "Your case team & instructor": "messagesStatus",
+  "Your case team": "messagesStatus",
   "Documents we filled out for you": "formsStatus",
   "Invoices & receipts": "paymentsStatus",
   "Available after issuance": "licenseStatus",
@@ -82,7 +82,7 @@ type MoreItem = Item & { status: string; conditional?: boolean }
  *  map; stage-gated destinations render muted but stay tappable. */
 const MORE: MoreItem[] = [
   { href: "/portal/details", label: "Your details", icon: IdCard, status: "Entered once, reused on every form" },
-  { href: "/portal/messages", label: "Messages", icon: MessageCircle, status: "Your case team & instructor" },
+  { href: "/portal/messages", label: "Messages", icon: MessageCircle, status: "Your case team" },
   { href: "/portal/forms", label: "Prepared forms", icon: FileText, status: "Documents we filled out for you" },
   { href: "/portal/payments", label: "Payments", icon: CreditCard, status: "Invoices & receipts" },
   { href: "/portal/license", label: "Your license", icon: BadgeCheck, status: "Available after issuance", conditional: true },

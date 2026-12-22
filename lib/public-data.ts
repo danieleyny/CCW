@@ -7,7 +7,6 @@ import type { Database } from "@/lib/supabase/types"
 import { getActivePackages, packagesForBrand, PUBLIC_PACKAGE_FALLBACK } from "@/lib/packages"
 import { getFees, getFeeTable } from "@/lib/fees"
 import { getPreviewRegistry } from "@/lib/requirements/preview"
-import { filterEligiblePublicInstructors } from "@/lib/instructors/public"
 
 /**
  * SEO/CWV — cached, COOKIELESS public data for the marketing pages.
@@ -30,18 +29,8 @@ export const CACHE_TAGS = {
   packages: "public-packages",
   fees: "public-fees",
   registry: "public-registry",
-  instructors: "public-instructors",
 } as const
 
-/** A public instructor card — ONLY the opt-in projection, never base PII. */
-export interface PublicInstructor {
-  slug: string
-  name: string
-  boroughs: string[]
-  languages: string[]
-  classFormat: string | null
-  bio: string | null
-}
 
 const ONE_HOUR = 3600
 
@@ -119,30 +108,3 @@ const PREVIEW_REGISTRY_FALLBACK = [
   { reqCode: "SC-BIZ-01", title: "Business or residency documentation", authority: null, sourceUrl: null, severity: "high", blocking: true, triggerCond: "always", jurisdiction: "special_carry" },
   { reqCode: "SC-TRAIN-01", title: "Required training certificate", authority: null, sourceUrl: null, severity: "long_lead", blocking: true, triggerCond: "carry_not_renewal", jurisdiction: "special_carry" },
 ]
-
-/**
- * The opt-in public instructor directory. Reads the `public_instructor_directory`
- * VIEW (never the base table) so the projection — enforced in SQL and proven by
- * tests/rls/instructor-public-directory — is the only thing that can ever reach
- * a marketing page. Cookieless service-role read → the page renders statically.
- */
-export const getPublicInstructors = unstable_cache(
-  async (): Promise<PublicInstructor[]> => {
-    const { data } = await marketingDataClient()
-      .from("public_instructor_directory")
-      .select("slug, name, boroughs, languages, class_format, bio")
-      .order("name")
-    return filterEligiblePublicInstructors(
-      (data ?? []).map((r) => ({
-        slug: r.slug ?? "",
-        name: r.name ?? "",
-        boroughs: r.boroughs ?? [],
-        languages: r.languages ?? [],
-        classFormat: r.class_format ?? null,
-        bio: r.bio ?? null,
-      }))
-    )
-  },
-  ["public-instructors"],
-  { tags: [CACHE_TAGS.instructors], revalidate: ONE_HOUR }
-)

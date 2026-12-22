@@ -36,18 +36,18 @@ describe("portal message team notifications", () => {
     })
   })
 
-  it("labels instructor-lane messages without including their sensitive body", async () => {
+  it("labels anonymous staff requests without including their sensitive body", async () => {
     await notifyTeamOfPortalMessage({
       caseId: "22222222-2222-4222-8222-222222222222",
       senderName: null,
       senderEmail: null,
-      thread: "instructor",
+      thread: "concierge",
     })
 
     const [, fields] = notifyFormspreeMock.mock.calls[0] as unknown as [string, Record<string, unknown>]
     expect(fields).toMatchObject({
       name: "Portal client",
-      thread: "Training instructor",
+      thread: "Concierge / staff",
     })
     expect(fields).not.toHaveProperty("message")
     expect(fields).not.toHaveProperty("body")

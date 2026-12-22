@@ -4,7 +4,7 @@
  *   2.2 notes RLS (internal-only), disclosure data reachable by staff
  *   2.3 tasks: create w/ assignee + due date, reopen
  *   2.4 CP-5 gate: blockers → readyForSignOff → sign-off → ok, enforced in setCaseStage
- *   2.6 new reminder rules fire once (booking 24h, stage_stalled, long_lead, qa_ready)
+ *   2.6 new reminder rules fire once (stage_stalled, long_lead, qa_ready)
  *
  * Run after `pnpm seed`:  pnpm tsx scripts/verify-v3p2.ts
  */
@@ -145,14 +145,6 @@ async function main() {
   )
 
   // ── 2.6 reminder rules fire once ───────────────────────────────────────────
-  // booking in ~3h (24h bucket)
-  const { data: instrRow } = await admin.from("instructors").select("id").limit(1).single()
-  const { error: bookErr } = await admin.from("bookings").insert({
-    case_id: caseId, client_id: client!.id, instructor_id: instrRow!.id, type: "combined_18h", status: "confirmed",
-    starts_at: new Date(Date.now() + 3 * 3600000).toISOString(),
-    ends_at: new Date(Date.now() + 8 * 3600000).toISOString(),
-  })
-  check(!bookErr, `test booking created (${bookErr?.message ?? "ok"})`)
   // reset training-pending so long_lead fires (TRN-01 back to pending)
   await admin.from("case_requirements").update({ status: "pending" }).eq("case_id", caseId).eq("req_code", "TRN-01")
   // qa_ready needs NOT signed off — use a second temp case? Simpler: unsign this one and re-satisfy TRN later.
@@ -160,7 +152,6 @@ async function main() {
 
   const fired1 = await runReminderEngine(admin)
   const keys1 = fired1.filter((f) => f.caseId === caseId).map((f) => f.ruleKey)
-  check(keys1.includes("booking_24h"), `booking 24h reminder fired (${keys1.join(",")}) (2.6)`)
   check(keys1.includes("stage_stalled"), "stage-stalled reminder fired to the owner (2.6)")
   check(keys1.includes("long_lead_nudge"), "long-lead day-3 nudge fired (2.6)")
 

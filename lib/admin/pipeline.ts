@@ -457,7 +457,6 @@ export async function loadPipeline(
     tasksResult,
     referencesResult,
     cohabitantsResult,
-    bookingsResult,
     appointmentsResult,
     introsResult,
     leadOutcomesResult,
@@ -502,11 +501,6 @@ export async function loadPipeline(
       .select("case_id, affidavit_status, sent_at, token_revoked_at, created_at")
       .in("case_id", ids),
     db
-      .from("bookings")
-      .select("case_id, status, starts_at, type")
-      .in("case_id", ids)
-      .neq("status", "cancelled"),
-    db
       .from("appointments")
       .select("case_id, type, scheduled_at")
       .in("case_id", ids)
@@ -540,7 +534,6 @@ export async function loadPipeline(
     ["Tasks", tasksResult],
     ["References", referencesResult],
     ["Cohabitants", cohabitantsResult],
-    ["Bookings", bookingsResult],
     ["Appointments", appointmentsResult],
     ["Intro calls", introsResult],
     ["Lead call outcomes", leadOutcomesResult],
@@ -627,11 +620,6 @@ export async function loadPipeline(
     }
   }
 
-  const requestedBooking = new Map<string, { starts_at: string; type: string }>();
-  for (const booking of bookingsResult.data ?? []) {
-    if (booking.status === "requested" && !requestedBooking.has(booking.case_id))
-      requestedBooking.set(booking.case_id, booking);
-  }
 
   const nextAppointment = new Map<string, string>();
   for (const appointment of appointmentsResult.data ?? []) {
@@ -689,7 +677,6 @@ export async function loadPipeline(
       const openRequirements = requirementCount.get(c.id) ?? 0;
       const ref = references.get(c.id);
       const cohabitantCount = pendingCohabitants.get(c.id) ?? 0;
-      const booking = requestedBooking.get(c.id);
       const intro = intros.get(c.id);
       const interestedAfterCall = interestedLeads.has(c.id) && !paid;
       const agreementsComplete = agreementsCurrentFor(agreementRows.get(c.id) ?? []).complete;
@@ -716,8 +703,6 @@ export async function loadPipeline(
           cohabitantCount === 1
             ? "Cohabitant affidavit not opened"
             : `${cohabitantCount} cohabitant affidavits pending`;
-      else if (booking)
-        thirdPartyNextStep = `Instructor confirmation · ${new Date(booking.starts_at).toLocaleDateString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })}`;
 
       let applicantNextStep = defaultApplicantStep(
         c,

@@ -23,7 +23,7 @@ import {
   setCaseStatus,
   type StagePreviewResult,
 } from "@/app/admin/actions";
-import { AssignControl, AssignTrainerControl } from "@/components/admin/assign-control";
+import { AssignControl } from "@/components/admin/assign-control";
 import { InviteClientButton } from "@/components/admin/invite-client-button";
 import { RecordLicenseControl } from "@/components/admin/record-license-control";
 import { AdminStartRenewal } from "@/components/admin/start-renewal";
@@ -102,11 +102,8 @@ interface HeaderProps {
   openedAt: string;
   nypdRef: string | null;
   ownerName: string | null;
-  trainerName: string | null;
   assignedStaff: string | null;
-  assignedTrainer: string | null;
   staff: Array<{ id: string; name: string }>;
-  instructors: Array<{ id: string; name: string; verified: boolean }>;
   stage: CaseStageKey;
   status: string;
   daysInStage: number;
@@ -250,30 +247,6 @@ export function CaseHeader(props: HeaderProps) {
                           clientId={props.clientId}
                           current={props.assignedStaff}
                           staff={props.staff}
-                        />
-                        <p className="mt-2 text-[11px] text-text-low">
-                          The assignment saves when selected.
-                        </p>
-                      </PopoverContent>
-                    </Popover>
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    Trainer {props.trainerName ?? "Unassigned"}
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <button
-                          type="button"
-                          className="font-medium text-signal underline-offset-2 hover:underline"
-                        >
-                          Change
-                        </button>
-                      </PopoverTrigger>
-                      <PopoverContent align="start" className="w-72 p-3">
-                        <p className="mb-2 text-xs font-medium text-text-mid">Assign trainer</p>
-                        <AssignTrainerControl
-                          caseId={props.caseId}
-                          current={props.assignedTrainer}
-                          instructors={props.instructors}
                         />
                         <p className="mt-2 text-[11px] text-text-low">
                           The assignment saves when selected.

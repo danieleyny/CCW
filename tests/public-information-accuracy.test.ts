@@ -13,11 +13,6 @@ import {
   publishedTrainingPartners,
   trainingPartnerBySlug,
 } from "@/config/training-partners"
-import {
-  filterEligiblePublicInstructors,
-  isPublicInstructorSlugEligible,
-  retiredPublicInstructorExclusionCount,
-} from "@/lib/instructors/public"
 import { MARKETING_ROUTES } from "@/lib/marketing-routes"
 import robots from "@/app/robots"
 import { buildMetadata } from "@/lib/seo"
@@ -93,18 +88,6 @@ describe("machine-readable identity", () => {
   })
 })
 
-describe("public instructor publication guard", () => {
-  it("uses one exact exclusion without broad name or slug-pattern filtering", () => {
-    const fictitious = [
-      { slug: "partner22-fictitious", name: "Taylor Example" },
-      { slug: "neutral-demo-instructor", name: "Morgan Example" },
-    ]
-
-    expect(retiredPublicInstructorExclusionCount()).toBe(1)
-    expect(isPublicInstructorSlugEligible(fictitious[0].slug)).toBe(true)
-    expect(filterEligiblePublicInstructors(fictitious)).toEqual(fictitious)
-  })
-})
 
 describe("homepage semantic copy", () => {
   it("renders the animated hero phrase once in DOM text", () => {

@@ -17,7 +17,6 @@ import { materializeCaseRequirements } from "../lib/requirements/materialize"
 import type { IntakeAnswers } from "../lib/requirements/generate"
 import type { Database } from "../lib/supabase/types"
 import { BOROUGH_CENTROIDS } from "../lib/geo/nyc"
-import { createAndMatchOffer } from "../lib/marketplace/offers"
 
 loadEnv({ path: ".env.local" })
 
@@ -470,17 +469,6 @@ async function main() {
     { case_id: null, title: "Order more printer toner", assignee: adminId, due_date: dateOnly(7), status: "open", priority: 3 },
   ])
 
-  // A live marketplace offer from Jordan (Manhattan) → matches verified Frank.
-  if (jordanCase?.id) {
-    console.log("• marketplace offer…")
-    await createAndMatchOffer(tdb, {
-      caseId: jordanCase.id,
-      type: "training",
-      jurisdiction: "nyc",
-      borough: "Manhattan",
-      needsNote: "Looking to finish my 18-hour course in the next few weeks.",
-    })
-  }
 
   console.log("\n✓ Seed complete.")
   console.log("  Logins (password: Passw0rd!):")
@@ -488,7 +476,6 @@ async function main() {
   console.log("    staff@carrypath.test   (staff)")
   console.log("    client1@carrypath.test (client — Jordan Rivera)")
   console.log("    client2@carrypath.test (client — Sam Chen)")
-  console.log("    instructor@carrypath.test (instructor — Frank DiMeo, verified)")
 }
 
 main()

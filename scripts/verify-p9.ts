@@ -3,11 +3,11 @@
  *
  * Part A: the access matrix across every V2 table for all four roles, with the
  * security-critical invariants asserted explicitly — disclosures are NEVER
- * instructor-visible, offers are redacted pre-accept, reminder_log is admin-only,
+ * instructor-visible, retired feeds are inaccessible, reminder_log is admin-only,
  * notifications/calendar are strictly own.
  *
  * Part B: the full flow on a fresh applicant — intake (cohabitant + dismissed
- * arrest) → generate → submission gate → offer → match → accept → engagement →
+ * arrest) → generate → submission gate →
  * book → confirm → complete (training session) → references → reminders.
  *
  * Run after `pnpm seed`:  pnpm tsx scripts/verify-p9.ts
@@ -17,7 +17,6 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "../lib/supabase/types"
 import { materializeCaseRequirements } from "../lib/requirements/materialize"
 import { processIntake, evaluateSubmissionGuard } from "../lib/intake/process"
-import { createAndMatchOffer } from "../lib/marketplace/offers"
 import { newReferenceToken, recomputeReferenceRequirement } from "../lib/references/process"
 import { runReminderEngine } from "../lib/reminders/engine"
 
@@ -81,7 +80,7 @@ async function main() {
   check((await n(adminC, "disclosures", "case_id", tCaseId)) === 1, "admin can read disclosures")
 
   // case_offers: redacted (no direct instructor access)
-  check((await n(instrC, "case_offers")) === 0, "instructor CANNOT read case_offers directly (redacted view only)")
+  check((await n(instrC, "case_offers")) === 0, "instructor CANNOT read case_offers directly (retired)")
   check((await n(clientC, "case_offers", "case_id", jCase!.id)) >= 0, "client can read their own offers")
 
   // case_requirements: NO direct instructor access at all any more.
@@ -152,22 +151,6 @@ async function main() {
   const g2 = await evaluateSubmissionGuard(tadmin, eCaseId)
   check(g2.emptyNarrativeCount === 0, "2. narrative filled → narrative block clears")
 
-  // 3. offer → match → accept (Frank session, real RPC)
-  const { offerId, matched } = await createAndMatchOffer(tadmin, { caseId: eCaseId, type: "training", jurisdiction: "nyc", borough: "Brooklyn" })
-  check(matched >= 1, "3. offer broadcast matches a verified instructor")
-  const accept = await instrC.rpc("accept_offer", { p_offer_id: offerId })
-  check(!accept.error && !!accept.data, "4. instructor accepts → engagement created")
-
-  // 5. book → confirm → complete
-  const start = new Date(Date.now() + 9 * 86400000).toISOString()
-  const end = new Date(Date.now() + 9 * 86400000 + 18 * 3600000).toISOString()
-  const slot = await admin.from("availability_slots").insert({ instructor_id: frank!.id, type: "combined_18h", capacity: 2, starts_at: start, ends_at: end }).select("id").single()
-  const booking = await admin.from("bookings").insert({ case_id: eCaseId, client_id: eClientId, instructor_id: frank!.id, slot_id: slot.data!.id, type: "combined_18h", status: "requested", starts_at: start, ends_at: end }).select("id").single()
-  await admin.from("bookings").update({ status: "confirmed", ics_uid: "e2e@carry" }).eq("id", booking.data!.id)
-  await admin.from("bookings").update({ status: "completed" }).eq("id", booking.data!.id)
-  await admin.from("training_sessions").insert({ case_id: eCaseId, instructor_id: frank!.id, class_date: start, attended: true, test_score: 95, passed: true })
-  const { count: tsCount } = await admin.from("training_sessions").select("id", { count: "exact", head: true }).eq("case_id", eCaseId)
-  check((tsCount ?? 0) === 1, "5. booking confirmed → completed → training session recorded")
 
   // 6. references → satisfied only when NOTARIZED.
   //
@@ -199,7 +182,6 @@ async function main() {
   check(r1.length >= 1 && r2.length === 0, "7. reminders fire once; a re-run sends nothing")
 
   await admin.from("clients").delete().eq("id", eClientId)
-  await admin.from("availability_slots").delete().eq("id", slot.data!.id)
 
   console.log(`\n${failures === 0 ? "✅ PASS" : `❌ ${failures} FAILURE(S)`} — Phase 9\n`)
   process.exit(failures === 0 ? 0 : 1)

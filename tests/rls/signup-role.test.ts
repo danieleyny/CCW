@@ -48,10 +48,11 @@ describe.skipIf(!reachable)("signup role cannot be self-assigned", () => {
     expect(await roleOf(await mint({ role: "staff", full_name: "Probe" }))).toBe("client")
   })
 
+  it("ignores instructor signup metadata", async () => { expect(await roleOf(await mint({role:"instructor"}))).toBe("client") })
   it("the legit service-role path DOES assign a non-client role", async () => {
     // createUser mints a 'client' (via the trigger); the service role then
     // promotes it with an explicit UPDATE — the only path permitted to change a
-    // role. This mirrors registerInstructor.
+    // role.
     const id = await mint({ full_name: "Probe Instructor" })
     expect(await roleOf(id)).toBe("client")
     const { error } = await admin.from("profiles").update({ role: "instructor" }).eq("id", id)

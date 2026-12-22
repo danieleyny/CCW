@@ -11,9 +11,8 @@ A production platform for a NYC concealed-carry license-assistance service: it t
 | Surface | Path | What it does |
 |---|---|---|
 | Marketing | `app/(marketing)` | Landing, eligibility quiz (feeds intake), DB-driven pricing, guides, standing disclaimer |
-| Client portal | `app/portal` | Intake interview → personalized checklist from the versioned requirements engine; documents (HEIC-safe uploads, NYPD photo-spec validation); e-signatures; self-serve enrollment; instructor marketplace + booking; references & household outreach; assembled filing packet; post-issuance license hub (30-day/90-day/72-hour clocks, §5-24 reporting); appeal seam |
+| Client portal | `app/portal` | Intake interview → personalized checklist from the versioned requirements engine; documents (HEIC-safe uploads, NYPD photo-spec validation); e-signatures; self-serve enrollment; class calendar and staff introductions; references & household outreach; assembled filing packet; post-issuance license hub (30-day/90-day/72-hour clocks, §5-24 reporting); appeal seam |
 | Consultant admin | `app/admin` | Pipeline with stall signals, case files (requirements, disclosures review, documents, people w/ token status, training & scheduling, internal notes, tasks, messages w/ templates, activity), unified inbox, **CP-5 pre-filing QA gate** (a case physically cannot be filed incomplete), legal-verification register, reports |
-| Instructor | `app/instructor` | Self-registration → admin verification → redacted offer feed (privacy firewall: never sees disclosures or pre-accept PII) → availability, bookings, ICS invites, Connect payouts (flag-gated) |
 | Public token flows | `app/r/[token]`, `app/c/[token]` | No-login reference letters and cohabitant affidavits: questionnaire → generated PDF → e-sign → notarize (in person or RON) → upload. Tokens expire in 30 days and are revocable |
 
 ## Stack
@@ -29,7 +28,7 @@ pnpm db:reset && pnpm seed && pnpm db:types
 pnpm dev
 ```
 
-Demo logins (local seed, password `Passw0rd!`): `admin@carrypath.test`, `staff@carrypath.test`, `client1@carrypath.test`, `client2@carrypath.test`, `instructor@carrypath.test`.
+Demo logins (local seed, password `Passw0rd!`): `admin@carrypath.test`, `staff@carrypath.test`, `client1@carrypath.test`, `client2@carrypath.test`.
 
 Checks: `pnpm test` (vitest units: rule engine, validators, license math, intake schema) · `pnpm tsx scripts/verify-v3p0.ts` … `verify-v3p3.ts` + `verify-p9.ts` (live harnesses incl. the RLS matrix, run after a reset+seed) · `pnpm lint` · `pnpm build`.
 
@@ -41,3 +40,7 @@ Checks: `pnpm test` (vitest units: rule engine, validators, license math, intake
 - Real business contact details in `config/brand.ts`.
 
 Deep agent/contributor context: **AGENTS.md**. V3 evidence base: `CCW_V3_AUDIT.md` + `CCW_V3_BUILD_PROMPT.md`. Historical plans: `docs/archive/`.
+
+### Training
+
+Use the Training tab in an admin case to schedule training or record the completed date, school and uploaded certificate. Review the certificate separately in Documents. Client intake cannot overwrite a staff record. The website calendar and staff email introduction request remain available. The former instructor login shows a closure notice. Historical training sessions and reviews stay on the staff case.

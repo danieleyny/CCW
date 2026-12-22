@@ -2,7 +2,6 @@ import type { MetadataRoute } from "next"
 import { getAllPosts } from "@/lib/blog"
 import { CANONICAL_ORIGIN, canonical } from "@/lib/seo"
 import { MARKETING_ROUTES } from "@/lib/marketing-routes"
-import { getPublicInstructors } from "@/lib/public-data"
 import { publishedPartners } from "@/config/partners"
 import { I18N_ES_ENABLED, TRANSLATED_PATHS } from "@/config/i18n"
 
@@ -14,7 +13,7 @@ export const dynamic = "force-dynamic"
 /**
  * Sitemap. Always emitted against the CANONICAL origin (never the deploy host),
  * and derived entirely from the route registry (lib/marketing-routes) plus the
- * blog directory and the opt-in instructor profiles — so a page can't ship
+ * blog directory — so a page can't ship
  * without appearing here. `lastModified` is emitted only for a trustworthy
  * meaningful-content edit, never a generic review or build time.
  */
@@ -60,12 +59,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }))
 
-  // Opt-in public instructor profiles (empty until instructors opt in).
-  const instructors = (await getPublicInstructors()).map((i) => ({
-    url: `${CANONICAL_ORIGIN}/instructors/${i.slug}`,
-    changeFrequency: "monthly" as const,
-    priority: 0.4,
-  }))
 
   // Published attorney-referral partners, at their canonical vanity URL (empty until a
   // partner is published). /partners/{slug} is not listed — it 308s to /{slug}.
@@ -76,5 +69,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.4,
   }))
 
-  return [...routes, ...esRoutes, ...posts, ...instructors, ...partners]
+  return [...routes, ...esRoutes, ...posts, ...partners]
 }

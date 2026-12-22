@@ -35,7 +35,7 @@ export async function saveReferenceSignature(token: string, base64: string): Pro
   return { ok: true }
 }
 
-/** Notify the applicant (in-app + email) and the engaged instructor (in-app, no PII). */
+/** Notify the applicant. */
 async function notifyParties(
   admin: Admin,
   caseId: string,
@@ -61,21 +61,6 @@ async function notifyParties(
         recipientReason: "You're receiving this because it concerns your NYC carry-license application.",
       })
       await sendEmail({ brand: brandKey, to: client.email, subject: opts.title, html, text })
-    }
-  }
-  const { data: eng } = await admin
-    .from("engagements")
-    .select("instructor_id")
-    .eq("case_id", caseId)
-    .eq("status", "active")
-    .maybeSingle()
-  if (eng) {
-    const { data: instr } = await admin.from("instructors").select("profile_id").eq("id", eng.instructor_id).single()
-    if (instr?.profile_id) {
-      await admin.from("notifications").insert({
-        recipient: instr.profile_id, case_id: caseId, kind: "info",
-        title: opts.title, body: opts.body, link: "/instructor/cases",
-      })
     }
   }
 }
