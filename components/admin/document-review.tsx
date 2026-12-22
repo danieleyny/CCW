@@ -119,7 +119,7 @@ interface Group {
  * href expires while the reviewer reads the page, which surfaced as an InvalidJWT
  * ("exp" claim failed) error when they finally clicked it.
  */
-function ViewButton({ documentId, openDocument }: { documentId: string; openDocument: (id: string) => Promise<{ url?: string; error?: string }> }) {
+export function ViewButton({ documentId, openDocument }: { documentId: string; openDocument: (id: string) => Promise<{ url?: string; error?: string }> }) {
   const [pending, start] = useTransition()
   return (
     <Button

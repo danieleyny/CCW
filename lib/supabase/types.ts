@@ -1331,6 +1331,10 @@ export type Database = {
           stage_entered_at: string
           status: Database["public"]["Enums"]["case_status"]
           target_file_date: string | null
+          training_scheduled_on: string | null
+          training_school: string | null
+          training_certificate_id: string | null
+          training_recorded_by: string | null
           training_completed_on: string | null
           training_expires_on: string | null
           updated_at: string
@@ -1364,6 +1368,10 @@ export type Database = {
           stage_entered_at?: string
           status?: Database["public"]["Enums"]["case_status"]
           target_file_date?: string | null
+          training_scheduled_on?: string | null
+          training_school?: string | null
+          training_certificate_id?: string | null
+          training_recorded_by?: string | null
           training_completed_on?: string | null
           training_expires_on?: string | null
           updated_at?: string
@@ -1397,6 +1405,10 @@ export type Database = {
           stage_entered_at?: string
           status?: Database["public"]["Enums"]["case_status"]
           target_file_date?: string | null
+          training_scheduled_on?: string | null
+          training_school?: string | null
+          training_certificate_id?: string | null
+          training_recorded_by?: string | null
           training_completed_on?: string | null
           training_expires_on?: string | null
           updated_at?: string
@@ -6134,6 +6146,10 @@ export type Database = {
       }
     }
     Functions: {
+      save_case_training: {
+        Args: {p_case:string,p_actor:string|null,p_date:string|null,p_expiry:string|null,p_mode:string,p_school:string|null,p_certificate:string|null,p_note:string|null}
+        Returns: undefined
+      }
       _postgis_deprecate: {
         Args: { newname: string; oldname: string; version: string }
         Returns: undefined
