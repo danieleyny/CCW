@@ -77,7 +77,14 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }]
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // The YAD artwork rarely changes. Let phones keep it for a week.
+      {
+        source: "/yad/:file(.*\\.webp)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }],
+      },
+    ]
   },
 
   /**

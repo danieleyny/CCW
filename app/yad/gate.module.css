@@ -1,0 +1,65 @@
+.gate {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: 24px;
+  overflow: auto;
+  background: #14254a url("/yad/stills/start.webp") center 30% / cover;
+}
+.card {
+  display: grid;
+  gap: 10px;
+  width: min(400px, 100%);
+  padding: 32px 28px;
+  border-radius: 28px;
+  background: rgba(16, 30, 64, 0.94);
+  color: #fffaee;
+  box-shadow: 0 30px 60px -30px rgba(4, 10, 30, 0.9);
+}
+.card h1 {
+  font:
+    500 34px/1.1 var(--font-serif),
+    serif;
+  letter-spacing: -0.02em;
+}
+.card p {
+  font-size: 16px;
+  line-height: 1.45;
+  color: #d5ddf0;
+}
+.card label {
+  margin-top: 8px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.card input {
+  width: 100%;
+  min-width: 0;
+  height: 56px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: #fffcf5;
+  color: #14254a;
+  font-size: 24px;
+  letter-spacing: 0.4em;
+}
+.card button {
+  height: 56px;
+  margin-top: 8px;
+  border-radius: 28px;
+  background: linear-gradient(100deg, #d9a443, #f2cf8a 48%, #d29a38);
+  color: #101f45;
+  font-weight: 600;
+  font-size: 17px;
+  cursor: pointer;
+}
+.card :focus-visible {
+  outline: 3px solid #e9be6e;
+  outline-offset: 3px;
+}
+.card .error {
+  color: #ffc9bb;
+  font-weight: 600;
+}

@@ -51,6 +51,7 @@ its tests assert all five.
 | `activity_log` | `detail` jsonb | `20260608194251` | Audit | Cascades with case — see below |
 | `profiles` | `full_name`, `phone` | `20260608194250` | Identity | Out of case scope |
 | `subscribers` | `email` | law-watch funnel | Marketing | Separate unsubscribe path |
+| `training_partner_leads` | `name`, `email`, `mobile`, training `address_*` (home or office only), `staff_notes` | `20261223000100_training_partner_leads.sql` | Contact details, shared with the training partner by staff with consent | Out of case scope; delete the row on request |
 
 ### Storage
 

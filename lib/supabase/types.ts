@@ -5366,6 +5366,90 @@ export type Database = {
           },
         ]
       }
+      training_partner_leads: {
+        Row: {
+          address_line1: string | null
+          address_line2: string | null
+          city: string | null
+          class_key: string
+          consent_text: string
+          consented_at: string
+          created_at: string
+          email: string
+          group_size: string | null
+          id: string
+          is_test: boolean
+          lives: string
+          location: string
+          mobile: string
+          name: string
+          need: string
+          partner: string
+          place: string
+          price_cents: number | null
+          staff_notes: string
+          state: string | null
+          status: string
+          updated_at: string
+          utm: Json
+          zip: string | null
+        }
+        Insert: {
+          address_line1?: string | null
+          address_line2?: string | null
+          city?: string | null
+          class_key: string
+          consent_text: string
+          consented_at: string
+          created_at?: string
+          email: string
+          group_size?: string | null
+          id?: string
+          is_test?: boolean
+          lives: string
+          location: string
+          mobile: string
+          name: string
+          need: string
+          partner: string
+          place: string
+          price_cents?: number | null
+          staff_notes?: string
+          state?: string | null
+          status?: string
+          updated_at?: string
+          utm?: Json
+          zip?: string | null
+        }
+        Update: {
+          address_line1?: string | null
+          address_line2?: string | null
+          city?: string | null
+          class_key?: string
+          consent_text?: string
+          consented_at?: string
+          created_at?: string
+          email?: string
+          group_size?: string | null
+          id?: string
+          is_test?: boolean
+          lives?: string
+          location?: string
+          mobile?: string
+          name?: string
+          need?: string
+          partner?: string
+          place?: string
+          price_cents?: number | null
+          staff_notes?: string
+          state?: string | null
+          status?: string
+          updated_at?: string
+          utm?: Json
+          zip?: string | null
+        }
+        Relationships: []
+      }
       training_registrations: {
         Row: {
           address1: string
