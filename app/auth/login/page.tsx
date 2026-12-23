@@ -1,5 +1,6 @@
 "use client"
 
+import { invitationSuffix } from "@/lib/invitation"
 import Link from "next/link"
 import { Suspense, useActionState } from "react"
 import { useSearchParams } from "next/navigation"
@@ -92,7 +93,7 @@ function LoginForm() {
           />
           <div className="space-y-[18px] pt-1">
             <AuthSubmitButton pending={pending} pendingText="Signing in…">Sign in</AuthSubmitButton>
-            <AuthAccountPrompt />
+            <AuthAccountPrompt suffix={invitationSuffix(redirect)} />
             <AuthPrivateLine />
           </div>
       </form>

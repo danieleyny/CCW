@@ -12,10 +12,12 @@ export function EnrollButtons({
   priceCents,
   stripeOn,
   featured,
+  invitation=false,
 }: {
   packageKey: string
   priceCents: number
   stripeOn: boolean
+  invitation?:boolean
   featured: boolean
 }) {
   const [state, action, pending] = useActionState<EnrollResult, FormData>(startCheckout, {})
@@ -33,7 +35,7 @@ export function EnrollButtons({
   const primaryLabel = custom
     ? "Request a quote"
     : stripeOn
-      ? `Pay $${(priceCents / 100).toLocaleString("en-US")} now`
+      ? `Pay $${(priceCents / 100).toLocaleString("en-US")} ${invitation?"securely":"now"}`
       : "Request invoice"
   return (
     <div className="mt-4 space-y-2">
@@ -54,7 +56,7 @@ export function EnrollButtons({
           disabled={pending}
           aria-busy={pending}
           variant={featured ? "default" : "outline"}
-          className="w-full"
+          className={invitation?"w-full min-h-[62px] rounded-[3px] bg-[#14254A] text-lg text-[#FFF8EA]":"w-full"}
         >
           {pending && <Loader2 className="mr-1.5 size-4 animate-spin" />}
           {pending ? "Starting…" : primaryLabel}

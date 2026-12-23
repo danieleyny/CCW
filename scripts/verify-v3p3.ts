@@ -57,7 +57,7 @@ async function main() {
   check(!!staffEdit || after!.price_cents === 39900, "staff cannot edit pricing (admin-only RLS) (3.1)")
 
   check(!src("lib/stripe/index.ts").includes("SERVICE_PACKAGES ="), "hardcoded SERVICE_PACKAGES removed (3.1)")
-  check(src("app/(marketing)/pricing/page.tsx").includes("getActivePackages"), "pricing page reads the DB (3.1)")
+  check(src("app/(marketing)/pricing/page.tsx").includes("getPublicPackages"), "pricing page reads the DB (3.1)")
   const enrollSrc = src("app/portal/enroll/actions.ts")
   check(enrollSrc.includes("checkout.sessions.create") && enrollSrc.includes("payment_id"), "checkout creates a session w/ reconcilable metadata (3.1)")
   check(enrollSrc.includes("requestInvoice"), "Stripe-dark invoice fallback exists (3.1)")

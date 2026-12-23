@@ -9,7 +9,7 @@ export function MarketingFrame({ children }: { children: React.ReactNode }) {
       <ChromeGate><SiteHeader /></ChromeGate>
       <main id="top">{children}</main>
       <ChromeGate><SiteFooter /></ChromeGate>
-      <EligibilityNudge />
+      <ChromeGate><EligibilityNudge /></ChromeGate>
     </div>
   )
 }

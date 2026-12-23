@@ -55,6 +55,7 @@ export async function proxy(request: NextRequest) {
   // The portal intake soft-gate reads this to exempt /portal/intake itself.
   const requestHeaders = new Headers(request.headers)
   requestHeaders.set("x-pathname", request.nextUrl.pathname)
+  requestHeaders.set("x-invitation-return", request.nextUrl.pathname === "/portal" && request.nextUrl.searchParams.get("enrolled")==="1" ? "1" : "0")
   requestHeaders.set("x-brand", requestBrand)
   let response = applyPreviewCookie(NextResponse.next({ request: { headers: requestHeaders } }))
 
@@ -145,6 +146,9 @@ export async function proxy(request: NextRequest) {
   // bounced while carrying a recovery session).
   if (user && (path === "/auth/login" || path === "/auth/sign-up")) {
     const url = request.nextUrl.clone()
+    if(requestBrand === "gln" && url.searchParams.get("redirect")==="/portal/enroll?package=full_concierge") {
+      return applyPreviewCookie(NextResponse.redirect(new URL("/portal/enroll?package=full_concierge",request.url)))
+    }
     url.pathname = requestBrand === "fl" ? "/portal" : "/dashboard"
     return applyPreviewCookie(NextResponse.redirect(url))
   }

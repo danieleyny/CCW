@@ -51,7 +51,7 @@ export default async function PortalLayout({
   const guardRedirect = guardCheckoutRedirect(pathname, guardCheckoutMode)
   if (guardRedirect) redirect(guardRedirect)
   if (myCase && !guardCheckoutMode) {
-    const onboardingRedirect = await resolveOnboardingRedirect(pathname, myCase)
+    const onboardingRedirect = await resolveOnboardingRedirect(pathname, myCase, requestHeaders.get("x-invitation-return")==="1")
     if (onboardingRedirect) redirect(onboardingRedirect)
   }
 

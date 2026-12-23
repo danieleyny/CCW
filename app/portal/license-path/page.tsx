@@ -16,7 +16,8 @@ export async function generateMetadata() {
   return { title: t.licensePath.metadataTitle }
 }
 
-export default async function LicensePathPage() {
+export default async function LicensePathPage({searchParams}:{searchParams:Promise<{package?:string}>}) {
+  const invited=(await searchParams).package==="full_concierge"
   const [myCase, locale, t] = await Promise.all([getMyCase(), getLocale(), getMessages()])
   if (!myCase) {
     return (
@@ -39,7 +40,7 @@ export default async function LicensePathPage() {
         stepper={<SetupStepper current={1} />}
       />
 
-      <ApplicationTypeCards current={(myCase.application_type as ApplicationType | null) ?? null} />
+      <ApplicationTypeCards invited={invited && myCase.brand==="gln"} current={(myCase.application_type as ApplicationType | null) ?? null} />
       <aside className="portal-license-aside">
         <StaffAssistedApplicationTypes />
         <p className="portal-legal-note">

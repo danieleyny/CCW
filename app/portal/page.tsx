@@ -1,3 +1,5 @@
+import {CheckoutReturn} from "@/components/marketing/invitation/return"
+import {confirmedInvitation} from "@/lib/invitation"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { ArrowRight, ClipboardList, CalendarDays, CreditCard, CheckCircle2, Compass, Users } from "lucide-react"
@@ -35,7 +37,7 @@ import {
 
 export const metadata = { title: "Your application" }
 
-export default async function PortalHome() {
+export default async function PortalHome({searchParams}:{searchParams:Promise<{enrolled?:string;session_id?:string}>}) {
   const myCase = await getMyCase()
 
   if (!myCase) {
@@ -53,6 +55,16 @@ export default async function PortalHome() {
   }
 
   const supabase = await createClient()
+  const query = await searchParams
+  if(myCase.brand==="gln" && query.enrolled==="1") {
+    const session=query.session_id
+    const {data:payment}=typeof session==="string" && /^cs_(test|live)_[A-Za-z0-9]{1,200}$/.test(session)
+      ? await supabase.from("payments").select("package_key,type,status,amount_cents,stripe_session_id")
+        .eq("case_id",myCase.id).eq("stripe_session_id",session).eq("package_key","full_concierge").maybeSingle()
+      : {data:null}
+    if(payment) return <CheckoutReturn confirmed={confirmedInvitation(payment,session)} />
+    redirect("/portal")
+  }
   const stage = myCase.stage as CaseStageKey
   const next = nextStage(stage)
   const applicationType = myCase.application_type as ApplicationType | null

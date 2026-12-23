@@ -81,7 +81,8 @@ export function decideOnboardingRedirect(input: {
 
 export async function resolveOnboardingRedirect(
   pathname: string,
-  myCase: MyCase
+  myCase: MyCase,
+  returningFromCheckout = false
 ): Promise<string | null> {
   if (!pathname.startsWith("/portal/armed-guard") && !pathname.startsWith("/portal/profile") && !pathname.startsWith("/portal/privacy") && !pathname.startsWith("/portal/messages")) {
     const access = await guardCaseAccess(myCase.id)
@@ -121,6 +122,10 @@ export async function resolveOnboardingRedirect(
   // When NOT sponsored we can still short-circuit cheaply for concierge / advanced
   // cases before touching intake_sessions.
   if (!isSponsored) {
+    if(myCase.brand==="gln" && pathname==="/portal/enroll") {
+      return myCase.application_type ? null : "/portal/license-path?package=full_concierge"
+    }
+    if(myCase.brand==="gln" && pathname==="/portal" && returningFromCheckout) return null
     if (myCase.service_mode === "concierge" && myCase.application_type) return null
     if (!EARLY_STAGES.includes(myCase.stage as CaseStageKey)) return null
   }

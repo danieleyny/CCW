@@ -61,13 +61,13 @@ export function AuthSubmitButton({ pending, pendingText, children }: { pending: 
   )
 }
 
-export function AuthAccountPrompt({ mode = "new" }: { mode?: "new" | "existing" }) {
+export function AuthAccountPrompt({ mode = "new", suffix="" }: { mode?: "new" | "existing"; suffix?:string }) {
   const isNew = mode === "new"
   return (
     <p className="text-center text-[15px] text-[#46526D]">
       {isNew ? "New here?" : "Already have an account?"}{" "}
       <Link
-        href={isNew ? "/auth/sign-up" : "/auth/login"}
+        href={(isNew ? "/auth/sign-up" : "/auth/login")+suffix}
         className="font-bold text-[#14254A] underline decoration-[#D3B36B] decoration-2 underline-offset-4 outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-[#14254A]/35"
       >
         {isNew ? "Create an account" : "Sign in"}

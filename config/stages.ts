@@ -30,7 +30,7 @@ export const CASE_STAGES = [
     order: 3,
     label: "Signed Up & Paid",
     short: "Signed Up",
-    description: "Client has enrolled and paid the service fee.",
+    description: "Client has enrolled and paid in full.",
     clientHint: "You're enrolled — let's get your training scheduled.",
   },
   {

@@ -1,0 +1,363 @@
+.scene {
+  height: 100svh;
+  min-height: 650px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #c9ccd1;
+  color: #14254a;
+  --ink: #14254a;
+  font:
+    400 16px/1.5 var(--font-sans),
+    sans-serif;
+}
+.scene :global(*) {
+  box-sizing: border-box;
+  margin: 0;
+}
+.scene :global(canvas),
+.scene :global(.poster) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.scene :global(button) {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+}
+.scene :global(a) {
+  text-decoration: none;
+  color: inherit;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.scene :global(:focus-visible) {
+  outline: 3px solid #2f6fd0;
+  outline-offset: 4px;
+}
+.scene :global(.top) {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 22px;
+  transition: opacity 0.4s;
+}
+.scene :global(.top a) {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.scene :global(.top .lg) {
+  text-decoration: none;
+}
+.scene :global(.face) {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  top: 0;
+  text-align: center;
+  transform-origin: 50% 0;
+  will-change: transform, opacity;
+}
+.scene :global(.face .in) {
+  padding: 0 7%;
+}
+.scene :global(.amt),
+.scene :global(.face h1),
+.scene :global(.face h2) {
+  font-family: var(--font-serif), Didot, serif;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+.scene :global(.amt) {
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: #a9772b;
+}
+.scene :global(.face h1 span),
+.scene :global(.face h2 span) {
+  display: block;
+  white-space: nowrap;
+}
+.scene:global(.gl) :global(.amt),
+.scene:global(.gl) :global(.face h1),
+.scene:global(.gl) :global(.face h2) {
+  color: transparent !important;
+}
+.scene :global(.cta) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  color: #fff8ea;
+  font-weight: 600;
+  font-size: 18px;
+  border-radius: 3px;
+  background: var(--ink);
+  transition: letter-spacing 0.3s;
+}
+.scene:global(.gl) :global(.cta) {
+  background: transparent;
+}
+.scene :global(.sub) {
+  font-size: 15px;
+}
+.scene :global(.sub button) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  min-height: 44px;
+  padding: 0 6px;
+}
+.scene :global(.law) {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: #dce4f3;
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 0 28px;
+  text-wrap: balance;
+}
+.scene :global(.row) {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 20px;
+  padding: 17px 0;
+  border-top: 1px solid rgba(20, 37, 74, 0.22);
+}
+.scene :global(.row b) {
+  font:
+    500 34px/1 var(--font-serif),
+    Didot,
+    serif;
+}
+.scene :global(.solid) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 62px;
+  border-radius: 3px;
+  background: var(--ink);
+  color: #fff8ea;
+  font-weight: 600;
+  font-size: 18px;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.7);
+  transition: transform 0.15s;
+}
+.scene :global(.solid:active) {
+  transform: translateY(1px);
+}
+.scene :global(.end) {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  text-align: center;
+  padding: 0 24px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  transition:
+    opacity 0.6s,
+    transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s 0.6s;
+}
+.scene :global(.end.on) {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 0.6s,
+    transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.scene :global(.end h2) {
+  font:
+    500 clamp(38px, 5vw, 60px) / 1.04 var(--font-serif),
+    Didot,
+    serif;
+}
+.scene :global(.end .solid) {
+  width: min(340px, 100%);
+  margin: 22px auto 0;
+}
+.scene :global(.sheet) {
+  position: absolute;
+  z-index: 8;
+  inset: auto 0 0;
+  max-height: 86%;
+  overflow: auto;
+  margin: auto;
+  width: min(560px, 100%);
+  background: #fbf7ef;
+  border-radius: 18px 18px 0 0;
+  padding: 28px 26px 30px;
+  box-shadow: 0 -30px 80px -20px rgba(10, 18, 34, 0.5);
+  border: 0;
+  color: var(--ink);
+  transition:
+    transform 0.55s cubic-bezier(0.2, 0.85, 0.2, 1),
+    visibility 0s 0.55s;
+}
+.scene :global(.sheet h2) {
+  font:
+    500 32px/1.1 var(--font-serif),
+    Didot,
+    serif;
+}
+.scene :global(.sheet h3) {
+  font-size: 16px;
+  margin-top: 22px;
+}
+.scene :global(.sheet li) {
+  padding: 9px 0;
+  border-top: 1px solid rgba(20, 37, 74, 0.16);
+}
+.scene :global(.sheet ul) {
+  list-style: none;
+  padding: 0;
+  margin-top: 14px;
+}
+.scene :global(.sheet p) {
+  margin-top: 8px;
+  font-size: 15px;
+}
+.scene :global(.sheet .x) {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  width: 44px;
+  height: 44px;
+  font-size: 24px;
+}
+
+.scene :global(.sheet)::backdrop {
+  background: rgb(10 18 34 / 46%);
+}
+.scene :global(.sheet a),
+.scene :global(.top a:last-child) {
+  text-decoration: underline;
+}
+.scene :global(.cta) {
+  color: #fff8ea;
+}
+.scene :global(.top .lg) {
+  text-decoration: none;
+}
+.scene:not(:global(.gl)) canvas {
+  display: none;
+}
+.scene:not(:global(.gl)) :global(.face) {
+  background: linear-gradient(120deg, #f3ede2, #e4dccf);
+  width: min(86%, 530px);
+  left: 50%;
+  top: 49%;
+  transform: translate(-50%, -50%);
+  box-shadow: 16px 14px 30px rgba(20, 37, 74, 0.3);
+  outline: 1.5px solid #c79a4e;
+  outline-offset: -14px;
+  padding: clamp(28px, 7vh, 88px) 0;
+}
+.scene:not(:global(.gl)) :global(.amt) {
+  font-size: clamp(58px, 18vw, 112px);
+}
+.scene:not(:global(.gl)) h1 {
+  font-size: clamp(24px, 6vw, 36px);
+  line-height: 1.1;
+  margin: 26px 0;
+}
+.scene:not(:global(.gl)) :global(.cta) {
+  min-height: 56px;
+}
+.scene:not(:global(.gl)) :global(.law) {
+  bottom: 0;
+  background: #1b2f60;
+  padding: 16px 22px;
+}
+.scene:not(:global(.gl)) :global(.end) {
+  top: 40%;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.scene :global(#paid) {
+  visibility: hidden;
+}
+.scene[data-sealed="true"] :global(.law) {
+  visibility: hidden;
+}
+.scene[data-sealed="true"] {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  height: 100dvh;
+  min-height: 0;
+  overflow: auto;
+}
+@media (min-width: 700px) {
+  .scene :global(.top) {
+    padding: 26px 34px;
+  }
+  .scene :global(.top a) {
+    font-size: 17px;
+  }
+  .scene :global(.law) {
+    font-size: 14.5px;
+  }
+  .scene :global(.sub) {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene * {
+    transition: none !important;
+  }
+}
+
+@media (max-height: 520px) {
+  .scene {
+    min-height: 480px;
+  }
+  .scene :global(.top) {
+    padding: 3px 14px;
+  }
+  .scene:not(:global(.gl)) :global(.face) {
+    top: 50px;
+    transform: translateX(-50%);
+    padding: 24px 0 12px;
+  }
+  .scene:not(:global(.gl)) :global(.amt) {
+    font-size: 52px;
+  }
+  .scene:not(:global(.gl)) h1 {
+    font-size: 22px;
+    margin: 12px 0;
+  }
+  .scene :global(.top a) {
+    font-size: 14px;
+  }
+  .scene :global(.end) {
+    padding-bottom: 22px;
+  }
+}
