@@ -47,6 +47,15 @@ export type ConversionEvent =
   | "training_interest_view"
   | "training_interest_submit"
   | "training_interest_success"
+  | "yad_viewed" // the YAD class finder opened
+  | "yad_place" // where they want to carry
+  | "yad_home" // whether they live there
+  | "yad_need" // class, renewal or not sure
+  | "yad_group" // how many people
+  | "yad_location" // where to train (never the address)
+  | "yad_form_viewed"
+  | "yad_submitted" // the request was saved
+  | "yad_about_opened"
   | "sign_up"
   | "service_path_selected"
   | "license_path_selected"

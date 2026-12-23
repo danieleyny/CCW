@@ -1,5 +1,7 @@
 import { TrackView } from "@/components/analytics/track-view"
 import { AdminTrainingWorkspace } from "@/components/admin/training-workspace"
+import { YadRequests } from "@/components/admin/yad-requests"
+import { loadPartnerLeads } from "@/lib/admin/partner-leads"
 import { loadAdminTraining } from "@/lib/admin/training"
 import { requireAdmin } from "@/lib/auth"
 import { createClient } from "@/lib/supabase/server"
@@ -20,10 +22,12 @@ export default async function AdminTrainingPage({
     stripeMode: trainingStripeMode(),
     refundsEnabled: trainingStripeEnabled(),
   })
+  const leads = await loadPartnerLeads(db)
 
   return (
     <>
       <TrackView event="admin_training_viewed" params={{ selected: data.selectedId ? "class" : "empty" }} />
+      <YadRequests leads={leads} />
       <AdminTrainingWorkspace data={data} />
     </>
   )
