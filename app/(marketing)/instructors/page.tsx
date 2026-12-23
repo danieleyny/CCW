@@ -9,7 +9,7 @@ import { DirectAnswer, FaqBlock, RelatedLinks } from "@/components/marketing/pag
 export const metadata = buildMetadata({
   title: "NYC Concealed Carry Training Calendar",
   description:
-    "Check upcoming NYC concealed carry course dates, register for a class or join the waitlist.",
+    "Check upcoming NYC concealed carry course dates, request a seat or join the waitlist.",
   path: "/instructors",
 })
 
@@ -22,7 +22,7 @@ export default async function InstructorsPage() {
     },
     {
       q: "Where can I find class dates?",
-      a: "Check the calendar below for dates and availability. If registration is closed, you can join the waitlist.",
+      a: "You pay the training provider directly. We never charge for or mark up training. Check the calendar below for dates and availability. If registration is closed, you can join the waitlist.",
     },
   ]
 
@@ -32,7 +32,7 @@ export default async function InstructorsPage() {
       <PageHero
         eyebrow="Training calendar"
         title="NYC concealed carry classes"
-        subtitle="Check dates, register or join the waitlist."
+        subtitle="Check dates, request a seat or join the waitlist."
       />
 
       <section className="mx-auto max-w-3xl px-4 pb-4 pt-8 sm:px-6">

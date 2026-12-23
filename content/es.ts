@@ -99,7 +99,7 @@ export const ES_COST: EsPage = {
   subtitle:
     "Sin juegos con los precios. Aquí está cada dólar, a quién se le paga y cuál parte es realmente nuestra.",
   directAnswer:
-    "Una licencia de armas de NYC cuesta, todo incluido, aproximadamente unos pocos miles de dólares. Eso se divide en la tarifa de solicitud del NYPD y la tarifa estatal de huellas dactilares — ambas pagadas directamente al gobierno — más su curso de seguridad de 18 horas y la notarización, facturados por esos proveedores. Solo la tarifa de nuestro servicio se nos paga a nosotros, y nunca marcamos ningún otro costo. Las cifras vigentes están en la página de tarifas.",
+    "Una licencia de armas de NYC cuesta, todo incluido, aproximadamente unos pocos miles de dólares. Eso se divide en la tarifa de solicitud del NYPD y la tarifa estatal de huellas dactilares — ambas pagadas directamente al gobierno — más su curso de seguridad de 18 horas y la notarización, facturados por esos proveedores. Solo la tarifa de nuestro servicio se nos paga a nosotros, y nunca marcamos ningún otro costo. Usted paga directamente al proveedor del curso. Nunca cobramos por la capacitación ni añadimos un recargo. La tarifa de conserjería de $1,000 no incluye el curso. Las cifras vigentes están en la página de tarifas.",
   faqs: [
     {
       q: "¿Cuánto cuesta en total una licencia de armas de NYC?",

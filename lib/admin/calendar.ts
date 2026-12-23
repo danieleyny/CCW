@@ -286,7 +286,7 @@ export async function loadCalendar(
   const trainingRegistrations = (trainingParts[1]?.data ?? []) as TrainingRegistrationRow[]
   const registrationsByClass = new Map<string, number>()
   for (const registration of trainingRegistrations) {
-    if (!["paid", "enrolled", "confirmed"].includes(registration.status)) continue
+    if (!["confirmed"].includes(registration.status)) continue
     registrationsByClass.set(registration.class_id, (registrationsByClass.get(registration.class_id) ?? 0) + 1)
   }
   for (const course of trainingClasses) {

@@ -10,7 +10,6 @@ import {
   Copy,
   Ellipsis,
   LockKeyhole,
-  Mail,
   Pencil,
   Plus,
   Trash2,
@@ -20,7 +19,6 @@ import {
   createTrainingClass,
   duplicateTrainingClass,
   getRegistrationIdUrl,
-  refundRegistration,
   revealVendorAccessCode,
   updateRegistration,
   updateTrainingClass,
@@ -58,7 +56,7 @@ import { cn } from "@/lib/utils"
 
 type RosterFilter = "all" | "needs" | "confirmed"
 type ConfirmState =
-  | { kind: "confirm" | "cancel" | "refund"; registration: AdminTrainingRegistration; course: AdminTrainingClass }
+  | { kind: "confirm" | "cancel"; registration: AdminTrainingRegistration; course: AdminTrainingClass }
   | { kind: "publish"; course: AdminTrainingClass }
   | null
 
@@ -109,13 +107,13 @@ function currentStatus(course: AdminTrainingClass) {
 }
 
 function StatusChip({ status }: { status: TrainingRegistrationStatus | "open" | "draft" | "closed" }) {
-  const label = status === "paid" ? "Paid — enroll" : status.replaceAll("_", " ")
+  const label = status === "introduced" ? "Introduced to provider" : status.replaceAll("_", " ")
   return (
     <span className={cn(
       "inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold capitalize",
       ["confirmed", "open"].includes(status) && "border-[#B7E2CA] bg-[#E8F6EE] text-[#16734A]",
-      status === "paid" && "border-[#F2D59A] bg-[#FFF7E6] text-[#805B00]",
-      ["enrolled", "draft"].includes(status) && "border-[#B8C4DA] bg-[#EEF2F8] text-[#223A68]",
+      status === "requested" && "border-[#F2D59A] bg-[#FFF7E6] text-[#805B00]",
+      ["introduced", "draft"].includes(status) && "border-[#B8C4DA] bg-[#EEF2F8] text-[#223A68]",
       ["cancelled", "refunded", "closed", "pending_payment"].includes(status) && "border-[#D0D5DD] bg-[#F2F4F7] text-[#475467]",
     )}>
       {label}
@@ -153,13 +151,12 @@ function NeedsBox({ data, onConfirm, onEnroll }: {
             <li key={need.registrationId} className="grid gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-5">
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-[#101828]">{need.name}</p>
-                <p className="mt-0.5 text-xs text-[#667085]">{need.classMonth} class · {need.status === "paid" ? "paid" : need.status} {fullDate(need.date)}</p>
+                <p className="mt-0.5 text-xs text-[#667085]">{need.classMonth} class · {need.status} {fullDate(need.date)}</p>
                 <p className="mt-1 text-xs font-medium text-[#805B00]">{need.need}</p>
               </div>
               <div className="flex flex-wrap gap-2 sm:justify-end">
-                {need.status === "paid" ? <Button size="sm" className="bg-[#14254A] text-white hover:bg-[#1E3563]" onClick={() => onEnroll(registration)}>Enroll</Button> : null}
-                {need.status === "enrolled" ? <Button size="sm" className="bg-[#14254A] text-white hover:bg-[#1E3563]" onClick={() => onConfirm(registration, course)}>Confirm…</Button> : null}
-                {need.missingId ? <Button asChild size="sm" variant="outline"><a href={`mailto:${need.email}?subject=${encodeURIComponent("Training ID document needed")}`}><Mail className="size-4" />Message</a></Button> : null}
+                {need.status === "requested" ? <Button size="sm" className="bg-[#14254A] text-white hover:bg-[#1E3563]" onClick={() => onEnroll(registration)}>Mark introduced</Button> : null}
+                {need.status === "introduced" ? <Button size="sm" className="bg-[#14254A] text-white hover:bg-[#1E3563]" onClick={() => onConfirm(registration, course)}>Confirm…</Button> : null}
               </div>
             </li>
           )
@@ -256,19 +253,29 @@ function RegistrationActions({ registration, course, pending, mobile = false, on
   const canCancel = !["cancelled", "refunded"].includes(registration.status)
   return (
     <div className={cn("flex items-center justify-end gap-2", mobile && "w-full")}>
-      {registration.status === "paid" ? <Button size={mobile ? "sm" : "xs"} className={cn(mobile && "flex-1")} disabled={pending} onClick={() => onEnroll(registration)}>Enroll</Button> : null}
-      {registration.status === "enrolled" ? <Button size={mobile ? "sm" : "xs"} className={cn(mobile && "flex-1")} disabled={pending} onClick={() => onConfirm(registration, course)}>Confirm…</Button> : null}
-      {(canCancel || registration.canRefund) ? (
+      {registration.status === "requested" ? <Button size={mobile ? "sm" : "xs"} className={cn(mobile && "flex-1")} disabled={pending} onClick={() => onEnroll(registration)}>Mark introduced</Button> : null}
+      {registration.status === "introduced" ? <Button size={mobile ? "sm" : "xs"} className={cn(mobile && "flex-1")} disabled={pending} onClick={() => onConfirm(registration, course)}>Confirm…</Button> : null}
+      {(canCancel) ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-xs" aria-label={`More actions for ${registration.fullName}`}><Ellipsis /></Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52 bg-white text-[#101828]">
             {canCancel ? <DropdownMenuItem onSelect={() => onMore({ kind: "cancel", registration, course })}>Cancel registration…</DropdownMenuItem> : null}
-            {registration.canRefund ? <DropdownMenuItem variant="destructive" onSelect={() => onMore({ kind: "refund", registration, course })}>Refund…</DropdownMenuItem> : null}
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}
     </div>
   )
+}
+
+function exportRoster(rows: AdminTrainingRegistration[], course: AdminTrainingClass) {
+  const csv = [["Name","Email","Mobile","Text reminders","Note","Status","Requested on","Paid to provider (class price)"],
+    ...rows.map(r=>[r.fullName,r.email,r.mobilePhone,r.sms?"Yes":"No",r.note ?? "",r.status==="introduced"?"Introduced to provider":r.status,r.createdAt,money(course.priceCents)])
+  ].map(row=>row.map(value=>'"'+(/^[\s]*[=+@-]/.test(value)?"'":"")+value.replaceAll('"','""')+'"').join(",")).join("\r\n")
+  const link=document.createElement("a")
+  link.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}))
+  link.download=course.slug+"-roster.csv"
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
 
 function Roster({ course, isPublicOpen, filter, setFilter, pending, onEnroll, onConfirm, onMore, onViewId }: {
@@ -284,13 +291,14 @@ function Roster({ course, isPublicOpen, filter, setFilter, pending, onEnroll, on
 }) {
   const rows = course.registrations.filter((registration) => {
     if (filter === "confirmed") return registration.status === "confirmed"
-    if (filter === "needs") return registration.status === "paid" || registration.status === "enrolled" || !registration.hasId
+    if (filter === "needs") return registration.status === "requested" || registration.status === "introduced"
     return true
   })
   return (
     <section className="mt-7" aria-labelledby="roster-title">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><p className="font-mono text-[10px] font-semibold uppercase tracking-[.13em] text-[#667085]">Class roster</p><h3 id="roster-title" className="mt-1 font-[family-name:var(--font-title)] text-2xl font-semibold text-[#101828]">Registrations</h3></div>
+        <Button size="sm" variant="outline" disabled={!rows.length} onClick={()=>exportRoster(rows,course)}>Export CSV</Button>
         <div className="flex rounded-lg border border-black/10 bg-[#F8F9FB] p-1" aria-label="Filter registrations">
           {(["all", "needs", "confirmed"] as RosterFilter[]).map((key) => <button key={key} type="button" onClick={() => setFilter(key)} className={cn("rounded-md px-3 py-1.5 text-xs font-medium capitalize", filter === key ? "bg-white text-[#14254A] shadow-sm" : "text-[#667085]")}>{key === "needs" ? "Needs action" : key}</button>)}
         </div>
@@ -304,14 +312,14 @@ function Roster({ course, isPublicOpen, filter, setFilter, pending, onEnroll, on
         <>
           <div className="mt-4 hidden overflow-hidden rounded-xl border border-black/[.08] lg:block">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#F8F9FB] font-mono text-[9px] uppercase tracking-[.1em] text-[#667085]"><tr><th scope="col" className="px-3 py-3">Name</th><th scope="col" className="hidden px-3 py-3 xl:table-cell">Contact</th><th scope="col" className="px-3 py-3">Status</th><th scope="col" className="px-3 py-3">Paid</th><th scope="col" className="px-3 py-3">ID</th><th scope="col" className="px-3 py-3 text-right">Actions</th></tr></thead>
+              <thead className="bg-[#F8F9FB] font-mono text-[9px] uppercase tracking-[.1em] text-[#667085]"><tr><th scope="col" className="px-3 py-3">Name</th><th scope="col" className="hidden px-3 py-3 xl:table-cell">Contact</th><th scope="col" className="px-3 py-3">Status</th><th scope="col" className="px-3 py-3">Request</th><th scope="col" className="px-3 py-3">Legacy ID</th><th scope="col" className="px-3 py-3 text-right">Actions</th></tr></thead>
               <tbody className="divide-y divide-black/[.07] bg-white">
                 {rows.map((registration) => <tr key={registration.id}>
-                  <td className="px-3 py-3"><strong className="block text-[#101828]">{registration.fullName}</strong><span className="mt-0.5 block text-[10.5px] text-[#667085]">Registered {fullDate(registration.createdAt)}</span><span className="mt-1 block text-[10.5px] text-[#667085] xl:hidden">{registration.email}<br />{registration.mobilePhone}</span></td>
-                  <td className="hidden px-3 py-3 text-xs text-[#475467] xl:table-cell">{registration.email}<br />{registration.mobilePhone}</td>
+                  <td className="px-3 py-3"><strong className="block text-[#101828]">{registration.fullName}</strong><span className="mt-0.5 block text-[10.5px] text-[#667085]">Registered {fullDate(registration.createdAt)}</span><span className="mt-1 block text-[10.5px] text-[#667085] xl:hidden">{registration.email}<br />{registration.mobilePhone} {registration.sms && " · SMS requested"}</span></td>
+                  <td className="hidden px-3 py-3 text-xs text-[#475467] xl:table-cell">{registration.email}<br />{registration.mobilePhone} {registration.sms && " · SMS requested"}</td>
                   <td className="px-3 py-3"><StatusChip status={registration.status} /></td>
-                  <td className="px-3 py-3 text-xs text-[#475467]">{registration.status === "refunded" ? "Refunded" : registration.paidAt ? `${money(registration.amountCents)} · paid` : "—"}</td>
-                  <td className="px-3 py-3">{registration.hasId ? <button type="button" onClick={() => onViewId(registration)} className="text-xs font-semibold text-[#14254A] underline underline-offset-3">View ID</button> : <span className="text-xs font-semibold text-[#B42318]">Missing</span>}</td>
+                  <td className="px-3 py-3 text-xs text-[#475467]">{registration.status === "refunded" ? "Refunded" : registration.paidAt ? `${money(registration.amountCents)} · paid` : registration.note || "—"}</td>
+                  <td className="px-3 py-3">{registration.hasId ? <button type="button" onClick={() => onViewId(registration)} className="text-xs font-semibold text-[#14254A] underline underline-offset-3">View ID</button> : <span className="text-xs font-semibold text-[#B42318]">—</span>}</td>
                   <td className="px-3 py-3"><RegistrationActions registration={registration} course={course} pending={pending} onEnroll={onEnroll} onConfirm={onConfirm} onMore={onMore} /></td>
                 </tr>)}
               </tbody>
@@ -320,7 +328,7 @@ function Roster({ course, isPublicOpen, filter, setFilter, pending, onEnroll, on
           <div className="mt-4 space-y-3 lg:hidden">
             {rows.map((registration) => <article key={registration.id} className="rounded-xl border border-black/[.08] bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h4 className="truncate text-sm font-semibold text-[#101828]">{registration.fullName}</h4><a href={`mailto:${registration.email}`} className="mt-1 block truncate text-xs text-[#667085]">{registration.email}</a></div><StatusChip status={registration.status} /></div>
-              <div className="mt-3 grid gap-3 border-t border-black/[.07] pt-3"><span className="text-xs text-[#667085]">{registration.hasId ? <button type="button" onClick={() => onViewId(registration)} className="font-semibold text-[#14254A] underline">View ID</button> : <span className="font-semibold text-[#B42318]">ID missing</span>}</span><RegistrationActions registration={registration} course={course} pending={pending} mobile onEnroll={onEnroll} onConfirm={onConfirm} onMore={onMore} /></div>
+              <div className="mt-3 grid gap-3 border-t border-black/[.07] pt-3"><span className="text-xs text-[#667085]">{registration.hasId ? <button type="button" onClick={() => onViewId(registration)} className="font-semibold text-[#14254A] underline">View ID</button> : <span className="font-semibold text-[#B42318]">—</span>}</span><p>{registration.note}</p><RegistrationActions registration={registration} course={course} pending={pending} mobile onEnroll={onEnroll} onConfirm={onConfirm} onMore={onMore} /></div>
             </article>)}
           </div>
         </>
@@ -373,9 +381,9 @@ function ClassDetail({ course, data, onEdit, onPublish, onDuplicate }: {
 
   function enroll(registration: AdminTrainingRegistration) {
     startTransition(async () => {
-      const result = await updateRegistration({ id: registration.id, status: "enrolled" })
+      const result = await updateRegistration({ id: registration.id, status: "introduced" })
       if (!result.ok) { toast.error(result.error); return }
-      toast.success(`${registration.fullName} is enrolled.`)
+      toast.success(`${registration.fullName} marked introduced.`)
     })
   }
   function openConfirm(registration: AdminTrainingRegistration, selected: AdminTrainingClass) { setConfirm({ kind: "confirm", registration, course: selected }) }
@@ -392,21 +400,21 @@ function ClassDetail({ course, data, onEdit, onPublish, onDuplicate }: {
       <header className="border-b border-black/[.08] pb-6">
         <p className={cn("font-mono text-[10px] font-semibold uppercase tracking-[.13em]", visualStatus === "open" ? "text-[#16734A]" : visualStatus === "draft" ? "text-[#805B00]" : "text-[#667085]")}>{visualStatus === "open" ? "Open for registration" : visualStatus === "draft" ? "Draft — not public" : "Closed"}</p>
         <div className="mt-2 flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-          <div className="min-w-0"><h2 className="font-[family-name:var(--font-title)] text-[28px] font-semibold leading-tight text-[#101828]">{course.title}</h2><p className="mt-2 text-sm leading-relaxed text-[#667085]">{classDates(course)} · {course.locationPublic} (public) · {course.instructorName} · {money(course.priceCents)}</p></div>
+          <div className="min-w-0"><h2 className="font-[family-name:var(--font-title)] text-[28px] font-semibold leading-tight text-[#101828]">{course.title}</h2><p className="mt-2 text-sm leading-relaxed text-[#667085]">{classDates(course)} · {course.locationPublic} (public) · {course.instructorName} · {money(course.priceCents)} · Paid to provider</p></div>
           <div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={onDuplicate}><Copy className="size-4" />Duplicate</Button><Button variant="outline" size="sm" onClick={onEdit}><Pencil className="size-4" />Edit</Button>{course.status === "draft" ? <Button size="sm" className="bg-[#14254A] text-white hover:bg-[#1E3563]" onClick={onPublish}>Publish…</Button> : null}</div>
         </div>
       </header>
-      <div className="grid grid-cols-2 gap-5 border-b border-black/[.08] py-6 sm:grid-cols-4"><Stat label="Seats filled" value={course.capacity ? `${course.activeSeats}/${course.capacity}` : String(course.activeSeats)} /><Stat label="Paid, not enrolled" value={String(course.paidNotEnrolled)} /><Stat label="Confirmed" value={String(course.confirmed)} /><Stat label="Collected" value={money(course.collectedCents)} /></div>
+      <div className="grid grid-cols-2 gap-5 border-b border-black/[.08] py-6 sm:grid-cols-4"><Stat label="Seats filled" value={course.capacity ? `${course.activeSeats}/${course.capacity}` : String(course.activeSeats)} /><Stat label="Requested" value={String(course.requested)} /><Stat label="Confirmed" value={String(course.confirmed)} /><Stat label="Introduced" value={String(course.introduced)} /></div>
       <section className="border-b border-black/[.08] py-6" aria-labelledby="sessions-title"><p className="font-mono text-[10px] font-semibold uppercase tracking-[.13em] text-[#667085]">Schedule</p><h3 id="sessions-title" className="sr-only">Sessions</h3><div className="mt-3 flex flex-wrap gap-2">{course.sessions.map((session, index) => <span key={`${session.date}-${session.start}-${index}`} className="inline-flex items-center gap-2 rounded-full border border-[#B8C4DA] bg-[#F4F7FB] px-3 py-2 text-xs font-medium text-[#223A68]"><CalendarDays className="size-3.5" />Session {index + 1} · {calendarDate(session.date)} · {formatSessionTime(session.start, session.end)}</span>)}</div></section>
       <Roster course={course} isPublicOpen={visualStatus === "open"} filter={filter} setFilter={setFilter} pending={pending || idPending} onEnroll={enroll} onConfirm={openConfirm} onMore={setConfirm} onViewId={viewId} />
       <PrivateDetails course={course} />
-      <ActionDialog state={confirm} setState={setConfirm} stripeMode={data.stripeMode} refundsEnabled={data.refundsEnabled} />
+      <ActionDialog state={confirm} setState={setConfirm} />
       <Dialog open={Boolean(idViewer)} onOpenChange={(open) => { if (!open) setIdViewer(null) }}><DialogContent className="max-h-[92svh] overflow-y-auto bg-white text-[#101828] sm:max-w-3xl"><DialogHeader><DialogTitle className="font-[family-name:var(--font-title)] text-2xl">{idViewer?.name ?? "Registration ID"}</DialogTitle><DialogDescription>Viewing is logged. This link expires in 60 seconds.</DialogDescription></DialogHeader>{idViewer ? <div className="grid min-h-80 place-items-center rounded-xl bg-[#F2F4F7] p-3">{/* The URL is a 60-second private Supabase signature and cannot use a stable Next image loader. */}<img src={idViewer.url} alt={`Government ID submitted by ${idViewer.name}`} className="max-h-[65svh] max-w-full rounded-lg object-contain shadow-sm" /></div> : null}</DialogContent></Dialog>
     </article>
   )
 }
 
-function ActionDialog({ state, setState, stripeMode, refundsEnabled }: { state: ConfirmState; setState: (state: ConfirmState) => void; stripeMode: AdminTrainingData["stripeMode"]; refundsEnabled: boolean }) {
+function ActionDialog({ state, setState }: { state: ConfirmState; setState: (state: ConfirmState) => void }) {
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   function close(open: boolean) { if (!open && !pending) { setError(null); setState(null) } }
@@ -415,29 +423,21 @@ function ActionDialog({ state, setState, stripeMode, refundsEnabled }: { state: 
     setError(null)
     startTransition(async () => {
       let result: TrainingActionResult
-      if (state.kind === "refund") result = await refundRegistration(state.registration.id)
-      else if (state.kind === "publish") result = await updateTrainingClass(state.course.id, inputFromCourse(state.course, "open"))
+      if (state.kind === "publish") result = await updateTrainingClass(state.course.id, inputFromCourse(state.course, "open"))
       else result = await updateRegistration({ id: state.registration.id, status: state.kind === "confirm" ? "confirmed" : "cancelled" })
       if (!result.ok) return setError(result.error ?? "Nothing was changed.")
       if (result.warning) toast.warning(result.warning)
-      else toast.success(state.kind === "refund" ? "Refund issued." : state.kind === "publish" ? "Class published." : state.kind === "confirm" ? "Seat confirmed and email sent." : "Registration cancelled.")
+      else toast.success(state.kind === "publish" ? "Class published." : state.kind === "confirm" ? "Seat confirmed and email sent." : "Registration cancelled.")
       setState(null)
     })
   }
-  const refundBlocked = state?.kind === "refund" && !refundsEnabled
-  const refundBlockMessage = stripeMode === "invalid"
-    ? "Training Stripe keys are incomplete or use different modes on this deployment."
-    : stripeMode === "live"
-      ? "Live training refunds remain disabled until the refund policy is approved."
-      : "Training Stripe is not configured for refunds on this deployment."
   return (
     <Dialog open={Boolean(state)} onOpenChange={close}><DialogContent className="bg-white text-[#101828] sm:max-w-lg"><DialogHeader><DialogTitle className="font-[family-name:var(--font-title)] text-2xl font-semibold">
-      {state?.kind === "confirm" ? `Confirm ${state.registration.fullName}?` : state?.kind === "refund" ? `Refund ${state.registration.fullName} ${money(state.registration.amountCents)}?` : state?.kind === "cancel" ? `Cancel ${state.registration.fullName}'s registration?` : state?.kind === "publish" ? `Publish the ${state.course.firstSessionDate ? new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "America/New_York" }).format(new Date(`${state.course.firstSessionDate}T12:00:00Z`)) : "selected"} class?` : "Confirm action"}
-    </DialogTitle><DialogDescription>{state?.kind === "confirm" ? "Sends the confirmation email with the exact class address." : state?.kind === "refund" ? "Refunds the card used for this registration through Stripe." : state?.kind === "cancel" ? "No money is returned. To return money, use Refund." : state?.kind === "publish" ? "It becomes visible and open for registration on the public site." : ""}</DialogDescription></DialogHeader>
+      {state?.kind === "confirm" ? `Confirm ${state.registration.fullName}?` : state?.kind === "cancel" ? `Cancel ${state.registration.fullName}'s registration?` : state?.kind === "publish" ? `Publish the ${state.course.firstSessionDate ? new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "America/New_York" }).format(new Date(`${state.course.firstSessionDate}T12:00:00Z`)) : "selected"} class?` : "Confirm action"}
+    </DialogTitle><DialogDescription>{state?.kind === "confirm" ? "Sends the confirmation email with the exact class address." : state?.kind === "cancel" ? "This will cancel the request. Notify the provider separately." : state?.kind === "publish" ? "It becomes visible and open for registration on the public site." : ""}</DialogDescription></DialogHeader>
       {state?.kind === "confirm" ? <div className="rounded-xl border border-black/10 bg-[#F8F9FB] p-4 text-sm"><strong>{state.course.title}</strong><p className="mt-1 text-[#667085]">{classDates(state.course)} · {state.course.locationPrivate || "Exact address not set"}</p></div> : null}
-      {state?.kind === "refund" ? <div className="rounded-xl border border-[#F4B8B2] bg-[#FFF3F2] p-4 text-sm text-[#912018]"><strong>This can&apos;t be undone.</strong><p className="mt-1">{state.registration.fullName}&apos;s seat is released and the status becomes Refunded.</p>{refundBlocked ? <p className="mt-3 font-semibold">{refundBlockMessage}</p> : null}</div> : null}
       {error ? <p role="alert" className="rounded-xl bg-[#FFF3F2] p-3 text-sm font-medium text-[#B42318]">{error}</p> : null}
-      <DialogFooter className="bg-[#F8F9FB]"><Button variant="outline" disabled={pending} onClick={() => close(false)}>Cancel</Button><Button variant={state?.kind === "refund" ? "destructive" : "default"} disabled={pending || refundBlocked} onClick={submit}>{pending ? "Working…" : state?.kind === "confirm" ? "Confirm & send email" : state?.kind === "refund" ? `Refund ${money(state.registration.amountCents)}` : state?.kind === "publish" ? "Publish class" : "Cancel registration"}</Button></DialogFooter>
+      <DialogFooter className="bg-[#F8F9FB]"><Button variant="outline" disabled={pending} onClick={() => close(false)}>Cancel</Button><Button variant="default" disabled={pending} onClick={submit}>{pending ? "Working…" : state?.kind === "confirm" ? "Confirm & send email" : state?.kind === "publish" ? "Publish class" : "Cancel registration"}</Button></DialogFooter>
     </DialogContent></Dialog>
   )
 }
@@ -545,7 +545,7 @@ function ClassEditor({ open, onOpenChange, course, takenSlugs, onSaved }: { open
         {step === 3 ? <div className="mt-7 grid gap-5 sm:grid-cols-2">
           <Field id="training-public-location" label="Public location" error={errors.locationPublic}><Input id="training-public-location" value={draft.locationPublic} onChange={(event) => patch({ locationPublic: event.target.value })} placeholder="Manhattan" aria-invalid={Boolean(errors.locationPublic)} aria-describedby={errors.locationPublic ? "training-public-location-error" : undefined} /></Field>
           <Field id="training-private-location" label="Exact address (private)"><Input id="training-private-location" value={draft.locationPrivate} onChange={(event) => patch({ locationPrivate: event.target.value })} placeholder="Only admins and confirmed registrants see this" /></Field>
-          <Field id="training-price" label="Price in dollars" error={errors.priceDollars}><Input id="training-price" type="number" min="0" step="1" value={draft.priceDollars} onChange={(event) => patch({ priceDollars: Number(event.target.value) })} aria-invalid={Boolean(errors.priceDollars)} aria-describedby={errors.priceDollars ? "training-price-error" : undefined} /></Field>
+          <Field id="training-price" label="Paid to provider ($)" error={errors.priceDollars}><Input id="training-price" type="number" min="0" step="1" value={draft.priceDollars} onChange={(event) => patch({ priceDollars: Number(event.target.value) })} aria-invalid={Boolean(errors.priceDollars)} aria-describedby={errors.priceDollars ? "training-price-error" : undefined} /></Field>
           <Field id="training-capacity" label="Capacity (optional)" error={errors.capacity}><Input id="training-capacity" type="number" min="1" step="1" value={draft.capacity ?? ""} onChange={(event) => patch({ capacity: event.target.value ? Number(event.target.value) : null })} aria-invalid={Boolean(errors.capacity)} aria-describedby={errors.capacity ? "training-capacity-error" : undefined} /></Field>
         </div> : null}
         {step === 4 ? <div className="mt-7 grid gap-6 lg:grid-cols-2">
@@ -584,9 +584,9 @@ export function AdminTrainingWorkspace({ data }: { data: AdminTrainingData }) {
   }
   function enroll(registration: AdminTrainingRegistration) {
     startTransition(async () => {
-      const result = await updateRegistration({ id: registration.id, status: "enrolled" })
+      const result = await updateRegistration({ id: registration.id, status: "introduced" })
       if (!result.ok) { toast.error(result.error); return }
-      toast.success(`${registration.fullName} is enrolled.`)
+      toast.success(`${registration.fullName} marked introduced.`)
     })
   }
   function duplicate() {
@@ -605,7 +605,7 @@ export function AdminTrainingWorkspace({ data }: { data: AdminTrainingData }) {
       <NeedsBox data={data} onEnroll={enroll} onConfirm={(registration, course) => setPublish({ kind: "confirm", registration, course })} />
       {!data.classes.length ? <section className="rounded-2xl border border-dashed border-black/15 bg-white px-6 py-20 text-center"><CalendarDays className="mx-auto size-9 text-[#667085]" /><h2 className="mt-4 font-[family-name:var(--font-title)] text-3xl font-semibold">Create your first class</h2><p className="mx-auto mt-2 max-w-lg text-sm text-[#667085]">Set the sessions, public location and private instructor details in one guided flow.</p><Button className="mt-5 bg-[#14254A] text-white" onClick={() => setEditor({ open: true, course: null })}><Plus className="size-4" />New class</Button></section> : <><MobileClassPicker data={data} /><div className="flex items-start gap-5"><ClassList data={data} />{selected ? <ClassDetail key={selected.id} course={selected} data={data} onEdit={() => setEditor({ open: true, course: selected })} onPublish={() => setPublish({ kind: "publish", course: selected })} onDuplicate={duplicate} /> : null}</div></>}
       {editor.open ? <ClassEditor open onOpenChange={(open) => setEditor((current) => ({ ...current, open }))} course={editor.course} takenSlugs={data.takenSlugs} onSaved={select} /> : null}
-      <ActionDialog state={publish} setState={setPublish} stripeMode={data.stripeMode} refundsEnabled={data.refundsEnabled} />
+      <ActionDialog state={publish} setState={setPublish} />
       {pending ? <span className="sr-only" role="status">Updating training data…</span> : null}
     </main>
   )

@@ -9,7 +9,6 @@ vi.mock("@/lib/stripe", async () => {
   const { default: SDK } = await import("stripe")
   return { STRIPE_ENABLED: true, getStripe: () => new SDK("sk_test_local_only") }
 })
-vi.mock("@/lib/training/server", () => ({ getTrainingStripe: async () => null, trainingStripeEnabled: () => false }))
 import { POST } from "@/app/api/stripe/webhook/route"
 
 const local = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?:\/|$)/i.test(SUPABASE_URL)

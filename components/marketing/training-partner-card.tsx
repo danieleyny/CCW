@@ -5,7 +5,7 @@ import { trainingPartnerPath } from "@/config/training-partners"
 import { Button } from "@/components/ui/button"
 
 export const TRAINING_INDEPENDENCE_DISCLAIMER =
-  "Independent training provider — not an employee or agent of Gun License NYC. Gun License NYC handles registration and payment for this class; 50B provides the instruction. Completion of training does not determine a license outcome."
+  "Independent training provider — not an employee or agent of Gun License NYC. You pay the training provider directly. We never charge for or mark up training. Completion of training does not determine a license outcome."
 
 export function TrainingPartnerCard({ partner }: { partner: TrainingPartner }) {
   return (
@@ -37,13 +37,13 @@ export function TrainingPartnerCard({ partner }: { partner: TrainingPartner }) {
             </ul>
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
-              <p className="text-sm text-text-low">Independent instruction · register through Gun License NYC</p>
+              <p className="text-sm text-text-low">Independent instruction · pay the provider directly</p>
               <div className="flex flex-wrap gap-2">
                 <Button asChild variant="outline" size="sm">
                   <Link href={trainingPartnerPath(partner)}>View training profile</Link>
                 </Button>
                 <Button asChild size="sm">
-                  <Link href={partner.signupHref}>Register for the class</Link>
+                  <Link href={partner.signupHref}>Request a seat</Link>
                 </Button>
               </div>
             </div>

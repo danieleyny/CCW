@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { getNextTrainingClass } from "@/lib/training/server"
 
-// The current class, seat count, and checkout gate are runtime data.
+// The current class and seat count are runtime data.
 export const dynamic = "force-dynamic"
 
 export const revalidate = 60

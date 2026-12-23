@@ -3,10 +3,10 @@ import "server-only"
 
 import { newYorkDateKey } from "@/lib/admin/calendar-model"
 import type { TrainingSession } from "@/lib/training/types"
-import type { TrainingStripeMode } from "@/lib/training/server"
 
 export type TrainingClassStatus = "draft" | "open" | "closed"
 export type TrainingRegistrationStatus =
+  | "requested" | "introduced"
   | "pending_payment"
   | "paid"
   | "enrolled"
@@ -27,8 +27,9 @@ export interface AdminTrainingRegistration {
   amountCents: number
   paidAt: string | null
   createdAt: string
+  note: string | null
+  sms: boolean
   hasId: boolean
-  canRefund: boolean
 }
 
 export interface AdminTrainingClass {
@@ -49,9 +50,9 @@ export interface AdminTrainingClass {
   firstSessionDate: string | null
   lastSessionDate: string | null
   activeSeats: number
-  paidNotEnrolled: number
+  requested: number
   confirmed: number
-  collectedCents: number
+  introduced: number
   registrations: AdminTrainingRegistration[]
   group: "upcoming" | "drafts" | "past"
 }
@@ -65,7 +66,6 @@ export interface TrainingNeed {
   email: string
   date: string
   status: TrainingRegistrationStatus
-  missingId: boolean
   need: string
 }
 
@@ -73,8 +73,6 @@ export interface AdminTrainingData {
   classes: AdminTrainingClass[]
   selectedId: string | null
   needs: TrainingNeed[]
-  stripeMode: TrainingStripeMode
-  refundsEnabled: boolean
   takenSlugs: string[]
 }
 
@@ -129,14 +127,14 @@ type RawRegistration = {
   mobile_phone: string
   status: TrainingRegistrationStatus
   amount_cents: number
-  stripe_payment_intent_id: string | null
+  note: string | null
+  sms_opt_in: boolean
   id_file_path: string | null
   paid_at: string | null
   created_at: string
 }
 
-const ACTIVE_SEAT_STATUSES: TrainingRegistrationStatus[] = ["paid", "enrolled", "confirmed"]
-const REFUNDABLE_STATUSES: TrainingRegistrationStatus[] = ["paid", "enrolled", "confirmed"]
+const ACTIVE_SEAT_STATUSES: TrainingRegistrationStatus[] = ["confirmed"]
 
 function sessionsFor(value: TrainingSession[] | null) {
   return [...(value ?? [])].sort((a, b) => `${a.date}T${a.start}`.localeCompare(`${b.date}T${b.start}`))
@@ -166,11 +164,11 @@ function groupOrder(group: AdminTrainingClass["group"]) {
  * this helper; the passed request client still enforces RLS. */
 export async function loadAdminTraining(
   db: any,
-  input: { selectedId?: string; stripeMode: TrainingStripeMode; refundsEnabled: boolean; now?: Date },
+  input: { selectedId?: string; now?: Date },
 ): Promise<AdminTrainingData> {
   const [{ data: classRows, error: classError }, { data: registrationRows, error: registrationError }] = await Promise.all([
     db.from("training_classes").select("id,slug,title,sessions,location_public,location_private,price_cents,capacity,status,instructor_name,vendor_company,vendor_class_urls,vendor_access_code,created_at"),
-    db.from("training_registrations").select("id,class_id,first_name,middle_name,last_name,email,mobile_phone,status,amount_cents,stripe_payment_intent_id,id_file_path,paid_at,created_at"),
+    db.from("training_registrations").select("id,class_id,first_name,middle_name,last_name,email,mobile_phone,status,amount_cents,note,sms_opt_in,id_file_path,paid_at,created_at"),
   ])
   if (classError || registrationError) {
     console.error("[admin-training] load failed", {
@@ -206,8 +204,8 @@ export async function loadAdminTraining(
         amountCents: registration.amount_cents,
         paidAt: registration.paid_at,
         createdAt: registration.created_at,
+        note: registration.note, sms: registration.sms_opt_in,
         hasId: Boolean(registration.id_file_path),
-        canRefund: Boolean(registration.stripe_payment_intent_id) && REFUNDABLE_STATUSES.includes(registration.status),
       }))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     const firstSessionDate = sessions[0]?.date ?? null
@@ -230,11 +228,9 @@ export async function loadAdminTraining(
       firstSessionDate,
       lastSessionDate,
       activeSeats: registrations.filter((registration) => ACTIVE_SEAT_STATUSES.includes(registration.status)).length,
-      paidNotEnrolled: registrations.filter((registration) => registration.status === "paid").length,
+      requested: registrations.filter((registration) => registration.status === "requested").length,
       confirmed: registrations.filter((registration) => registration.status === "confirmed").length,
-      collectedCents: registrations
-        .filter((registration) => registration.paidAt && registration.status !== "refunded")
-        .reduce((sum, registration) => sum + registration.amountCents, 0),
+      introduced: registrations.filter(r=>r.status === "introduced").length,
       registrations,
       group: classGroup(row.status, sessions, today),
     }
@@ -256,16 +252,13 @@ export async function loadAdminTraining(
   const byClass = new Map(classes.map((course) => [course.id, course]))
   const needs = rawRegistrations
     .filter((registration) => {
-      const missingId = !registration.id_file_path && ACTIVE_SEAT_STATUSES.includes(registration.status)
-      return registration.status === "paid" || registration.status === "enrolled" || missingId
+      return registration.status === "requested" || registration.status === "introduced"
     })
     .map((registration): TrainingNeed => {
       const course = byClass.get(registration.class_id)
-      const missingId = !registration.id_file_path
       const steps = [
-        registration.status === "paid" ? "Enroll with instructor" : null,
-        registration.status === "enrolled" ? "Confirm seat and send details" : null,
-        missingId ? "ID missing" : null,
+        registration.status === "requested" ? "Introduce to provider" : null,
+        registration.status === "introduced" ? "Confirm seat and send details" : null,
       ].filter(Boolean)
       return {
         registrationId: registration.id,
@@ -276,7 +269,6 @@ export async function loadAdminTraining(
         email: registration.email,
         date: registration.paid_at ?? registration.created_at,
         status: registration.status,
-        missingId,
         need: steps.join(" · "),
       }
     })
@@ -286,8 +278,6 @@ export async function loadAdminTraining(
     classes,
     selectedId,
     needs,
-    stripeMode: input.stripeMode,
-    refundsEnabled: input.refundsEnabled,
     takenSlugs: classes.map((course) => course.slug),
   }
 }

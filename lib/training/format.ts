@@ -29,6 +29,6 @@ export function formatTrainingPrice(cents: number) {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits: 0,
+    maximumFractionDigits: cents % 100 ? 2 : 0,
   }).format(cents / 100)
 }

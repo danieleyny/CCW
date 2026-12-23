@@ -31,7 +31,7 @@ export function TrainingPartnerProfile({ partner }: { partner: TrainingPartner }
             <p className="mt-2 text-brass">{partner.firm} · {partner.role}</p>
             <p className="mt-4 max-w-xl text-lg text-text-mid">{partner.headline}</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Button asChild size="lg"><Link href={partner.signupHref}>Register for the class</Link></Button>
+              <Button asChild size="lg"><Link href={partner.signupHref}>Request a seat</Link></Button>
               <Button asChild variant="outline" size="lg"><a href={`mailto:${partner.email}`}>Email Yariv</a></Button>
             </div>
           </div>
@@ -106,8 +106,8 @@ export function TrainingPartnerProfile({ partner }: { partner: TrainingPartner }
           <h2 className="font-display text-2xl font-semibold tracking-tight">How it works</h2>
           <ol className="mt-6 grid gap-4 sm:grid-cols-3">
             {[
-              { number: "1", title: "Review the class", detail: "See the current dates, location area and all-in price on our redesigned registration section." },
-              { number: "2", title: "Reserve your seat", detail: "Complete the class registration and payment securely on Gun License NYC." },
+              { number: "1", title: "Review the class", detail: "See the current dates, location and provider price." },
+              { number: "2", title: "Request a seat", detail: "You pay the training provider directly. We never charge for or mark up training." },
               { number: "3", title: "Complete your training", detail: "50B provides the instruction and confirms the completion documentation directly with you." },
             ].map((step) => (
               <li key={step.number} className="rounded-xl border border-hairline bg-card p-5">
@@ -122,9 +122,9 @@ export function TrainingPartnerProfile({ partner }: { partner: TrainingPartner }
 
       <section className="border-y border-hairline">
         <div className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6">
-          <p className="text-text-mid">Register and pay through Gun License NYC; 50B provides the independent instruction.</p>
+          <p className="text-text-mid">You pay the training provider directly. We never charge for or mark up training.</p>
           <div className="mt-4 flex flex-wrap justify-center gap-3">
-            <Button asChild size="lg"><Link href={partner.signupHref}>Register for the class</Link></Button>
+            <Button asChild size="lg"><Link href={partner.signupHref}>Request a seat</Link></Button>
             <Button asChild variant="outline" size="lg"><a href={`mailto:${partner.email}`}>Email Yariv</a></Button>
           </div>
         </div>

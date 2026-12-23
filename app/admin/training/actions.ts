@@ -9,11 +9,11 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import type { Database } from "@/lib/supabase/types"
 import { sendTrainingConfirmedEmail } from "@/lib/training/email"
-import { getTrainingStripe, TRAINING_BUCKET } from "@/lib/training/server"
+import { TRAINING_BUCKET } from "@/lib/training/server"
 import { SESSION_SCHEMA } from "@/lib/training/types"
 
 const idSchema = z.string().uuid()
-const registrationStatusSchema = z.enum(["enrolled", "confirmed", "cancelled"])
+const registrationStatusSchema = z.enum(["introduced", "confirmed", "cancelled"])
 const classInputSchema = z.object({
   slug: z.string().trim().min(3).max(100).regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers and hyphens."),
   title: z.string().trim().min(2, "Enter a class title.").max(160),
@@ -182,16 +182,17 @@ export async function updateRegistration(raw: { id: string; status: TrainingRegi
       first_name: string; middle_name: string; last_name: string
     }
     const allowed: Record<z.infer<typeof registrationStatusSchema>, TrainingRegistrationStatus[]> = {
-      enrolled: ["paid"],
-      confirmed: ["enrolled"],
-      cancelled: ["pending_payment", "paid", "enrolled", "confirmed"],
+      introduced: ["requested"],
+      confirmed: ["introduced"],
+      cancelled: ["requested", "introduced", "pending_payment", "paid", "enrolled", "confirmed"],
     }
     if (!allowed[parsed.data.status].includes(current.status)) {
       return { ok: false, error: `This registration can't move from ${current.status.replaceAll("_", " ")} to ${parsed.data.status}.` }
     }
     const { error } = await db.from("training_registrations")
       .update({ status: parsed.data.status, updated_at: new Date().toISOString() })
-      .eq("id", parsed.data.id)
+      .eq("id", parsed.data.id).eq("status", current.status).select("id").single()
+    if (error?.code === "P0001") return {ok:false, error:"This class is full. Check capacity before confirming."}
     if (error) return { ok: false, error: "The registration wasn't updated. Nothing was changed." }
 
     let warning: string | undefined
@@ -221,40 +222,6 @@ export async function updateRegistration(raw: { id: string; status: TrainingRegi
   }
 }
 
-export async function refundRegistration(idValue: string): Promise<TrainingActionResult> {
-  await requireAdmin()
-  const id = idSchema.safeParse(idValue)
-  if (!id.success) return { ok: false, error: "Registration not found." }
-  try {
-    const db = await createClient()
-    const { data, error } = await db.from("training_registrations")
-      .select("stripe_payment_intent_id,status,amount_cents")
-      .eq("id", id.data)
-      .maybeSingle()
-    if (error || !data) return { ok: false, error: "Registration not found." }
-    const registration = data as { stripe_payment_intent_id: string | null; status: TrainingRegistrationStatus; amount_cents: number }
-    if (!registration.stripe_payment_intent_id || !["paid", "enrolled", "confirmed"].includes(registration.status)) {
-      return { ok: false, error: "This registration cannot be refunded." }
-    }
-    const stripe = await getTrainingStripe()
-    if (!stripe) return { ok: false, error: "Training Stripe is not configured for refunds on this deployment." }
-    await stripe.refunds.create({ payment_intent: registration.stripe_payment_intent_id })
-    const { error: updateError } = await db.from("training_registrations")
-      .update({ status: "refunded", updated_at: new Date().toISOString() })
-      .eq("id", id.data)
-    if (updateError) return { ok: false, error: "Stripe issued the refund, but the local status did not update. Reconcile this registration before retrying." }
-    await logActivity({
-      action: "training.registration_refunded",
-      entity: "training_registration",
-      entityId: id.data,
-      detail: { amount_cents: registration.amount_cents },
-    })
-    refreshTraining()
-    return { ok: true, id: id.data, status: "refunded" }
-  } catch (error) {
-    return { ok: false, error: message(error, "Stripe couldn't issue the refund. Nothing was changed.") }
-  }
-}
 
 export async function revealVendorAccessCode(classIdValue: string) {
   await requireAdmin()

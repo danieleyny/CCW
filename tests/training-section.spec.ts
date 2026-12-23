@@ -21,8 +21,6 @@ const scheduledClass = {
   status: "open",
   nextAfter: null,
   instructorName: "Certified NYS instructor",
-  checkoutAvailable: true,
-  previewCheckout: false,
 }
 
 function isAllowedPreviewNoise(message: string) {
@@ -74,7 +72,7 @@ test.describe("training section", () => {
     await expect(training.getByText("JAN · SAT")).toBeVisible()
     await expect(training.getByText("lining up the next session", { exact: false })).toHaveCount(0)
     await expect(training.getByText("$600", { exact: true })).toBeVisible()
-    await expect(training.getByRole("button", { name: /reserve my seat/i })).toBeEnabled()
+    await expect(training.getByRole("button", { name: /request my seat/i })).toBeEnabled()
     await expect(page.locator('a[href="#training"]').filter({ hasText: "Next class:" }).first()).toContainText("Jan 16")
   })
 
@@ -116,82 +114,22 @@ test.describe("training section", () => {
     }
   }
 
-  test("preview checkout form and Stripe element mount without CSP errors", async ({ page }, testInfo) => {
-    test.skip(!process.env.PLAYWRIGHT_TRAINING_STRIPE_TEST, "requires preview Stripe test keys and an isolated test registration")
-    const errors: string[] = []
-    page.on("console", (message) => {
-      if (message.type() === "error" && !isAllowedPreviewNoise(message.text())) errors.push(message.text())
-    })
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto("/", { waitUntil: "networkidle" })
-    const card = page.locator("#training-form")
-    await card.scrollIntoViewIfNeeded()
-    await card.getByRole("button", { name: /reserve my seat/i }).click()
-    const form = page.getByRole("region", { name: "Reserve your seat" })
-    await expect(form).toBeVisible()
-    await form.screenshot({ path: path.join("test-results", "training", "desktop-form-step-1.png") })
-
-    const values: Record<string, string> = {
-      "First name": "Preview", "Last name": "Tester", "Date of birth": "1990-01-01", "Mobile": "2125550100",
-      "Email": "training-preview@example.test", "Street address": "214 West 102nd Street", "City": "New York", "State": "NY", "ZIP": "10025",
-    }
-    for (const [label, value] of Object.entries(values)) await form.getByLabel(label).fill(value)
-    await form.getByLabel("Gender").selectOption("na")
-    await form.getByRole("button", { name: /continue/i }).click()
-    await expect(form.getByLabel("U.S. citizen?")).toBeVisible()
-    await form.screenshot({ path: path.join("test-results", "training", "desktop-form-step-2.png") })
-
-    await form.getByLabel("U.S. citizen?").selectOption("yes")
-    await form.getByLabel("Firearms experience").selectOption("none")
-    await form.getByLabel("Background").selectOption("civilian")
-    await form.getByLabel("Emergency contact").fill("Preview Contact")
-    await form.getByLabel("Their phone").fill("2125550101")
-    await form.locator('input[type="file"]').setInputFiles({ name: "id.png", mimeType: "image/png", buffer: Buffer.from("preview-test") })
-    await form.getByRole("button", { name: /review & pay/i }).click()
-    await expect(form.locator("iframe")).toBeVisible()
-    await form.screenshot({ path: path.join("test-results", "training", "desktop-form-step-3.png") })
-    expect(errors.filter((message) => /content security policy|stripe/i.test(message))).toEqual([])
-    expect(errors).toEqual([])
-    await testInfo.attach("stripe-payment-element", { path: path.join("test-results", "training", "desktop-form-step-3.png"), contentType: "image/png" })
-  })
-
   for (const viewport of viewports) {
-    test(`preview form steps render at ${viewport.label}`, async ({ page }) => {
-      await page.route("**/api/training/next", route => route.fulfill({json:{class:scheduledClass}}))
-      await page.route("**/api/training/id-upload-url", async (route) => {
-        await route.fulfill({ contentType: "application/json", body: JSON.stringify({ signedUrl: "/training-test-upload", fileKey: "pending/00000000-0000-4000-8000-000000000001/test-id.png" }) })
-      })
-      await page.route("**/training-test-upload", async (route) => { await route.fulfill({ status: 200 }) })
-      await page.route("**/api/training/register", async (route) => {
-        await route.fulfill({ contentType: "application/json", body: JSON.stringify({ registrationId: "00000000-0000-4000-8000-000000000002", clientSecret: "pi_preview_secret" }) })
-      })
+    test("seat request " + viewport.label, async ({page}) => {
       await page.setViewportSize(viewport)
-      await page.goto("/instructors", { waitUntil: "networkidle" })
+      await page.addInitScript(()=>sessionStorage.setItem("glnyc_training_draft","legacy"))
+      await page.route("**/api/training/next",r=>r.fulfill({json:{class:{...scheduledClass,priceCents:57500}}}))
+      await page.route("**/api/training/register",r=>r.fulfill({json:{ok:true}}))
+      await page.goto(viewport.label==="mobile"?"/instructors":"/")
       const card = page.locator("#training-form")
-      await card.scrollIntoViewIfNeeded()
-      await card.getByRole("button", { name: /reserve my seat/i }).click()
-      const form = page.getByRole("region", { name: "Reserve your seat" })
-      await expect(form).toBeVisible()
-      const name = viewport.label
-      await form.screenshot({ path: path.join("test-results", "training", `${name}-form-step-1.png`) })
-      const values: Record<string, string> = {
-        "First name": "Preview", "Last name": "Tester", "Date of birth": "1990-01-01", "Mobile": "2125550100",
-        "Email": "training-preview@example.test", "Street address": "214 West 102nd Street", "City": "New York", "State": "NY", "ZIP": "10025",
-      }
-      for (const [label, value] of Object.entries(values)) await form.getByLabel(label).fill(value)
-      await form.getByLabel("Gender").selectOption("na")
-      await form.getByRole("button", { name: /continue/i }).click()
-      await expect(form.getByLabel("U.S. citizen?")).toBeVisible()
-      await form.screenshot({ path: path.join("test-results", "training", `${name}-form-step-2.png`) })
-      await form.getByLabel("U.S. citizen?").selectOption("yes")
-      await form.getByLabel("Firearms experience").selectOption("none")
-      await form.getByLabel("Background").selectOption("civilian")
-      await form.getByLabel("Emergency contact").fill("Preview Contact")
-      await form.getByLabel("Their phone").fill("2125550101")
-      await form.locator('input[type="file"]').setInputFiles({ name: "id.png", mimeType: "image/png", buffer: Buffer.from("preview-test") })
-      await form.getByRole("button", { name: /review & pay/i }).click()
-      await expect(form.getByText("Total today")).toBeVisible()
-      await form.screenshot({ path: path.join("test-results", "training", `${name}-form-step-3.png`) })
+      await expect(card).toContainText("$575, paid directly to the training provider")
+      expect(await page.evaluate(()=>sessionStorage.getItem("glnyc_training_draft"))).toBeNull()
+      const request = card.getByRole("button",{name:"Request my seat"})
+      await request.click()
+      await expect(card.locator("input")).toHaveCount(5)
+      for(const [label,value] of [["First name","Test"],["Last name","Name"],["Email","lead@example.test"],["Mobile","2125550100"]]) await card.getByLabel(label).fill(value)
+      await request.click()
+      await expect(card.getByRole("status")).toContainText("Request received.")
     })
   }
 })

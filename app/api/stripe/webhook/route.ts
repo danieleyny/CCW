@@ -5,8 +5,6 @@ import { getStripe, STRIPE_ENABLED } from "@/lib/stripe"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { maybeAdvanceStage } from "@/lib/cases/advance"
 import { autoAssignConciergeAgent } from "@/lib/concierge/assign"
-import { getTrainingStripe, trainingStripeEnabled } from "@/lib/training/server"
-import { sendTrainingPaidEmails } from "@/lib/training/email"
 import { sendEmail } from "@/lib/email"
 import { renderEmail } from "@/lib/email/template"
 import { BRANDS } from "@/config/brands"
@@ -19,10 +17,8 @@ import { ARMED_GUARD_PACKAGE_KEY, verifyGuardPayment } from "@/lib/armed-guard/c
  * Phase 4 expands the event handling (checkout.session.completed, refunds, …).
  */
 export async function POST(request: NextRequest) {
-  const primaryStripe = getStripe()
-  const trainingStripe = await getTrainingStripe()
-  const stripe = primaryStripe ?? trainingStripe
-  if ((!STRIPE_ENABLED && !trainingStripeEnabled()) || !stripe) {
+  const stripe = getStripe()
+  if (!STRIPE_ENABLED || !stripe) {
     return NextResponse.json({ error: "Stripe is not enabled" }, { status: 503 })
   }
 
@@ -32,17 +28,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing webhook signature" }, { status: 400 })
   }
   let event: Stripe.Event | undefined
-  for (const candidate of [
-    { client: primaryStripe, secret: process.env.STRIPE_WEBHOOK_SECRET },
-    { client: trainingStripe, secret: process.env.TRAINING_STRIPE_WEBHOOK_SECRET },
-  ]) {
-    if (!candidate.client || !candidate.secret) continue
-    try {
-      event = candidate.client.webhooks.constructEvent(body, signature, candidate.secret)
-      break
-    } catch {
-      // Try the other configured endpoint secret before rejecting the request.
-    }
+  try {
+    if (process.env.STRIPE_WEBHOOK_SECRET) event = stripe.webhooks.constructEvent(body, signature, process.env.STRIPE_WEBHOOK_SECRET)
+  } catch {
+    // Invalid signatures are rejected below.
   }
   if (!event) {
     console.error("[stripe] signature verification failed")
@@ -50,9 +39,6 @@ export async function POST(request: NextRequest) {
   }
 
   const supabase = createAdminClient()
-  // The generated database types intentionally lag the just-added training
-  // migration during rollout; keep the privileged training branch isolated.
-  const trainingDb = supabase as any
 
   // Guard fulfillment is deliberately processed before the legacy event ledger:
   // that ledger records receipt before side effects and would otherwise swallow
@@ -365,31 +351,6 @@ export async function POST(request: NextRequest) {
     }
     case "payment_intent.succeeded": {
       const pi = event.data.object
-      const registrationId = pi.metadata?.registrationId
-      if (registrationId) {
-        const { data: registration } = await trainingDb
-          .from("training_registrations")
-          .update({ status: "paid", paid_at: new Date().toISOString(), amount_cents: pi.amount_received })
-          .eq("id", registrationId)
-          .eq("stripe_payment_intent_id", pi.id)
-          .eq("status", "pending_payment")
-          .select("*")
-          .maybeSingle()
-        if (registration) {
-          const { data: course } = await trainingDb
-            .from("training_classes")
-            .select("title,sessions,location_public,vendor_class_urls,vendor_access_code")
-            .eq("id", (registration as { class_id: string }).class_id)
-            .maybeSingle()
-          if (course) {
-            await sendTrainingPaidEmails({
-              registration,
-              course,
-            })
-          }
-        }
-        break
-      }
       await supabase
         .from("payments")
         .update({ status: "paid", paid_at: new Date(pi.created * 1000).toISOString() })

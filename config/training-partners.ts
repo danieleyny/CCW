@@ -105,7 +105,7 @@ export const TRAINING_PARTNERS: TrainingPartner[] = [
       },
       {
         q: "Is 50B part of Gun License NYC?",
-        a: "No. 50B EDC Training & Consulting LLC is an independent training provider. Gun License NYC handles registration and payment for the class shown on our site; 50B provides the instruction.",
+        a: "No. 50B EDC Training & Consulting LLC is an independent training provider. You pay the training provider directly. We never charge for or mark up training.",
       },
     ],
   },

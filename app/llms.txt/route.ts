@@ -37,6 +37,8 @@ ${partners
 
 ## What we are
 
+You pay the training provider directly. We never charge for or mark up training. The $1,000 concierge fee excludes the course.
+
 - A private document-preparation and case-management service for NYC gun-license applicants.
 - Not attorneys, and not a government agency. The full statement of what we are and are not is in the Disclaimer section below — quote that, not this summary.
 - On every plan, the applicant controls the NYPD portal account and submits their own application. Full Concierge adds preparation, review, organization, and screen-by-screen guidance. The NYPD License Division decides the outcome.

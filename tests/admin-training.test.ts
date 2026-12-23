@@ -44,7 +44,7 @@ function registration(overrides: Record<string, unknown>) {
     last_name: "Registrant",
     email: "registrant@example.test",
     mobile_phone: "2125550100",
-    status: "paid",
+    status: "requested",
     amount_cents: 60000,
     stripe_payment_intent_id: "pi_test_123",
     id_file_path: "private/id.png",
@@ -57,22 +57,21 @@ function registration(overrides: Record<string, unknown>) {
 describe("admin training workspace data", () => {
   it("groups classes, calculates the roster, and creates one actionable row per registration", async () => {
     const paidMissingId = registration({ id: "00000000-0000-4000-8000-000000000101", id_file_path: null })
-    const enrolled = registration({ id: "00000000-0000-4000-8000-000000000102", status: "enrolled" })
+    const enrolled = registration({ id: "00000000-0000-4000-8000-000000000102", status: "introduced" })
     const confirmed = registration({ id: "00000000-0000-4000-8000-000000000103", status: "confirmed" })
     const refunded = registration({ id: "00000000-0000-4000-8000-000000000104", status: "refunded" })
     const data = await loadAdminTraining(
       trainingDb([classRow], [paidMissingId, enrolled, confirmed, refunded]),
-      { now: new Date("2026-11-18T15:00:00.000Z"), stripeMode: "test", refundsEnabled: true },
+      { now: new Date("2026-11-18T15:00:00.000Z") },
     )
 
     expect(data.selectedId).toBe(classRow.id)
-    expect(data.classes[0]).toMatchObject({ group: "upcoming", activeSeats: 3, paidNotEnrolled: 1, confirmed: 1, collectedCents: 180000 })
+    expect(data.classes[0]).toMatchObject({ group: "upcoming", activeSeats: 1, requested: 1, confirmed: 1, introduced: 1 })
     expect(data.needs).toHaveLength(2)
-    expect(data.needs.find((row) => row.registrationId === paidMissingId.id)).toMatchObject({ missingId: true, need: "Enroll with instructor · ID missing" })
-    expect(data.needs.find((row) => row.registrationId === enrolled.id)).toMatchObject({ missingId: false, need: "Confirm seat and send details" })
+    expect(data.needs.find((row) => row.registrationId === paidMissingId.id)).toMatchObject({ need: "Introduce to provider" })
+    expect(data.needs.find((row) => row.registrationId === enrolled.id)).toMatchObject({ need: "Confirm seat and send details" })
     expect(data.classes[0]?.registrations[0]).not.toHaveProperty("idFilePath")
     expect(JSON.stringify(data)).not.toContain("PRIVATE-CODE")
-    expect(data.refundsEnabled).toBe(true)
   })
 
   it("treats an open class whose sessions have passed as Past", async () => {
@@ -83,10 +82,9 @@ describe("admin training workspace data", () => {
     }
     const data = await loadAdminTraining(
       trainingDb([past], []),
-      { now: new Date("2026-11-18T15:00:00.000Z"), stripeMode: "not_configured", refundsEnabled: false },
+      { now: new Date("2026-11-18T15:00:00.000Z") },
     )
 
     expect(data.classes[0]?.group).toBe("past")
-    expect(data.refundsEnabled).toBe(false)
   })
 })
