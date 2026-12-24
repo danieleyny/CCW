@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test"
 import AxeBuilder from "@axe-core/playwright"
 import path from "node:path"
 
-const pages = ["/", "/V1", "/V2", "/V3", "/V4", "/instructors"]
+// Our own calendar shows only on this page, and only while a class is open.
+const pages = ["/instructors"]
 const viewports = [
   { label: "mobile", width: 390, height: 844 },
   { label: "desktop", width: 1440, height: 900 },
@@ -30,43 +31,12 @@ function isAllowedPreviewNoise(message: string) {
 }
 
 test.describe("training section", () => {
-  for (const routePath of ["/", "/V2", "/instructors"]) {
-    for (const viewport of viewports) {
-      test(`${routePath} designed empty state stays contained and keeps the waitlist at ${viewport.label}`, async ({ page }) => {
-        await page.route("**/api/training/next", async (route) => {
-          await route.fulfill({ contentType: "application/json", body: JSON.stringify({ class: null }) })
-        })
-        await page.setViewportSize(viewport)
-        await page.goto(routePath, { waitUntil: "networkidle" })
-
-        const training = page.locator("#training")
-        const card = page.locator("#training-form")
-        await training.scrollIntoViewIfNeeded()
-        await expect(training.getByText("Your next class, announced soon.")).toBeVisible()
-        await expect(training.getByText("lining up the next session", { exact: false })).toBeVisible()
-        await expect(training.getByText("TBA", { exact: true })).toHaveCount(3)
-        await expect(training.getByText("The required NYS course")).toBeVisible()
-        await expect(training.getByRole("link", { name: /start your application/i })).toHaveAttribute("href", "/eligibility")
-        if (routePath !== "/instructors")         await expect(page.locator('a[href="#training"]').filter({ hasText: "Next class:" }).first()).toContainText("announced soon")
-
-        const cardBox = await card.boundingBox()
-        const mainBox = await card.locator('[data-empty="true"]').first().boundingBox()
-        expect(cardBox).not.toBeNull()
-        expect(mainBox).not.toBeNull()
-        expect(mainBox!.y + mainBox!.height).toBeLessThanOrEqual(cardBox!.y + cardBox!.height + 2)
-
-        await training.getByRole("button", { name: /get notified about the next class/i }).click()
-        await expect(training.getByText("Get first notice.")).toBeVisible()
-      })
-    }
-  }
-
   test("scheduled class keeps the normal booking state unchanged", async ({ page }) => {
     await page.route("**/api/training/next", async (route) => {
       await route.fulfill({ contentType: "application/json", body: JSON.stringify({ class: scheduledClass }) })
     })
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto("/", { waitUntil: "networkidle" })
+    await page.goto("/instructors", { waitUntil: "networkidle" })
 
     const training = page.locator("#training")
     await training.scrollIntoViewIfNeeded()
@@ -75,7 +45,6 @@ test.describe("training section", () => {
     await expect(training.getByText("lining up the next session", { exact: false })).toHaveCount(0)
     await expect(training.getByText("$600", { exact: true })).toBeVisible()
     await expect(training.getByRole("button", { name: /reserve my seat/i })).toBeEnabled()
-    await expect(page.locator('a[href="#training"]').filter({ hasText: "Next class:" }).first()).toContainText("Jan 16")
   })
 
   for (const route of pages) {
@@ -123,7 +92,7 @@ test.describe("training section", () => {
       if (message.type() === "error" && !isAllowedPreviewNoise(message.text())) errors.push(message.text())
     })
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto("/", { waitUntil: "networkidle" })
+    await page.goto("/instructors", { waitUntil: "networkidle" })
     const card = page.locator("#training-form")
     await card.scrollIntoViewIfNeeded()
     await card.getByRole("button", { name: /reserve my seat/i }).click()

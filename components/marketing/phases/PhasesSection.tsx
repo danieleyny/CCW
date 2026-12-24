@@ -6,24 +6,11 @@ import { COL_GAP, COL_GROW, HOLD_AFTER_PICK_MS, LOOP_MS, PHASES } from "./phases
 import { startPhaseIllustration, type IllustrationHandle } from "./illustrationEngine"
 import { usePrefersReducedMotion } from "../shared/usePrefersReducedMotion"
 import { usePalette } from "@/components/theme/usePalette"
-import type { PublicTrainingClass } from "@/lib/training/types"
-
-function nextClassLabel(course: PublicTrainingClass | null) {
-  const date = course?.sessions[0]?.date
-  if (!date) return "Next class: announced soon →"
-  const formatted = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    month: "short",
-    day: "numeric",
-  }).format(new Date(`${date}T12:00:00Z`))
-  return `Next class: ${formatted} →`
-}
 
 export default function PhasesSection() {
   const reduced = usePrefersReducedMotion()
   const palette = usePalette()
   const [active, setActive] = useState(0)
-  const [trainingClass, setTrainingClass] = useState<PublicTrainingClass | null>(null)
   const sectionRef = useRef<HTMLElement>(null)
   const inView = useRef(false)
   const pointerInside = useRef(false)
@@ -33,18 +20,6 @@ export default function PhasesSection() {
   const handles = useRef<IllustrationHandle[][]>([])
   const colsRef = useRef<HTMLOListElement>(null)
   const hoverTimer = useRef<number | null>(null)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    fetch("/api/training/next", { signal: controller.signal })
-      .then((response) => response.ok ? response.json() as Promise<{ class: PublicTrainingClass | null }> : null)
-      .then((data) => setTrainingClass(data?.class ?? null))
-      .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === "AbortError") return
-        setTrainingClass(null)
-      })
-    return () => controller.abort()
-  }, [])
 
   useEffect(() => {
     const list = PHASES.map((_p, i) => {
@@ -158,7 +133,7 @@ export default function PhasesSection() {
                 <canvas ref={(element) => { dCanvas.current[index] = element }} className={styles.colCanvas} aria-hidden="true" />
                 <span className={styles.colLine} aria-hidden="true" />
                 <span className={styles.colTitle} aria-hidden="true">{phase.title}</span>
-                <span className={styles.colOpen}><span className={styles.colOpenTitle}>{phase.title}</span><span className={styles.colOpenDesc}>{phase.desc}</span>{index === 1 && <a className={styles.trainingLink} href="#training" onClick={(event) => event.stopPropagation()}>{nextClassLabel(trainingClass)}</a>}</span>
+                <span className={styles.colOpen}><span className={styles.colOpenTitle}>{phase.title}</span><span className={styles.colOpenDesc}>{phase.desc}</span>{index === 1 && <a className={styles.trainingLink} href="#training" onClick={(event) => event.stopPropagation()}>Find your class →</a>}</span>
               </button>
             </li>
           )
@@ -176,7 +151,7 @@ export default function PhasesSection() {
                 <span className={styles.rowBody} id={`phase-panel-${index}`}>
                   <span className={styles.rowInner}>
                     <span className={styles.rowCanvasWrap}><canvas ref={(element) => { mCanvas.current[index] = element }} className={styles.rowCanvas} aria-hidden="true" /></span>
-                    <span className={styles.rowDesc}>{phase.desc}{index === 1 && <a className={styles.trainingLink} href="#training" onClick={(event) => event.stopPropagation()}>{nextClassLabel(trainingClass)}</a>}</span>
+                    <span className={styles.rowDesc}>{phase.desc}{index === 1 && <a className={styles.trainingLink} href="#training" onClick={(event) => event.stopPropagation()}>Find your class →</a>}</span>
                   </span>
                 </span>
               </button>

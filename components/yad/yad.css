@@ -139,9 +139,9 @@
   opacity: 1;
   transform: none;
   transition:
-    opacity 0.5s cubic-bezier(0.2, 0.7, 0.2, 1),
-    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-  transition-delay: calc(var(--i, 0) * 55ms);
+    opacity 0.32s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: calc(var(--i, 0) * 28ms);
 }
 .yad .s .pn > .op {
   opacity: 1 !important;
@@ -253,7 +253,7 @@
   border-radius: 50%;
   background: #ebc174;
   transform: scale(0);
-  transition: transform 0.45s cubic-bezier(0.3, 0.6, 0.2, 1);
+  transition: transform 0.3s cubic-bezier(0.3, 0.6, 0.2, 1);
 }
 .yad .op button.hit:before {
   transform: scale(90);
@@ -272,6 +272,22 @@
 }
 .yad .op .q b {
   font-size: 17px;
+}
+.yad .at {
+  margin: 8px 0 -2px;
+  color: #f6d595;
+  font-size: 16px;
+}
+.yad .at:empty {
+  display: none;
+}
+/* About YAD changes with a plain dissolve, so its words come in together. */
+.yad .ab .pn > * {
+  transform: none;
+}
+.yad .ab.on.in .pn > * {
+  transition: opacity 0.22s;
+  transition-delay: 0s;
 }
 .yad form {
   display: grid;
@@ -632,14 +648,14 @@
   stroke-dashoffset: 42;
 }
 .yad .in .ok circle {
-  transition: stroke-dashoffset 0.9s 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: stroke-dashoffset 0.6s 0.12s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .yad .in .ok circle,
 .yad .in .ok path {
   stroke-dashoffset: 0;
 }
 .yad .in .ok path {
-  transition: stroke-dashoffset 0.4s 1.05s;
+  transition: stroke-dashoffset 0.25s 0.6s;
 }
 .yad [data-overlay] {
   z-index: 1;
@@ -919,7 +935,7 @@
   padding-right: 0.06em;
 }
 .yad .in.on .yr strong {
-  animation: yad-gl 2.6s 0.5s both;
+  animation: yad-gl 1.8s 0.2s both;
 }
 .yad .yr span {
   font-size: 16px;
@@ -982,16 +998,16 @@
   stroke-linejoin: round;
 }
 .yad .in.on .cr svg {
-  animation: yad-sp 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+  animation: yad-sp 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
 }
 .yad .in.on .cr li:nth-child(2) svg {
-  animation-delay: 0.1s;
+  animation-delay: 0.04s;
 }
 .yad .in.on .cr li:nth-child(3) svg {
-  animation-delay: 0.2s;
+  animation-delay: 0.08s;
 }
 .yad .in.on .cr li:nth-child(4) svg {
-  animation-delay: 0.3s;
+  animation-delay: 0.12s;
 }
 @keyframes yad-sp {
   from {
@@ -1031,7 +1047,7 @@
   stroke-dasharray: 190;
 }
 .yad .in.on .inc svg > * {
-  animation: yad-dr 1.5s 0.15s cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: yad-dr 0.7s 0.05s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 @keyframes yad-dr {
   from {
@@ -1095,16 +1111,16 @@
   margin-top: 3px;
 }
 .yad .in.on .wh i {
-  animation: yad-po 0.7s cubic-bezier(0.2, 0.9, 0.25, 1.2) both;
+  animation: yad-po 0.4s cubic-bezier(0.2, 0.9, 0.25, 1.2) both;
 }
 .yad .in.on .wh li:nth-child(2) i {
-  animation-delay: 0.08s;
+  animation-delay: 0.032s;
 }
 .yad .in.on .wh li:nth-child(3) i {
-  animation-delay: 0.16s;
+  animation-delay: 0.064s;
 }
 .yad .in.on .wh li:nth-child(4) i {
-  animation-delay: 0.24s;
+  animation-delay: 0.096s;
 }
 @keyframes yad-po {
   from {
@@ -1474,7 +1490,7 @@
   background: linear-gradient(transparent, var(--ground, #14254a));
 }
 /* The first screen is readable before any script runs. */
-.yad:not([data-ready]) .s.land :is(.hd, .pn) > * {
+.yad:not([data-ready]) .s.on :is(.hd, .pn) > * {
   opacity: 1;
   transform: none;
   transition: none;

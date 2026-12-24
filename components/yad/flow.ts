@@ -7,6 +7,7 @@ import {
   yadChoiceProblem,
   yadClientClassLabel,
   yadLivesOptions,
+  yadLocationFrom,
   yadPriceCents,
   type YadGroup,
   type YadLives,
@@ -90,7 +91,11 @@ export function startFlow(root: HTMLElement): () => void {
 
   const empty: Answers = { place: null, lives: null, need: null, group: null, location: null, address: null }
   const answers: Answers = { ...empty }
-  let spot: Way = [0, 0, 0, 0.09, 0.09, 0]
+  // Our own pages link here with the location already picked. It answers that
+  // question once: after "Change" they are asked like anyone else.
+  // They also skip the welcome screen: the page opens on the first question.
+  let picked = yadLocationFrom(root.dataset.train)
+  const first: Step = picked ? "place" : "land"
   let sending = false
 
   const track = (event: ConversionEvent, params?: Record<string, string>) => trackEvent(event, params)
@@ -121,10 +126,6 @@ export function startFlow(root: HTMLElement): () => void {
   }
   /** Fly through the detail that matches what they tapped. */
   function wayThrough(outer: PictureName): Way {
-    const step = stack[position]
-    const opensAbout =
-      !outer.startsWith("academy") && outer !== "gear" && outer !== "map_ab" && (ABOUT[step] || leavingAbout)
-    if (opensAbout) return spot
     const ways = WAYS[outer] ?? {}
     const key =
       outer === "where"
@@ -140,6 +141,7 @@ export function startFlow(root: HTMLElement): () => void {
   }
   function mayNeed(step: Step): PictureName[] {
     const place = answers.place
+    const where: PictureName = picked ? (picked === "yours" ? "door" : LOCATION_PICTURE[picked]) : "map"
     switch (step) {
       case "land":
         return ["where"]
@@ -148,9 +150,9 @@ export function startFlow(root: HTMLElement): () => void {
       case "live":
         return [`need_${place ?? "nyc"}`]
       case "kind":
-        return ["group", "map"]
+        return ["group", where]
       case "many":
-        return ["map"]
+        return [where]
       case "site":
         return ["manhattan", "brooklyn", "shore", "door"]
       case "addr":
@@ -163,9 +165,8 @@ export function startFlow(root: HTMLElement): () => void {
   }
 
   // ── The path they took. It mirrors the browser's history. ──────────────────
-  let stack: Step[] = ["land"]
+  let stack: Step[] = [first]
   let position = 0
-  let leavingAbout = false
   let queued: number | null = null
 
   function mark(index: number, replace = false) {
@@ -182,7 +183,11 @@ export function startFlow(root: HTMLElement): () => void {
     show(step, options)
   }
   function back() {
-    if (!scene.busy() && !sending) history.back()
+    if (!scene.open() || sending) return
+    if (position > 0 || history.length > 1) return history.back()
+    // Opened in a tab of its own: there is nothing behind it but our homepage.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign("/")
   }
   function follow(index: number) {
     if (index === position) return
@@ -195,9 +200,8 @@ export function startFlow(root: HTMLElement): () => void {
       return
     }
     if (step === "done") return
-    leavingAbout = Boolean(ABOUT[left]) && !ABOUT[step]
     position = index
-    show(step, ABOUT[left] || ABOUT[step] ? { seconds: 1.4 } : undefined)
+    show(step, ABOUT[left] || ABOUT[step] ? { simple: true } : undefined)
   }
   /** Back was pressed mid-flight or while sending. Follow it now. */
   function settleQueue() {
@@ -220,6 +224,7 @@ export function startFlow(root: HTMLElement): () => void {
 
   const scene = createScene({
     root,
+    first: { step: first, picture: pictureFor(first) },
     way: wayThrough,
     houseNumber: () =>
       field("line1")
@@ -239,15 +244,23 @@ export function startFlow(root: HTMLElement): () => void {
       screen.querySelector<HTMLElement>("h1, h2")?.focus({ preventScroll: true })
     },
     onRest(step) {
-      leavingAbout = false
-      scene.prefetch(mayNeed(step))
+      scene.prefetch([...mayNeed(step), "academy"])
       settleQueue()
     },
   })
 
+  function askWhere() {
+    if (!picked) return forward("site")
+    answers.location = picked
+    picked = null
+    forward(answers.location === "yours" ? "addr" : "form")
+  }
+
   // ── Questions ──────────────────────────────────────────────────────────────
   function options<T extends string>(box: string, list: Option<T>[], current: T | null, choose: (value: T) => void) {
     const text = (tag: string, value: string) => Object.assign(document.createElement(tag), { textContent: value })
+    const here = position
+    let chosen = false
     $(box).replaceChildren(
       ...list.map((option) => {
         const button = document.createElement("button")
@@ -265,12 +278,16 @@ export function startFlow(root: HTMLElement): () => void {
           button.append(price)
         }
         button.addEventListener("click", (event) => {
-          if (scene.busy() || button.classList.contains("hit")) return
+          if (chosen || !scene.open()) return
+          chosen = true
           const area = button.getBoundingClientRect()
           button.style.setProperty("--x", `${event.clientX ? event.clientX - area.left : area.width / 2}px`)
           button.style.setProperty("--y", `${event.clientY ? event.clientY - area.top : area.height / 2}px`)
           button.classList.add("hit")
-          scene.after(calm.matches ? 0 : 0.24, () => choose(option.value))
+          scene.soon(calm.matches ? 0 : 0.12, () => {
+            // Back was pressed first.
+            if (position === here && !scene.busy()) choose(option.value)
+          })
         })
         return button
       }),
@@ -279,6 +296,8 @@ export function startFlow(root: HTMLElement): () => void {
 
   const prepare: Partial<Record<Step, () => void>> = {
     place() {
+      const at = answers.location ?? picked
+      $("#yad-at").textContent = !at ? "" : at === "yours" ? "Training at your place" : `Training in ${YAD_LOCATION[at].name}`
       const list = (Object.keys(PLACE_LABEL) as YadPlace[]).map((value) => ({ value, label: PLACE_LABEL[value] }))
       options("#yad-place", list, answers.place, (place) => {
         if (answers.place !== place) Object.assign(answers, { lives: null, need: null, group: null })
@@ -317,7 +336,8 @@ export function startFlow(root: HTMLElement): () => void {
           answers.need = need
           if (need !== "first") answers.group = null
           track("yad_need", { need })
-          forward(need === "first" ? "many" : "site")
+          if (need === "first") forward("many")
+          else askWhere()
         },
       )
     },
@@ -334,7 +354,7 @@ export function startFlow(root: HTMLElement): () => void {
       options("#yad-many", list, answers.group, (group) => {
         answers.group = group
         track("yad_group", { group })
-        forward("site")
+        askWhere()
       })
     },
     site() {
@@ -491,7 +511,7 @@ export function startFlow(root: HTMLElement): () => void {
         track("yad_submitted", { place, need, location: where })
         putAwayKeyboard()
         $("[data-s=done] h2").textContent = `You’re all set, ${name.value.trim().split(/\s+/)[0]}.`
-        forward("done", { seconds: 2.2, done: () => scene.celebrate() })
+        forward("done", { seconds: 1.5, done: () => scene.celebrate() })
       } catch {
         if (!life.signal.aborted) failed("That didn’t send.")
       } finally {
@@ -512,18 +532,23 @@ export function startFlow(root: HTMLElement): () => void {
     button.addEventListener(
       "click",
       () => {
-        if (scene.busy() || ABOUT[scene.step()] || sending) return
-        spot = scene.spot(button.getBoundingClientRect())
-        track("yad_about_opened", { from: scene.step() })
-        forward("ab1", { seconds: 1.5 })
+        if (!scene.open() || sending) return
+        scene.soon(0, () => {
+          if (scene.busy() || ABOUT[scene.step()] || sending) return
+          track("yad_about_opened", { from: scene.step() })
+          forward("ab1", { simple: true })
+        })
       },
       listen,
     ),
   )
   function openTab(step: Step) {
-    if (scene.busy() || step === scene.step()) return
-    stack[position] = step
-    show(step, { seconds: 1.25 })
+    if (!scene.open()) return
+    scene.soon(0, () => {
+      if (scene.busy() || step === scene.step() || !ABOUT[scene.step()]) return
+      stack[position] = step
+      show(step, { simple: true })
+    })
   }
   all("[data-tab]").forEach((button) =>
     button.addEventListener("click", () => openTab(button.dataset.tab as Step), listen),
@@ -582,7 +607,11 @@ export function startFlow(root: HTMLElement): () => void {
   )
 
   track("yad_viewed")
-  scene.prefetch(["where"])
+  if (first === "place") {
+    prepare.place!()
+    scene.measure()
+  }
+  scene.prefetch([...mayNeed(first), "academy"])
   root.dataset.ready = "true"
 
   return () => {

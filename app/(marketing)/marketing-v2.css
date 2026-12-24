@@ -141,6 +141,7 @@
     .mkt2 .site-header[data-tone="dark"] .desktop-nav a,
     .mkt2 .site-header[data-tone="dark"] .sign-in { color: #E8EEF5; }
     .mkt2 .site-header[data-tone="dark"] .menu-glyph i { background: #E8EEF5; }
+    .mkt2 .site-header[data-tone="dark"] .mobile-menu > summary { border-color: rgba(255,255,255,.18); background: rgba(255,255,255,.06); }
     .mkt2 .brand {
       display: inline-flex;
       align-items: center;
@@ -777,12 +778,13 @@
         -webkit-backdrop-filter: blur(16px) saturate(160%);
       }
       .mkt2 .site-header[data-tone="dark"] .nav-row {
-        background: color-mix(in srgb, var(--surface) 92%, transparent);
+        background: rgba(10, 21, 32, .92);
         backdrop-filter: blur(16px) saturate(160%);
         -webkit-backdrop-filter: blur(16px) saturate(160%);
       }
       @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-        .mkt2 .nav-row,.mkt2 .site-header[data-tone="dark"] .nav-row { background:var(--surface); }
+        .mkt2 .nav-row { background:var(--surface); }
+        .mkt2 .site-header[data-tone="dark"] .nav-row { background:#0A1520; }
       }
       .mkt2 .closing::before { top: 46%; height: 96px; transform: rotate(-9deg); }
       .mkt2 .closing-inner { min-height: 600px; }

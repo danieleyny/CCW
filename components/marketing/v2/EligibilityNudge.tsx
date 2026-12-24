@@ -143,7 +143,7 @@ export function EligibilityNudge() {
     if (!allowed) return
 
     const primary = document.querySelector<HTMLElement>("main [data-eligibility-cta]")
-    const ctaNodes = Array.from(new Set(document.querySelectorAll<HTMLElement>("main [data-eligibility-cta], main a[href='/eligibility']")))
+    const ctaNodes = Array.from(new Set(document.querySelectorAll<HTMLElement>("main [data-eligibility-cta], main a[href='/eligibility'], main [data-own-cta]")))
     const visibility = new Map<HTMLElement, boolean>(ctaNodes.map((node) => [node, false]))
     let ctaReleaseTimer: ReturnType<typeof setTimeout> | null = null
     const ctaObserver = new IntersectionObserver((entries) => {

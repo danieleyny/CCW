@@ -4,7 +4,7 @@ import { JsonLd, serviceSchemaWithOffers } from "@/components/marketing/json-ld"
 import Hero from "@/components/marketing/hero/Hero"
 import WhatYouGet from "@/components/home/WhatYouGet/WhatYouGet"
 import PhasesSection from "@/components/marketing/phases/PhasesSection"
-import TrainingSection from "@/components/marketing/training/TrainingSection"
+import LicensePath from "@/components/home/LicensePath/LicensePath"
 import { CaseChecklistDemo } from "@/components/marketing/v2/case-checklist-demo"
 import PlanningRealities from "@/components/marketing/planning-realities/PlanningRealities"
 import PricingSection from "@/components/marketing/pricing/PricingSection"
@@ -18,7 +18,7 @@ export default async function HomePage() {
     <Hero />
     <WhatYouGet />
     <PhasesSection />
-    <TrainingSection />
+    <LicensePath />
     <section className="section" id="requirements" aria-labelledby="requirements-title">
       <div className="shell order-grid">
         <div className="order-copy">

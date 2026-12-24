@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react"
 import { brand } from "@/config/brand"
-import { YAD_CONSENT, YAD_NAME, YAD_STATES } from "@/content/training/yad"
+import { YAD_CONSENT, YAD_NAME, YAD_STATES, type YadLocation } from "@/content/training/yad"
 import { startFlow } from "./flow"
 import "./yad.css"
 
@@ -129,11 +129,24 @@ function Back() {
 }
 
 /** One question: a heading and a list the flow fills in. */
-function Question({ step, title, grid = false }: { step: string; title: string; grid?: boolean }) {
+function Question({
+  step,
+  title,
+  grid = false,
+  first = false,
+  children,
+}: {
+  step: string
+  title: string
+  grid?: boolean
+  first?: boolean
+  children?: ReactNode
+}) {
   return (
-    <section className="s" data-s={step}>
+    <section className={first ? "s on in" : "s"} data-s={step}>
       <div className="pn">
         <h2 tabIndex={-1}>{title}</h2>
+        {children}
         <div className="op" id={`yad-${step}`} data-g={grid || undefined} />
         <Back />
       </div>
@@ -176,12 +189,12 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
  * React renders the words once; flow.ts runs the questions and scene.ts draws
  * the pictures, so nothing here re-renders while the camera is moving.
  */
-export function YadFlow() {
+export function YadFlow({ train }: { train?: YadLocation }) {
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => startFlow(root.current!), [])
 
   return (
-    <div ref={root} className="yad no-about is-still">
+    <div ref={root} className={train ? "yad is-still" : "yad no-about is-still"} data-train={train}>
       <div data-still aria-hidden="true">
         <div />
       </div>
@@ -216,7 +229,7 @@ export function YadFlow() {
         </button>
       </header>
       <main>
-        <section className="s land on in" data-s="land">
+        <section className={train ? "s land" : "s land on in"} data-s="land">
           <div className="hd">
             <h1 tabIndex={-1}>Your carry class, sorted.</h1>
             <p className="yd">
@@ -233,7 +246,9 @@ export function YadFlow() {
           </div>
         </section>
 
-        <Question step="place" title="Where do you want to carry?" />
+        <Question step="place" title="Where do you want to carry?" first={Boolean(train)}>
+          <p className="at" id="yad-at" />
+        </Question>
         <Question step="live" title="Where do you live?" />
         <Question step="kind" title="What do you need?" />
         <Question step="many" title="Who’s coming?" grid />

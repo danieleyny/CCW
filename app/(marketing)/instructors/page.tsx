@@ -1,5 +1,7 @@
 import Link from "next/link"
+import LicensePath from "@/components/home/LicensePath/LicensePath"
 import TrainingSection from "@/components/marketing/training/TrainingSection"
+import { getNextTrainingClass } from "@/lib/training/server"
 import { buildMetadata } from "@/lib/seo"
 import { Button } from "@/components/ui/button"
 import { PageHero } from "@/components/marketing/page-hero"
@@ -7,13 +9,17 @@ import { Breadcrumbs } from "@/components/marketing/breadcrumbs"
 import { DirectAnswer, FaqBlock, RelatedLinks } from "@/components/marketing/page-blocks"
 
 export const metadata = buildMetadata({
-  title: "NYC Concealed Carry Training Calendar",
+  title: "NYC Concealed Carry Classes",
   description:
-    "Check upcoming NYC concealed carry course dates, register for a class or join the waitlist.",
+    "The 18-hour NYC concealed carry course in Manhattan, Brooklyn, New Jersey or at your home or office, with YAD Tactical Academy.",
   path: "/instructors",
 })
 
+/** Our own calendar appears only while one of our classes is open. */
+export const revalidate = 60
+
 export default async function InstructorsPage() {
+  const course = await getNextTrainingClass()
 
   const FAQS = [
     {
@@ -21,8 +27,8 @@ export default async function InstructorsPage() {
       a: "New York's Concealed Carry Improvement Act requires 18 hours of firearms-safety training — 16 hours of classroom instruction plus 2 hours of live-fire — with a state-approved instructor, plus a written test passed at 80% or higher. It is taken in person.",
     },
     {
-      q: "Where can I find class dates?",
-      a: "Check the calendar below for dates and availability. If registration is closed, you can join the waitlist.",
+      q: "How do I pick a date?",
+      a: "Tell us where you want to train and which class you need. We introduce you to YAD Tactical Academy by email, and you agree on a date together. You pay YAD directly.",
     },
   ]
 
@@ -30,9 +36,9 @@ export default async function InstructorsPage() {
     <>
       <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: "Instructors", path: "/instructors" }]} />
       <PageHero
-        eyebrow="Training calendar"
+        eyebrow="Training"
         title="NYC concealed carry classes"
-        subtitle="Check dates, register or join the waitlist."
+        subtitle="Choose where to train, and we’ll introduce you."
       />
 
       <section className="mx-auto max-w-3xl px-4 pb-4 pt-8 sm:px-6">
@@ -41,20 +47,9 @@ export default async function InstructorsPage() {
         </DirectAnswer>
       </section>
 
-      <TrainingSection />
-
-      <section className="border-t border-hairline">
-        <div className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6">
-          <h2 className="font-display text-2xl font-semibold">Prefer your own date?</h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-text-mid">
-            YAD Tactical Academy teaches private carry classes and renewals for New York City and New Jersey, at
-            their locations or at your home or office.
-          </p>
-          <Button asChild size="lg" className="mt-6">
-            <Link href="/yad">Find my class</Link>
-          </Button>
-        </div>
-      </section>
+      {/* The section that owns #training is whichever comes first. */}
+      {course ? <TrainingSection /> : null}
+      <LicensePath id={course ? "license-path" : "training"} />
 
       <FaqBlock faqs={FAQS} />
 

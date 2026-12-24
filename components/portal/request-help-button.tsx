@@ -47,7 +47,7 @@ export function RequestHelpButton({ kind }: { kind: "training" | "dmv" }) {
       </Button>
       {kind === "training" && (
         <Link href="/#training" className="text-xs text-text-mid underline underline-offset-2 hover:text-foreground">
-          See upcoming classes
+          See classes near you
         </Link>
       )}
 

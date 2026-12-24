@@ -32,6 +32,10 @@ export type YadNeed = (typeof YAD_NEEDS)[number]
 export type YadGroup = (typeof YAD_GROUPS)[number]
 export type YadLocation = (typeof YAD_LOCATIONS)[number]
 
+/** The location a link asks for with ?train=, if we offer it. */
+export const yadLocationFrom = (asked: unknown): YadLocation | null =>
+  YAD_LOCATIONS.find((value) => value === asked && YAD_LOCATION[value].enabled) ?? null
+
 export type YadClassKey =
   | "nyc_first_resident"
   | "nyc_first_nonresident"
