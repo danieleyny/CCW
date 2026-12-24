@@ -134,7 +134,7 @@ export default function LicensePath({ id = "training" }: { id?: string }) {
             from={0}
             to={0.92}
             box="0 0 1100 400"
-            d="M90 200C170 120 240 280 320 200S480 110 560 200C620 262 690 220 720 110"
+            d="M90 200C170 120 240 280 320 200S470 110 550 196C606 256 650 196 640 92"
           />
           <ol className={styles.steps}>
             {STEPS.map((step, i) => (
@@ -148,19 +148,23 @@ export default function LicensePath({ id = "training" }: { id?: string }) {
             ))}
           </ol>
           <div className={styles.hand} aria-hidden="true">
-            <Image src={`${ART}/license-in-hand.webp`} alt="" width={953} height={1026} sizes="(min-width: 900px) 640px, 390px" />
+            <Image src={`${ART}/license-in-hand.webp`} alt="" width={1200} height={1092} sizes="(min-width: 900px) 58vw, 450px" />
             <span className={styles.shine} />
           </div>
         </div>
 
         <div className={styles.go} data-own-cta>
-          <nav aria-label="Choose where to train">
-            <p>Train in</p>
+          <nav aria-labelledby={`${id}-where`}>
+            <p id={`${id}-where`}>Choose where to train</p>
             <ul>
               {YAD_LOCATIONS.filter((key) => YAD_LOCATION[key].enabled).map((key) => (
                 <li key={key}>
                   <Link href={`/yad?train=${key}`} onClick={() => trackEvent("yad_promo_clicked", { to: key })}>
-                    {key === "yours" ? "Your place" : YAD_LOCATION[key].name}
+                    <Image src={`${ART}/place-${key}.webp`} alt="" width={480} height={400} sizes="200px" />
+                    <span>
+                      <b>{key === "yours" ? "Your place" : YAD_LOCATION[key].name}</b>
+                      <small>{key === "yours" ? "Home or office" : YAD_LOCATION[key].detail}</small>
+                    </span>
                   </Link>
                 </li>
               ))}
