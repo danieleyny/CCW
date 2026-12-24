@@ -1,0 +1,683 @@
+/* Our Partners: a switchboard that plugs you in to the right person. Phone first.
+ * Rules name .page first so the marketing frame's bare-tag rules don't win. */
+.page {
+  --navy: #14254a;
+  --gold: #d8a43f;
+  --deep: #7d560d;
+  color: var(--navy);
+  font-family: var(--sans);
+}
+.page .top {
+  overflow: hidden;
+  overflow: clip;
+  padding-bottom: 56px;
+  background: radial-gradient(90% 60% at 85% 12%, #fff6e2 0, transparent 60%), #eaeef5;
+}
+.page .wrap {
+  width: min(100% - 40px, 1100px);
+  margin-inline: auto;
+}
+.page .tag {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--deep);
+  font: 600 13px / 1 var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.page .tag::before {
+  content: "";
+  width: 26px;
+  height: 1.5px;
+  background: currentColor;
+}
+.page h1 {
+  margin: 14px 0 0;
+  color: var(--navy);
+  font: 500 clamp(38px, 5.2vw, 62px) / 1.04 var(--display);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.page .lede {
+  max-width: 440px;
+  margin: 12px 0 0;
+  color: #475472;
+  font-size: clamp(17px, 1.6vw, 20px);
+  line-height: 1.5;
+}
+
+/* ── The board ────────────────────────────────────────────────────────────── */
+.page .console {
+  position: relative;
+  display: grid;
+}
+.page .head {
+  padding-top: 20px;
+}
+.page .boardWrap {
+  margin: 24px -4px 0;
+  perspective: 1500px;
+}
+.page .board {
+  position: relative;
+  aspect-ratio: 10 / 11.2;
+  container-type: inline-size;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.page .board::before {
+  content: "";
+  position: absolute;
+  inset: 5% 3% -3%;
+  border-radius: 30px;
+  background: rgba(15, 28, 62, 0.55);
+  filter: blur(26px);
+}
+.page .face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+.page .lamps {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 1.6cqw;
+}
+/* A lamp is a round window onto a second picture of the board, all lit. */
+.page .lamp {
+  --r: calc(1.3 * var(--s));
+  position: absolute;
+  left: calc((5 + var(--x) - var(--r)) * 10%);
+  top: calc((5.6 - var(--y) - var(--r)) / 11.2 * 100%);
+  width: calc(var(--r) * 20%);
+  aspect-ratio: 1;
+  background-image: url("/partners/switchboard/board-lit.webp");
+  background-size: calc(1000% / (var(--r) * 2)) calc(1120% / (var(--r) * 2));
+  background-position: calc((5 + var(--x) - var(--r)) / (10 - 2 * var(--r)) * 100%) calc((5.6 - var(--y) - var(--r)) / (11.2 - 2 * var(--r)) * 100%);
+  -webkit-mask: radial-gradient(closest-side, #000 45%, transparent);
+  mask: radial-gradient(closest-side, #000 45%, transparent);
+  opacity: 0;
+  transition: opacity 0.34s ease-out;
+}
+.page .lamp::after {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 170, 60, 0.6), rgba(255, 130, 20, 0.16) 55%, transparent);
+  mix-blend-mode: screen;
+}
+.page .lamp[data-on] {
+  opacity: 1;
+  transition-duration: 0.06s;
+}
+.page .who {
+  position: absolute;
+  top: 7.8%;
+  left: 23.4%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 24.8%;
+  height: 15.8%;
+  margin: 0;
+  color: #1c2a4d;
+  font: 600 3.75cqw / 1.12 var(--display);
+  text-align: center;
+  transition: background-color 0.4s, box-shadow 0.4s;
+}
+.page .who span {
+  white-space: nowrap;
+}
+.page .who small {
+  margin-top: 1.1cqw;
+  color: #5b4a1e;
+  font: 600 2.75cqw / 1.2 var(--sans);
+}
+.page .who[data-side="1"] {
+  left: 51.8%;
+}
+.page .who[data-live] {
+  background: rgba(255, 205, 105, 0.42);
+  box-shadow: 0 0 5cqw rgba(255, 180, 70, 0.5);
+}
+.page .line {
+  position: absolute;
+  left: 0.5%;
+  top: calc((3.65 + 2.35 * var(--row)) / 11.2 * 100%);
+  width: 48.9%;
+  height: 20.5%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1c2a4d;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.page .line[data-side="1"] {
+  left: 50.6%;
+}
+.page .line span {
+  position: absolute;
+  inset: 21% 1.2% 29.5% 37.8%;
+  display: grid;
+  place-items: center;
+  padding: 0 1.2cqw;
+  font: 600 3.55cqw / 1.16 var(--sans);
+  text-align: center;
+  text-wrap: balance;
+  transition: background-color 0.25s, box-shadow 0.25s;
+}
+.page .line[data-side="1"] span {
+  inset: 21% 37.8% 29.5% 1.2%;
+}
+.page .line:active span {
+  background: rgba(255, 205, 105, 0.3);
+}
+.page .line[aria-pressed="true"] span {
+  background: rgba(255, 205, 105, 0.5);
+  box-shadow: 0 0 5cqw rgba(255, 180, 70, 0.55);
+}
+.page .line:focus-visible {
+  outline: none;
+}
+.page .line:focus-visible span {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.page .sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: radial-gradient(60% 45% at var(--mx, 28%) 0, rgba(255, 246, 220, 0.2), transparent 70%);
+  pointer-events: none;
+}
+/* Wider and taller than the board, so the cord can swing past its edges. */
+.page .cord {
+  position: absolute;
+  left: -13%;
+  top: calc(-160% / 11.2);
+  width: 126%;
+  height: 125%;
+  pointer-events: none;
+}
+.page .comet {
+  position: absolute;
+  z-index: 5;
+  left: -17px;
+  top: -17px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fffbe9 12%, #ffc862 34%, rgba(255, 160, 40, 0.35) 60%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ── Who you're connected to ──────────────────────────────────────────────── */
+.page .card {
+  position: relative;
+  z-index: 2;
+  min-height: 330px;
+  margin-top: 26px;
+  padding: 20px 20px 22px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 22px 44px -22px rgba(20, 37, 74, 0.5), 0 0 0 1px rgba(20, 37, 74, 0.05);
+}
+/* A line of light runs round the edge when the call lands. */
+@property --sweep {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.page .card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 2.5px;
+  border-radius: inherit;
+  background: conic-gradient(from 300deg, #e0a53a var(--sweep), transparent calc(var(--sweep) + 14deg));
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+  --sweep: 360deg;
+}
+.page .card:not([data-calling])::before {
+  animation: sweep 0.85s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.page .card[data-calling]::before {
+  --sweep: 0deg;
+  opacity: 0;
+}
+@keyframes sweep {
+  from {
+    --sweep: 0deg;
+  }
+}
+.page .status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--deep);
+  font-size: 15px;
+  font-weight: 600;
+}
+.page .status::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #f0a32b;
+  box-shadow: 0 0 0 4px rgba(240, 163, 43, 0.22);
+}
+.page .card[data-calling] .status::before {
+  animation: ring 0.36s linear infinite alternate;
+}
+@keyframes ring {
+  to {
+    opacity: 0.25;
+  }
+}
+.page .slip {
+  transition: opacity 0.18s;
+  animation: slip 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.page .card[data-calling] .slip {
+  opacity: 0.28;
+}
+@keyframes slip {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(-18px);
+  }
+  to {
+    clip-path: inset(0 -10% -10% -10%);
+  }
+}
+.page .name {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-top: 12px;
+}
+.page .name img {
+  flex: none;
+  width: 72px;
+  height: 84px;
+  border-radius: 12px;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+.page .name h2 {
+  margin: 0;
+  color: var(--navy);
+  font: 500 clamp(27px, 2.6vw, 33px) / 1.08 var(--display);
+  letter-spacing: -0.015em;
+}
+.page .facts {
+  margin: 6px 0 0;
+  color: #56627e;
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+.page .answer {
+  margin: 14px 0 0;
+  color: #33415f;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.page .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 18px;
+}
+.page .btn {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 0 28px;
+  border-radius: 14px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 16.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.2s;
+}
+.page .btn:hover {
+  background: #22386b;
+}
+.page .quiet {
+  color: var(--navy);
+  font-size: 15.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.page .btn:focus-visible,
+.page .quiet:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+.page .small {
+  margin: 16px 0 0;
+  color: #5b6680;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* ── More about each of them ──────────────────────────────────────────────── */
+.page .below {
+  padding: 56px 0 8px;
+  background: #fff;
+}
+.page .below h2 {
+  margin: 0;
+  color: var(--navy);
+  font: 500 clamp(30px, 3.6vw, 42px) / 1.08 var(--display);
+  letter-spacing: -0.02em;
+}
+.page .plain {
+  max-width: 640px;
+  margin: 12px 0 0;
+  color: #475472;
+  font-size: 17px;
+  line-height: 1.55;
+}
+/* Each partner gets a panel cut from the same board: navy enamel in a brass frame. */
+.page .panel {
+  position: relative;
+  display: grid;
+  gap: 24px;
+  margin-top: 34px;
+  padding: 34px 26px 36px;
+  border-radius: 8px;
+  background: radial-gradient(120% 90% at 12% 0, #21457f, transparent 62%), linear-gradient(#132f61, #0c1f45);
+  box-shadow: 0 34px 50px -30px rgba(15, 28, 62, 0.75);
+  color: #fff;
+}
+.page .panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 13px solid transparent;
+  border-image: url("/partners/switchboard/frame.webp") 34;
+  pointer-events: none;
+}
+.page .panel h3 {
+  margin: 0;
+  color: #fff;
+  font: 500 clamp(29px, 3.2vw, 40px) / 1.08 var(--display);
+  letter-spacing: -0.015em;
+}
+.page .role {
+  margin: 8px 0 0;
+  color: #f0cb7c;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.page .panel .body {
+  margin: 14px 0 0;
+  color: #dbe3f2;
+  font-size: 17px;
+  line-height: 1.55;
+}
+.page .panel .btn {
+  background: linear-gradient(100deg, #d8a43f, #f2d489 50%, #cf9a35) 0 0 / 160% 100%;
+  color: var(--navy);
+  transition: background-position 0.4s;
+}
+.page .panel .btn:hover {
+  background-position: 100% 0;
+}
+.page .panel .quiet {
+  color: #fff;
+}
+.page .panel .btn:focus-visible,
+.page .panel .quiet:focus-visible,
+.page .fold summary:focus-visible,
+.page .badges a:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.page .portrait {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1.08;
+  border: 10px solid transparent;
+  border-image: url("/partners/switchboard/frame.webp") 34;
+  object-fit: cover;
+  object-position: 50% 0;
+  filter: drop-shadow(0 18px 18px rgba(3, 8, 22, 0.5));
+}
+.page .places {
+  display: grid;
+  order: 1;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* A name card in a brass holder, with its own lamp. */
+.page .places a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 66px;
+  padding: 8px 12px 8px 6px;
+  color: #1c2a4d;
+  text-decoration: none;
+}
+.page .places a::before,
+.page .places a::after {
+  content: "";
+  flex: none;
+  width: 44px;
+  height: 44px;
+  background: url("/partners/switchboard/lamp.webp") 0 0 / 100% 100%;
+}
+.page .places a::after {
+  position: absolute;
+  left: 6px;
+  background-image: url("/partners/switchboard/lamp-lit.webp");
+  border-radius: 50%;
+  box-shadow: 0 0 22px 5px rgba(255, 160, 45, 0.45);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.page .places span {
+  flex: 1;
+  padding: 10px 16px 11px;
+  border: 5px solid transparent;
+  border-image: url("/partners/switchboard/plate.webp") 13 fill;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: filter 0.3s;
+}
+.page .places small {
+  display: block;
+  margin-top: 2px;
+  color: #4a4226;
+  font-size: 14px;
+  font-weight: 500;
+}
+.page .panel[data-in] .places a::after {
+  opacity: 1;
+  transition: opacity 0.08s calc(var(--n) * 0.16s + 0.15s);
+}
+.page .panel[data-in] .places span,
+.page .places a:hover span {
+  filter: brightness(1.12);
+}
+.page .places li:nth-child(1) {
+  --n: 0;
+}
+.page .places li:nth-child(2) {
+  --n: 1;
+}
+.page .places li:nth-child(3) {
+  --n: 2;
+}
+.page .places li:nth-child(4) {
+  --n: 3;
+}
+.page .panel[data-in] .places span {
+  transition-delay: calc(var(--n) * 0.16s + 0.15s);
+}
+.page .places a:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.page .badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.page .badges li,
+.page .badges a {
+  color: #ffe6b0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.page .badges li {
+  padding: 8px 13px;
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 1px rgba(240, 203, 124, 0.55);
+}
+.page .badges a {
+  text-underline-offset: 3px;
+}
+.page .fold {
+  margin-top: 20px;
+  border-top: 1px solid rgba(240, 203, 124, 0.35);
+}
+.page .fold summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 54px;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.page .fold summary::-webkit-details-marker {
+  display: none;
+}
+.page .fold summary::after {
+  content: "+";
+  color: #f0cb7c;
+  font-size: 24px;
+  font-weight: 500;
+}
+.page .fold[open] summary::after {
+  content: "–";
+}
+.page .fold + .fold {
+  margin-top: 0;
+}
+.page .fold dl {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding-bottom: 20px;
+}
+.page .fold dt {
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+}
+.page .fold dd {
+  margin: 2px 0 0;
+  color: #cfd9ec;
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+.page .notes footer {
+  margin-top: 14px;
+  padding-top: 14px;
+}
+.page .notes footer :is(p, a) {
+  color: #56617c;
+}
+.page .fine {
+  margin: 14px 0 0;
+  color: #5b6680;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+@media (min-width: 900px) {
+  .page .console {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 540px);
+    column-gap: 60px;
+    align-items: start;
+  }
+  .page .top {
+    padding-bottom: 84px;
+  }
+  .page .head {
+    padding-top: 34px;
+  }
+  .page .boardWrap {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    margin: 20px 0 0;
+  }
+  .page .card {
+    margin-top: 30px;
+    padding: 24px 28px 26px;
+  }
+  .page .name img {
+    width: 84px;
+    height: 98px;
+  }
+  .page .places {
+    order: 0;
+  }
+  .page .btn {
+    flex: none;
+  }
+  .page .panel {
+    grid-template-columns: 340px minmax(0, 1fr);
+    column-gap: 56px;
+    align-items: start;
+    margin-top: 44px;
+    padding: 54px 60px 56px 54px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page .board,
+  .page .lamp,
+  .page .slip,
+  .page .places a::after,
+  .page .places span {
+    transition: none !important;
+    animation: none;
+  }
+  .page .card::before,
+  .page .card:not([data-calling])::before {
+    animation: none;
+  }
+}
