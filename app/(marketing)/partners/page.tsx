@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation"
 import type { Metadata } from "next"
+import Link from "next/link"
+import { YAD_NAME } from "@/content/training/yad"
 import { brand } from "@/config/brand"
 import { publishedPartners, previewablePartners, type Partner } from "@/config/partners"
 import { publishedTrainingPartners, previewableTrainingPartners, type TrainingPartner } from "@/config/training-partners"
@@ -83,8 +85,8 @@ function Directory({ attorneys, trainers, indexed }: { attorneys: Partner[]; tra
           <DirectAnswer>
             We prepare application materials. We are <strong>not a law firm</strong> and do not
             represent anyone before the NYPD License Division. Every listed professional remains
-            independent. Attorneys handle their own services and fees; for the class listed here,
-            Gun License NYC handles registration and payment while 50B provides the instruction.
+            independent. Attorneys and training academies set their own fees, and you pay them
+            directly.
           </DirectAnswer>
         </section>
 
@@ -98,6 +100,17 @@ function Directory({ attorneys, trainers, indexed }: { attorneys: Partner[]; tra
             </div>
           ) : (
             <div className="space-y-10">
+              <div className="space-y-4">
+                <h2 className="font-display text-2xl font-semibold tracking-tight text-text-hi">Carry classes</h2>
+                <div className="rounded-xl border border-[var(--rule)] bg-[var(--paper)] p-6">
+                  <h3 className="font-display text-xl font-semibold text-text-hi">{YAD_NAME}</h3>
+                  <p className="mt-2 text-text-mid">
+                    The 18-hour concealed carry course in Manhattan, Brooklyn, New Jersey, or at your place. Tell us
+                    what you need and we&apos;ll introduce you. You pay the academy directly.
+                  </p>
+                  <Link className="button mt-5" href="/yad">Find my class</Link>
+                </div>
+              </div>
               {trainers.length > 0 && (
                 <div className="space-y-8">
                   <div>

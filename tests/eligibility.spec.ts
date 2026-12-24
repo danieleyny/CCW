@@ -97,6 +97,7 @@ test.describe("eligibility experience", () => {
   test("change returns to that answer and refresh resumes in progress", async ({ page }) => {
     await openFresh(page)
     await answerLikelyPath(page)
+    await page.locator("summary", { hasText: "Your answers" }).click()
     const locationRow = page.locator("dl > div").filter({ hasText: "Location" })
     await locationRow.getByRole("button", { name: "Change" }).click()
     await expect(page.getByRole("heading", { name: "Where are you based?" })).toBeVisible()

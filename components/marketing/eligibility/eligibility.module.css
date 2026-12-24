@@ -704,7 +704,58 @@ button.pathCircle {
 }
 
 .resultMain {
-  padding: 42px 44px 38px;
+  padding: 42px 44px 20px;
+}
+
+.resultSide {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.resultMore {
+  grid-column: 1;
+  padding: 0 44px 34px;
+}
+
+.resultMore details {
+  border-top: 1px solid var(--eligibility-line);
+}
+
+.resultMore details:last-child {
+  border-bottom: 1px solid var(--eligibility-line);
+}
+
+.resultMore summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  color: var(--eligibility-navy);
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+
+.resultMore summary::-webkit-details-marker {
+  display: none;
+}
+
+.resultMore summary::after {
+  content: "+";
+  font-family: var(--font-sans), sans-serif;
+  font-size: 26px;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.resultMore details[open] summary::after {
+  content: "–";
+}
+
+.resultMore details > :not(summary) {
+  margin: 0 0 22px;
 }
 
 .seal {
@@ -1277,6 +1328,17 @@ button.pathCircle {
   .resultMain,
   .resultSide {
     padding: 26px 20px;
+  }
+
+  .resultSide,
+  .resultMore {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .resultMore {
+    padding: 0 20px 22px;
+    background: var(--eligibility-panel);
   }
 
   .resultSide {
