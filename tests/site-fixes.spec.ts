@@ -38,6 +38,7 @@ test("labels can be read", async ({ page }) => {
     return chip.left - card.getBoundingClientRect().left
   })
   expect(clear).toBeGreaterThan(100)
+  await page.goto("/cost")
   const tag = await page.locator(".guide-hero .eyebrow").evaluate((node) => getComputedStyle(node).color)
   expect(tag).toBe("rgb(240, 203, 124)")
   await page.goto("/")

@@ -1,13 +1,15 @@
 import { redirect } from "next/navigation"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { YAD_NAME } from "@/content/training/yad"
+import { YAD_LOCATION, YAD_LOCATIONS, YAD_NAME } from "@/content/training/yad"
 import { brand } from "@/config/brand"
 import { publishedPartners, previewablePartners, type Partner } from "@/config/partners"
 import { publishedTrainingPartners, previewableTrainingPartners, type TrainingPartner } from "@/config/training-partners"
 import { buildMetadata } from "@/lib/seo"
 import { hasPreviewAccess } from "@/lib/partners/preview"
-import { PageHero } from "@/components/marketing/page-hero"
+import Image from "next/image"
+import { MainHero } from "@/components/marketing/main-page/MainHero"
+import styles from "@/components/marketing/main-page/main.module.css"
 import { Breadcrumbs } from "@/components/marketing/breadcrumbs"
 import { JsonLd, attorneyDirectorySchema } from "@/components/marketing/json-ld"
 import { DirectAnswer, RelatedLinks } from "@/components/marketing/page-blocks"
@@ -71,13 +73,13 @@ export default async function PartnersPage({
 
 function Directory({ attorneys, trainers, indexed }: { attorneys: Partner[]; trainers: TrainingPartner[]; indexed: boolean }) {
   return (
-    <>
+    <div className={styles.page}>
       <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: "Partners", path: "/partners" }]} />
       {indexed && attorneys.length > 0 && <JsonLd data={attorneyDirectorySchema(attorneys)} />}
-      <PageHero
-        eyebrow="Our Partners"
-        title="Independent professionals"
-        subtitle="Legal and training professionals available when a case needs more than we can provide."
+      <MainHero
+        tag="Our Partners"
+        title="Independent professionals."
+        lede="A training academy and an attorney, for when your case needs more than paperwork."
       />
 
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
@@ -100,15 +102,27 @@ function Directory({ attorneys, trainers, indexed }: { attorneys: Partner[]; tra
             </div>
           ) : (
             <div className="space-y-10">
-              <div className="space-y-4">
-                <h2 className="font-display text-2xl font-semibold tracking-tight text-text-hi">Carry classes</h2>
-                <div className="rounded-xl border border-[var(--rule)] bg-[var(--paper)] p-6">
-                  <h3 className="font-display text-xl font-semibold text-text-hi">{YAD_NAME}</h3>
-                  <p className="mt-2 text-text-mid">
-                    The 18-hour concealed carry course in Manhattan, Brooklyn, New Jersey, or at your place. Tell us
-                    what you need and we&apos;ll introduce you. You pay the academy directly.
+              <div>
+                <h2 className={styles.h2}>Carry classes</h2>
+                <div className={styles.card}>
+                  <h3>{YAD_NAME}</h3>
+                  <p className={styles.blurb}>
+                    The 18-hour concealed carry course. Choose where to train and we&apos;ll introduce you. You pay
+                    the academy directly.
                   </p>
-                  <Link className="button mt-5" href="/yad">Find my class</Link>
+                  <ul className={styles.places}>
+                    {YAD_LOCATIONS.filter((key) => YAD_LOCATION[key].enabled).map((key) => (
+                      <li key={key}>
+                        <Link href={`/yad?train=${key}`}>
+                          <Image src={`/home/license-path/place-${key}.webp`} alt="" width={480} height={400} sizes="200px" />
+                          <b>{key === "yours" ? "Your place" : YAD_LOCATION[key].name}</b>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                  <Link className={styles.btn} href="/yad">
+                    Find my class
+                  </Link>
                 </div>
               </div>
               {trainers.length > 0 && (
@@ -122,7 +136,7 @@ function Directory({ attorneys, trainers, indexed }: { attorneys: Partner[]; tra
               )}
               {attorneys.length > 0 && (
                 <div className="space-y-8">
-                  <h2 className="font-display text-2xl font-semibold tracking-tight text-text-hi">Independent legal counsel</h2>
+                  <h2 className={styles.h2}>Independent legal counsel</h2>
                   {attorneys.map((partner) => (
                     <div key={partner.slug}>
                       <PartnerCard partner={partner} />
@@ -148,6 +162,6 @@ function Directory({ attorneys, trainers, indexed }: { attorneys: Partner[]; tra
           { label: "Contact our team", href: "/contact" },
         ]}
       />
-    </>
+    </div>
   )
 }

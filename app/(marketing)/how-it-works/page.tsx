@@ -1,12 +1,15 @@
 import Link from "next/link"
-import { CASE_STAGES } from "@/config/stages"
+import { brand } from "@/config/brand"
+import { refilePromise } from "@/config/policy"
+import type { CaseStageKey } from "@/config/stages"
 import { JOURNEY } from "@/content/journey"
 import { buildMetadata } from "@/lib/seo"
-import { PageHero } from "@/components/marketing/page-hero"
 import { Breadcrumbs } from "@/components/marketing/breadcrumbs"
 import { RelatedLinks } from "@/components/marketing/page-blocks"
-import { RequirementsWall } from "@/components/marketing/showcase/requirements-wall"
-import { RefilePromise } from "@/components/marketing/refile-promise"
+import { MainHero } from "@/components/marketing/main-page/MainHero"
+import { StepPath } from "@/components/marketing/main-page/StepPath"
+import styles from "@/components/marketing/main-page/main.module.css"
+import { REQUIREMENT_GROUPS } from "@/components/marketing/showcase/requirements-data"
 
 export const metadata = buildMetadata({
   title: "How to Get a Gun License in NYC",
@@ -16,70 +19,114 @@ export const metadata = buildMetadata({
   hreflang: "/how-it-works",
 })
 
-const measure: React.CSSProperties = { width: "min(100% - 48px, 820px)", marginInline: "auto" }
+/**
+ * The five phases a client sees, the same five as the homepage. Each folds open
+ * to the stages inside it, told in the public words from content/journey.ts.
+ */
+const PHASES: { title: string; line: string; stages: CaseStageKey[]; link?: { href: string; label: string } }[] = [
+  { title: "Qualify", line: "We check your age, address and history.", stages: ["lead", "eligibility_screened", "signed_up_paid"] },
+  {
+    title: "Train",
+    line: "18 hours, booked near you.",
+    stages: ["training_scheduled", "training_complete"],
+    link: { href: "/instructors", label: "See carry classes" },
+  },
+  { title: "Assemble", line: "We gather and notarize every document.", stages: ["document_collection", "notarization"] },
+  { title: "Review", line: "We check it. Then you check it.", stages: ["application_assembled"] },
+  {
+    title: "You submit",
+    line: "You file. We guide you to the decision.",
+    stages: ["filed", "fingerprinting_booked", "under_investigation", "decision", "licensed"],
+  },
+]
+const DOCUMENTS = REQUIREMENT_GROUPS.reduce((count, group) => count + group.items.length, 0)
 
 export default function HowItWorks() {
   return (
-    <div className="guide-page">
+    <div className={styles.page}>
       <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: "How it works", path: "/how-it-works" }]} />
-      {/* Copy note: this page renders content/journey.ts (the PUBLIC story), not
-          config/stages.ts (the internal pipeline vocabulary). Staff say "Lead /
-          Inquiry"; a nervous applicant should never have to. */}
-      <PageHero
-        eyebrow="How it works"
-        title="How we get you ready to file, step by step"
-        subtitle="New York's process is tough — which is exactly why having it handled matters. Here's the whole path, and what we do at each point so you don't have to."
+      <MainHero
+        tag="How it works"
+        title="Five steps to your license."
+        lede="We handle the paperwork. You always know what’s next."
+        art="city"
       />
 
-      <section style={{ padding: "56px 0 40px" }}>
-        <div style={measure}>
-          <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10 }}>
-            {CASE_STAGES.map((s) => (
-              <li
-                key={s.key}
-                style={{ border: "1px solid var(--rule)", background: "var(--ivory)", padding: "20px 22px" }}
-              >
-                <div
-                  style={{
-                    color: "var(--electric)",
-                    fontFamily: "var(--mono)",
-                    fontSize: 11,
-                    letterSpacing: "0.08em",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Step {String(s.order).padStart(2, "0")}
+      <section className={styles.body}>
+        <div className={styles.narrow}>
+          <StepPath>
+            {PHASES.map((phase, i) => (
+              <li key={phase.title} className={styles.step}>
+                <span className={styles.num}>{i + 1}</span>
+                <div className={styles.card}>
+                  <h2>{phase.title}</h2>
+                  <p>{phase.line}</p>
+                  {phase.link ? (
+                    <p>
+                      <Link className={styles.quiet} href={phase.link.href}>
+                        {phase.link.label}
+                      </Link>
+                    </p>
+                  ) : null}
+                  <details className={styles.more} open={i === 0}>
+                    <summary>What happens</summary>
+                    <dl>
+                      {phase.stages.map((key) => (
+                        <div key={key}>
+                          <dt>{JOURNEY[key].label}</dt>
+                          <dd>{JOURNEY[key].description}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </details>
                 </div>
-                <div style={{ marginTop: 4, fontFamily: "var(--display)", fontSize: 20, fontWeight: 600 }}>
-                  {JOURNEY[s.key].label}
-                </div>
-                <p style={{ margin: "6px 0 0", color: "var(--ink-soft)", fontSize: 15, lineHeight: 1.55 }}>
-                  {JOURNEY[s.key].description}
-                </p>
               </li>
             ))}
-          </ol>
+            <li className={`${styles.step} ${styles.last}`}>
+              <span className={styles.num} aria-hidden="true">
+                ✓
+              </span>
+              <div className={styles.cta}>
+                <Link className={styles.btn} href="/eligibility">
+                  Check eligibility
+                </Link>
+                <span>2 minutes. No card.</span>
+              </div>
+            </li>
+          </StepPath>
         </div>
       </section>
 
-      {/* V5 — the full 24-document citation wall lives here (relocated off the
-          homepage, where it read as legalese homework). A motivated reader
-          finds it and is impressed instead of exhausted. */}
-      <RequirementsWall />
+      <section className={styles.body}>
+        <div className={styles.narrow}>
+          <div className={styles.card}>
+            <h2>The {DOCUMENTS} documents</h2>
+            <p className={styles.blurb}>Every piece the License Division asks for, with the rule behind it.</p>
+            <details className={styles.more}>
+              <summary>See the full list</summary>
+              <div className={styles.docs}>
+                {REQUIREMENT_GROUPS.map((group) => (
+                  <div key={group.phase}>
+                    <h4>{group.phase}</h4>
+                    <ul>
+                      {group.items.map((item) => (
+                        <li key={item.label}>
+                          {item.label}
+                          <small>{item.cite}</small>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </details>
+          </div>
 
-      {/* V5b — the Refile Promise, at the QA-gate payoff: this is the gate said
-          out loud. Always beside brand.disclaimer. */}
-      <section style={{ padding: "48px 0", borderTop: "1px solid var(--rule)" }}>
-        <div style={{ width: "min(100% - 48px, 680px)", marginInline: "auto" }}>
-          <RefilePromise />
-        </div>
-      </section>
-
-      <section style={{ padding: "8px 0 8px" }}>
-        <div style={{ ...measure, textAlign: "center" }}>
-          <Link className="button" href="/eligibility">
-            Check your eligibility <span className="button-arrow" aria-hidden="true">→</span>
-          </Link>
+          <div className={`${styles.card} ${styles.promise}`}>
+            <h2>{refilePromise.name}</h2>
+            <p>{refilePromise.body}</p>
+          </div>
+          <p className={styles.fine}>{brand.disclaimer}</p>
         </div>
       </section>
 

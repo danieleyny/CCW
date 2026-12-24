@@ -3,9 +3,12 @@ import { TrackView } from "@/components/analytics/track-view";
 import { getPublicPackages, getPublicFees } from "@/lib/public-data";
 import { getTrustStats } from "@/lib/stats";
 import { buildMetadata } from "@/lib/seo";
-import { RefilePromise } from "@/components/marketing/refile-promise";
+import { brand } from "@/config/brand";
+import { refilePromise } from "@/config/policy";
+import { MainHero } from "@/components/marketing/main-page/MainHero";
+import styles from "@/components/marketing/main-page/main.module.css";
+import { ALL_IN, AT_COST_FEES, OUR_FEE } from "@/components/marketing/pricing/pricingData";
 import { TrustStats } from "@/components/marketing/trust-stats";
-import { PageHero } from "@/components/marketing/page-hero";
 import { Breadcrumbs } from "@/components/marketing/breadcrumbs";
 import { RelatedLinks } from "@/components/marketing/page-blocks";
 import { JsonLd, serviceSchemaWithOffers } from "@/components/marketing/json-ld";
@@ -34,6 +37,9 @@ const FEATURES: Record<string, string[]> = {
   renewal: ["Discounted 3-year renewal", "Document refresh", "Re-filing support"],
 };
 
+/** Who each outside cost is paid to, in the order of AT_COST_FEES. */
+const PAID_TO = ["Paid to the City", "Paid to the State", "Paid to your instructor", "Paid to the notary"];
+
 export default async function Pricing() {
   // V3-P3.1 — pricing comes from the DB; a price change is a data edit.
   // Cookieless + cached → static render (see lib/public-data).
@@ -42,8 +48,16 @@ export default async function Pricing() {
     getPublicFees(),
     getTrustStats(),
   ]);
+  const main = packages.find((p) => p.featured) ?? packages[0];
+  const only = packages.length === 1;
+  // The outside costs. The two government fees come from the fees table.
+  const costs = AT_COST_FEES.map((fee, i) => ({
+    title: fee.mobileTitle ?? fee.title,
+    value: i === 0 ? fees.applicationFee : i === 1 ? fees.fingerprintFee : fee.value,
+    paidTo: PAID_TO[i],
+  }));
   return (
-    <div className="guide-page">
+    <div className={styles.page}>
       <TrackView event="pricing_viewed" />
       {/* The Service + live Offers belong on the canonical pricing page too, not
           only the home page — every Offer's url already points here. */}
@@ -54,126 +68,65 @@ export default async function Pricing() {
           { name: "Pricing", path: "/pricing" },
         ]}
       />
-      <PageHero
-        eyebrow="Membership"
-        title="Pick how much you want us to handle"
-        subtitle="From guided support to hands-on case management — every tier keeps your application complete and on schedule. The service fee is paid in full at enrollment."
+      <MainHero
+        tag="Pricing"
+        title={only ? "One price. We handle the paperwork." : "Simple pricing. We handle the paperwork."}
+        lede={
+          only && main
+            ? `${main.priceLabel}, paid once. Here’s the rest of what a license costs.`
+            : "Our fee is paid once. Here’s the rest of what a license costs."
+        }
       />
 
-      <section style={{ padding: "56px 0 8px" }}>
-        <div className="shell">
-          <div
-            style={{
-              display: "grid",
-              gap: 14,
-              gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-            }}
-          >
-            {packages.map((p) => {
-              const featured = p.featured;
-              return (
-                <div
-                  key={p.key}
-                  data-testid="pricing-plan"
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    padding: 26,
-                    background: "var(--paper)",
-                    border: featured ? "1px solid var(--ink)" : "1px solid var(--rule)",
-                    boxShadow: featured ? "var(--shadow-soft)" : "none",
-                  }}
-                >
-                  {featured && (
-                    <div
-                      style={{
-                        marginBottom: 8,
-                        color: "var(--electric)",
-                        fontFamily: "var(--mono)",
-                        fontSize: 11,
-                        letterSpacing: "0.08em",
-                        textTransform: "uppercase",
-                      }}
-                    >
-                      Most chosen
-                    </div>
-                  )}
-                  <h3
-                    style={{
-                      margin: 0,
-                      fontFamily: "var(--display)",
-                      fontSize: 20,
-                      fontWeight: 600,
-                    }}
-                  >
-                    {p.name}
-                  </h3>
-                  <div
-                    style={{
-                      marginTop: 8,
-                      fontFamily: "var(--display)",
-                      fontSize: 34,
-                      fontWeight: 500,
-                      letterSpacing: "-0.03em",
-                      fontVariantNumeric: "tabular-nums",
-                    }}
-                  >
-                    {p.priceLabel}
-                  </div>
-                  <p style={{ margin: "8px 0 0", fontSize: 14, color: "var(--ink-soft)" }}>
-                    {p.blurb}
-                  </p>
-                  <ul
-                    style={{
-                      listStyle: "none",
-                      margin: "20px 0 0",
-                      padding: 0,
-                      flex: 1,
-                      display: "grid",
-                      gap: 10,
-                    }}
-                  >
-                    {(FEATURES[p.key] ?? []).map((f) => (
-                      <li
-                        key={f}
-                        style={{ display: "flex", gap: 8, fontSize: 14, color: "var(--ink-soft)" }}
-                      >
-                        <span aria-hidden="true" style={{ color: "var(--success)", flexShrink: 0 }}>
-                          ✓
-                        </span>
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    className={featured ? "button" : "button button-outline"}
-                    href={`/portal/enroll?package=${p.key}`}
-                    style={{ marginTop: 24, width: "100%" }}
-                  >
-                    {p.priceCents > 0 ? "Buy now" : "Talk to us"}
+      <section className={styles.body}>
+        <div className={styles.wrap}>
+          <div className={styles.two}>
+            {packages.map((p) => (
+              <div key={p.key} data-testid="pricing-plan" className={`${styles.card} ${styles.plan}`}>
+                <h2>{p.name}</h2>
+                <div className={styles.price}>{p.priceLabel}</div>
+                <p className={styles.blurb}>{p.blurb}</p>
+                <ul className={styles.checks}>
+                  {(FEATURES[p.key] ?? []).map((f) => (
+                    <li key={f}>{f}</li>
+                  ))}
+                </ul>
+                <Link className={`${styles.btn} ${styles.wide}`} href={`/portal/enroll?package=${p.key}`}>
+                  {p.priceCents > 0 ? "Get started" : "Talk to us"}
+                </Link>
+                {p === main ? (
+                  <Link className={styles.quiet} href="/eligibility">
+                    Not sure you qualify? Check in 2 minutes
                   </Link>
+                ) : null}
+              </div>
+            ))}
+
+            <div className={`${styles.card} ${styles.tint}`}>
+              <h2>What you’ll pay others</h2>
+              {costs.map((cost) => (
+                <div key={cost.title} className={styles.row}>
+                  <span>
+                    {cost.title}
+                    <small>{cost.paidTo}</small>
+                  </span>
+                  <b>{cost.value}</b>
                 </div>
-              );
-            })}
+              ))}
+              {main && main.priceCents === OUR_FEE * 100 ? (
+                <div className={`${styles.row} ${styles.total}`}>
+                  <b>All in, with us</b>
+                  <span>{ALL_IN}</span>
+                </div>
+              ) : null}
+            </div>
           </div>
 
-          <p
-            style={{
-              marginTop: 32,
-              textAlign: "center",
-              fontFamily: "var(--mono)",
-              fontSize: 12,
-              color: "var(--ink-muted)",
-            }}
-          >
-            Service fees only. NYPD charges a separate {fees.applicationFee} license fee +{" "}
-            {fees.fingerprintFee} fingerprinting fee.
-          </p>
-
-          {/* V5b — The Refile Promise, a band under the packages. */}
-          <div style={{ margin: "48px auto 0", maxWidth: 680 }}>
-            <RefilePromise />
+          <div className={`${styles.card} ${styles.promise}`}>
+            <h2>{refilePromise.name}</h2>
+            <p>{refilePromise.body}</p>
           </div>
+          <p className={styles.fine}>{brand.disclaimer}</p>
         </div>
       </section>
 

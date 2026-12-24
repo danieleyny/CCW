@@ -1,4 +1,6 @@
-import { PageHero } from "@/components/marketing/page-hero"
+import Link from "next/link"
+import { MainHero } from "@/components/marketing/main-page/MainHero"
+import styles from "@/components/marketing/main-page/main.module.css"
 import { JsonLd, faqSchema } from "@/components/marketing/json-ld"
 import { Breadcrumbs } from "@/components/marketing/breadcrumbs"
 import { RelatedLinks } from "@/components/marketing/page-blocks"
@@ -76,28 +78,45 @@ const buildFaqs = (fees: Fees) => [
   },
 ]
 
+/** How the questions are grouped on the page. The order of FAQS itself is kept for the schema. */
+const GROUPS: [title: string, from: number, to: number][] = [
+  ["The basics", 0, 3],
+  ["Training", 3, 6],
+  ["Documents", 6, 10],
+  ["Working with us", 10, 14],
+]
+
 export default async function Faq() {
   const fees = await getPublicFees()
   const FAQS = buildFaqs(fees)
   return (
-    <div className="guide-page">
+    <div className={styles.page}>
       <JsonLd data={faqSchema(FAQS)} />
       <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: "FAQ", path: "/faq" }]} />
-      <PageHero
-        eyebrow="FAQ"
-        title="Questions, answered"
-        subtitle="Straight answers to what people ask us most — no jargon, no sales pitch."
-      />
+      <MainHero tag="FAQ" title="Questions, answered." lede="Straight answers to what people ask us most." />
 
-      <section style={{ padding: "56px 0 8px" }}>
-        <div className="article-body" style={{ width: "min(100% - 48px, 820px)", marginInline: "auto" }}>
-          <div className="faq-block" style={{ marginTop: 0, borderTop: "none", paddingTop: 0 }}>
-            {FAQS.map((f) => (
-              <details className="faq-item" key={f.q}>
-                <summary>{f.q}</summary>
-                <p>{f.a}</p>
-              </details>
-            ))}
+      <section className={styles.body}>
+        <div className={styles.narrow}>
+          {GROUPS.map(([title, from, to]) => (
+            <div key={title} className={styles.group}>
+              <h2 className={styles.h2}>{title}</h2>
+              <div className={`${styles.card} ${styles.qs}`}>
+                {FAQS.slice(from, to).map((f) => (
+                  <details className={styles.q} key={f.q}>
+                    <summary>{f.q}</summary>
+                    <p>{f.a}</p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          ))}
+          <div className={styles.cta}>
+            <Link className={styles.btn} href="/eligibility">
+              Check eligibility
+            </Link>
+            <Link className={styles.quiet} href="/contact">
+              Ask us something else
+            </Link>
           </div>
         </div>
       </section>
