@@ -1,7 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { requireRole } from "@/lib/auth"
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { createClient } from "@/lib/supabase/server"
 import { logActivity } from "@/lib/activity"
 import { SPONSOR_CONSENT_VERSION } from "@/config/sponsor-consent"
@@ -16,7 +16,7 @@ export async function recordSponsorConsent(
   sponsorshipId: string,
   signerName: string
 ): Promise<{ ok?: true; error?: string }> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   if (signerName.trim().length < 2) return { error: "Type your full name to consent." }
   const db = await createClient()
   const { error } = await db.rpc("sponsor_record_consent", {
@@ -36,7 +36,7 @@ export async function recordSponsorConsent(
 }
 
 export async function revokeSponsor(sponsorshipId: string): Promise<{ ok?: true; error?: string }> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const db = await createClient()
   const { error } = await db.rpc("sponsor_revoke", { p_sponsorship_id: sponsorshipId })
   if (error) return { error: "Couldn't revoke access. Please try again." }

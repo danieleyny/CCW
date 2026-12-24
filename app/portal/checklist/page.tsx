@@ -1,3 +1,4 @@
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { redirect } from "next/navigation"
 import { CheckCircle2 } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
@@ -20,6 +21,7 @@ export async function generateMetadata() {
 }
 
 export default async function ChecklistPage() {
+  await requirePaidPortal()
   const [myCase, messages] = await Promise.all([getMyCase(), getMessages()])
   if (!myCase) return <NoCase message={messages.common.noCase} />
 

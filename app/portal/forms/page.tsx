@@ -1,3 +1,4 @@
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import Link from "next/link"
 import { ArrowRight, Check, ClipboardList, UsersRound } from "lucide-react"
 import { getMyCase } from "@/lib/portal"
@@ -21,6 +22,7 @@ export default async function FormsPage({
 }: {
   searchParams: Promise<{ gate?: string }>
 }) {
+  await requirePaidPortal()
   const [myCase, locale, t] = await Promise.all([getMyCase(), getLocale(), getMessages()])
   if (!myCase) {
     return (

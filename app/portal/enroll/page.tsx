@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { CheckCircle2 } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
 import { getMyCase } from "@/lib/portal"
@@ -5,6 +6,8 @@ import { getActivePackagesForBrand } from "@/lib/packages"
 import { getFees } from "@/lib/fees"
 import { STRIPE_ENABLED } from "@/lib/stripe"
 import { EnrollButtons } from "@/components/portal/enroll-buttons"
+import { PaymentReceived } from "@/components/portal/payment-received"
+import { paidAtStripe } from "@/lib/portal/checkout-return"
 import { AccessCodeField } from "@/components/portal/access-code-field"
 import { accessCodesEnabled } from "@/lib/access-codes"
 import { Card, CardContent } from "@/components/ui/card"
@@ -31,17 +34,26 @@ export default async function EnrollPage({
   const fees = await getFees(supabase)
   const codesEnabled = accessCodesEnabled()
 
-  // Already paid for a package? Show that instead of selling again.
-  const { data: paid } = myCase
+  const { data: payments, error } = myCase
     ? await supabase
         .from("payments")
-        .select("package_key, description, status")
+        .select("package_key, description, status, stripe_session_id, hosted_invoice_url")
         .eq("case_id", myCase.id)
-        .not("package_key", "is", null)
-        .in("status", ["paid"])
-        .limit(1)
-    : { data: [] }
-  const purchased = (paid ?? [])[0]
+        .in("status", ["paid", "pending"])
+        .order("created_at", { ascending: false })
+    : { data: [], error: null }
+  if (error) throw new Error(`Could not load payments: ${error.message}`)
+  // Already paid for a package? Show that instead of selling again.
+  const paid = (payments ?? []).filter((p) => p.status === "paid")
+  const purchased = paid.find((p) => p.package_key)
+  const pending = (payments ?? []).filter((p) => p.status === "pending")
+  const invoice = pending.some((p) => p.hosted_invoice_url)
+
+  // Back from Stripe, or returning before its webhook has reached us.
+  if (myCase && (sp.session_id || !paid.length)) {
+    const received = await paidAtStripe(myCase.id, [sp.session_id, ...pending.slice(0, 3).map((p) => p.stripe_session_id)])
+    if (received) return <PaymentReceived recorded={paid.length > 0} />
+  }
 
   return (
     <div className="space-y-6">
@@ -56,6 +68,15 @@ export default async function EnrollPage({
       {sp.canceled === "1" && (
         <p className="rounded-md border border-warn/30 bg-warn/10 p-3 text-sm text-warn">
           Checkout was canceled — no charge was made. Pick up where you left off whenever you&apos;re ready.
+        </p>
+      )}
+
+      {invoice && !purchased && (
+        <p className="rounded-md border border-hairline bg-card p-3 text-sm">
+          Our team has sent you an invoice.{" "}
+          <Link href="/portal/payments" className="font-semibold underline">
+            Pay your invoice
+          </Link>
         </p>
       )}
 

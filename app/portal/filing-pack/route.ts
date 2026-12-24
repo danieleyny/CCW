@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server"
 import { NextResponse } from "next/server"
-import { requireRole } from "@/lib/auth"
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { getMyCase } from "@/lib/portal"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
@@ -12,7 +12,7 @@ import { getFilingPackOutstanding } from "@/lib/filing-pack/readiness-server"
  * guide + assembled documents, in one PDF. We prepare; the applicant files.
  */
 export async function GET(request: NextRequest) {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const myCase = await getMyCase()
   if (!myCase) return new Response("No case", { status: 404 })
 

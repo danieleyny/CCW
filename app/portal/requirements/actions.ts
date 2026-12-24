@@ -4,7 +4,7 @@ import { isGuardRequirementOnHold } from "@/lib/armed-guard/review-holds"
 
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
-import { requireRole } from "@/lib/auth"
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { authorizeCaseActor } from "@/lib/case-actor"
 import { fillTemplate, signTemplate, rawTemplate } from "@/lib/forms/fill"
 import { formTemplate, templateWetInk } from "@/lib/forms/templates"
@@ -632,7 +632,7 @@ export async function signRequirementDocument(
    *  refreshes on close; a revalidate here would tear the dialog down mid-sign. */
   opts?: { skipRevalidate?: boolean }
 ): Promise<Result> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const myCase = await getMyCase()
   if (!myCase) return { error: "No case found" }
 
@@ -759,7 +759,7 @@ export async function signRequirementDocument(
 
 /** The prepared letter that helps OBTAIN an external document (ARR-01 court request). */
 export async function generateCompanionDocument(reqCode: string): Promise<Result> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const myCase = await getMyCase()
   if (!myCase) return { error: "No case found" }
   const act = actionFor(reqCode)
@@ -810,7 +810,7 @@ export async function acknowledgeFees(
   reqCode: string,
   input: { method?: "card" | "money_order" }
 ): Promise<Result> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const myCase = await getMyCase()
   if (!myCase) return { error: "No case found" }
   const action = actionFor(reqCode)
@@ -878,7 +878,7 @@ export async function acknowledgeFees(
  * fingerprint appointment, where the fee is due in person.
  */
 export async function generateFeeSheet(): Promise<Result & { url?: string }> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const myCase = await getMyCase()
   if (!myCase) return { error: "No case found" }
 
@@ -937,7 +937,7 @@ export async function generateFeeSheet(): Promise<Result & { url?: string }> {
 
 /** "attest" requirements: a simple on-platform confirmation. */
 export async function confirmAttestation(reqCode: string): Promise<Result> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const myCase = await getMyCase()
   if (!myCase) return { error: "No case found" }
 
@@ -1037,7 +1037,7 @@ export async function prepareInvestigationForms(
  * nobody fires five emails.
  */
 export async function requestTrainingInstructor(): Promise<{ ok?: true; error?: string; alreadySent?: boolean }> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const myCase = await getMyCase()
   if (!myCase) return { error: "No case found" }
   const admin = createAdminClient()
@@ -1078,7 +1078,7 @@ export async function requestTrainingInstructor(): Promise<{ ok?: true; error?: 
  * case team so they can walk the applicant through the lifetime-abstract gotchas.
  */
 export async function requestDmvHelp(): Promise<{ ok?: true; error?: string }> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const myCase = await getMyCase()
   if (!myCase) return { error: "No case found" }
   if (myCase.service_mode !== "concierge") return { error: "This is a concierge service." }

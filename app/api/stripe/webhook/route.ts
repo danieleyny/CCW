@@ -164,6 +164,12 @@ export async function POST(request: NextRequest) {
     return true
   }
 
+  /** Paying for Full Concierge is what makes a case one; the portal and agent assignment both read this. */
+  async function markConcierge(caseId: string): Promise<void> {
+    const { error } = await supabase.from("cases").update({ service_mode: "concierge" }).eq("id", caseId)
+    if (error) console.error(`[stripe] could not mark case ${caseId} as concierge:`, error.message)
+  }
+
   async function reconcileCheckout(session: Stripe.Checkout.Session): Promise<void> {
     // Delayed methods emit checkout.session.completed while still unpaid. Never
     // grant access until Stripe says money actually succeeded; the later
@@ -319,6 +325,7 @@ export async function POST(request: NextRequest) {
         }
         await maybeAdvanceStage(supabase, paid.case_id, "signed_up_paid", "payment.paid")
         if (payment.brand === "gln" && payment.package_key === "full_concierge") {
+          await markConcierge(paid.case_id)
           await autoAssignConciergeAgent(supabase, paid.case_id)
         }
       }
@@ -430,6 +437,7 @@ export async function POST(request: NextRequest) {
       if (paid?.case_id && amountOk) {
         await maybeAdvanceStage(supabase, paid.case_id, "signed_up_paid", "invoice.paid")
         if (paid.brand === "gln" && paid.package_key === "full_concierge") {
+          await markConcierge(paid.case_id)
           await autoAssignConciergeAgent(supabase, paid.case_id)
         }
       }

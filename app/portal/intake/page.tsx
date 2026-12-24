@@ -1,3 +1,4 @@
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { getMyCase } from "@/lib/portal"
@@ -17,6 +18,7 @@ import {
 export const metadata = { title: "Application intake" }
 
 export default async function IntakePage() {
+  await requirePaidPortal()
   const myCase = await getMyCase()
   if (!myCase) {
     return (

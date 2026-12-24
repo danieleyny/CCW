@@ -1,3 +1,4 @@
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { redirect } from "next/navigation"
 import { getMyCase } from "@/lib/portal"
 import { createClient } from "@/lib/supabase/server"
@@ -28,6 +29,7 @@ export async function generateMetadata() {
  * questionnaire afterward is nearly empty.
  */
 export default async function DetailsPage() {
+  await requirePaidPortal()
   const [myCase, t] = await Promise.all([getMyCase(), getMessages()])
   if (!myCase) redirect("/portal")
   const db = await createClient()

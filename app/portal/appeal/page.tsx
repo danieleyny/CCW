@@ -1,3 +1,4 @@
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import Link from "next/link"
 import { Download, Scale, Clock } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
@@ -17,6 +18,7 @@ const APPEAL_WINDOW_DAYS = 90
  * We assemble the record and make the attorney hand-off.
  */
 export default async function AppealPage() {
+  await requirePaidPortal()
   const myCase = await getMyCase()
   if (!myCase) {
     return (

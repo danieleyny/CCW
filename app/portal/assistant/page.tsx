@@ -2,7 +2,7 @@ import Link from "next/link"
 import { headers } from "next/headers"
 import { notFound } from "next/navigation"
 import { Bot, CheckCircle2, LockKeyhole, ShieldCheck } from "lucide-react"
-import { requireRole } from "@/lib/auth"
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { createClient } from "@/lib/supabase/server"
 import { getMyCase } from "@/lib/portal"
 import { hasPaidPackage } from "@/lib/packages"
@@ -15,7 +15,7 @@ import { Card, CardContent } from "@/components/ui/card"
 export const metadata = { title: "Licensing assistant" }
 
 export default async function PortalAssistantPage() {
-  await requireRole(["client"])
+  await requirePaidPortal()
   if (!isFirearmAppHost((await headers()).get("host"))) notFound()
   const myCase = await getMyCase()
   const supabase = await createClient()

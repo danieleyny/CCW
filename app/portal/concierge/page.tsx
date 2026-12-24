@@ -1,3 +1,4 @@
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
 import { FileCheck2, Lock, MessageCircle, Users } from "lucide-react"
@@ -40,6 +41,7 @@ export async function generateMetadata() {
 }
 
 export default async function ConciergeHome() {
+  await requirePaidPortal()
   const [myCase, t, locale] = await Promise.all([getMyCase(), getMessages(), getLocale()])
   if (myCase?.brand === "fl") notFound()
   if (!myCase) redirect("/portal")

@@ -1,3 +1,4 @@
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { requireRole } from "@/lib/auth"
 import { createClient } from "@/lib/supabase/server"
 import { getMyCase } from "@/lib/portal"
@@ -10,6 +11,7 @@ export async function generateMetadata() {
 }
 
 export default async function PortalProfilePage() {
+  await requirePaidPortal()
   const [{ profile }, messages] = await Promise.all([requireRole(["client"]), getMessages()])
   const supabase = await createClient()
   const [{ data: auth }, myCase] = await Promise.all([supabase.auth.getUser(), getMyCase()])

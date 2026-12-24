@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { maybeAdvanceStage } from "@/lib/cases/advance"
-import { requireRole } from "@/lib/auth"
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { logActivity } from "@/lib/activity"
 import { guardCaseAccess } from "@/lib/armed-guard/access"
 import { ensureGuardIntakeReviewTask } from "@/lib/armed-guard/review-task"
@@ -78,7 +78,7 @@ function withCanonicalApplicationType(
 
 /** Get-or-create the resumable intake session for a case. */
 export async function ensureIntakeSession(caseId: string) {
-  await requireRole(["client"])
+  await requirePaidPortal()
   if (!(await ownedCase(caseId))) throw new Error("Case unavailable")
   const supabase = await createClient()
   const { data: existing } = await supabase
@@ -103,7 +103,7 @@ export async function saveIntakeStep(
   step: number,
   answers: WizardAnswers
 ): Promise<{ ok: true } | { error: string }> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const parsed = parseAnswers(answers)
   if (parsed.error || !parsed.answers) {
     // Surface the specific field/row that failed instead of a generic toast.
@@ -146,7 +146,7 @@ export async function completeIntake(
   caseId: string,
   rawAnswers: WizardAnswers
 ): Promise<{ guard: SubmissionGuard; blockedEligibility: boolean; validationErrors?: string[]; error?: string }> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const kase = await ownedCase(caseId)
   if (!kase) return { error: "Case not found", blockedEligibility: false, guard: EMPTY_GUARD }
 
@@ -267,7 +267,7 @@ export async function updateDisclosureNarrative(
   disclosureId: string,
   narrative: string
 ): Promise<SubmissionGuard> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   if (!(await ownedCase(caseId))) throw new Error("Case unavailable")
   if (typeof narrative !== "string" || narrative.length > 8000) throw new Error("Invalid narrative")
   const supabase = await createClient()

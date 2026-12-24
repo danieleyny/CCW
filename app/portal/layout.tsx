@@ -5,6 +5,8 @@ import { requireRole } from "@/lib/auth"
 import { createClient } from "@/lib/supabase/server"
 import { getMyCase } from "@/lib/portal"
 import { resolveOnboardingRedirect } from "@/lib/portal/intake-gate"
+import { portalOpen } from "@/lib/portal/paid-gate"
+import { lockedRedirect, paymentHome } from "@/lib/portal/payment-lock"
 import BrandLogo from "@/components/brand/BrandLogo"
 import { PortalTopNav, PortalBottomNav } from "@/components/portal/portal-nav"
 import { AccountActions } from "@/components/auth/account-actions"
@@ -50,7 +52,14 @@ export default async function PortalLayout({
   const guardStageMode = guardCheckoutMode && pathname === "/portal/armed-guard"
   const guardRedirect = guardCheckoutRedirect(pathname, guardCheckoutMode)
   if (guardRedirect) redirect(guardRedirect)
-  if (myCase && !guardCheckoutMode) {
+  // Pay first: until the service fee is in, there is no menu and no way past the
+  // payment page. Each page and action checks this too (lib/portal/paid-gate).
+  const locked = !myCase || !(await portalOpen(myCase.id, myCase.stage))
+  const lockRedirect = myCase && locked ? lockedRedirect(pathname, myCase.application_type) : null
+  if (lockRedirect) redirect(lockRedirect)
+  // No menu, bell or tabs: a checkout, not a portal.
+  const bare = guardCheckoutMode || locked
+  if (myCase && !bare) {
     const onboardingRedirect = await resolveOnboardingRedirect(pathname, myCase)
     if (onboardingRedirect) redirect(onboardingRedirect)
   }
@@ -90,7 +99,7 @@ export default async function PortalLayout({
       className="portal-v2 flex min-h-svh flex-col bg-background text-foreground"
       // The tab bar's height, exposed so pages with their own sticky action bar
       // (intake) can extend their bottom padding past it.
-      style={{ "--shell-bottom": guardCheckoutMode ? "0px" : "calc(60px + env(safe-area-inset-bottom))", ...(guardStageMode ? { backgroundColor: "#091128" } : {}) } as React.CSSProperties}
+      style={{ "--shell-bottom": bare ? "0px" : "calc(60px + env(safe-area-inset-bottom))", ...(guardStageMode ? { backgroundColor: "#091128" } : {}) } as React.CSSProperties}
     >
       {guardCheckoutMode && <GuardCheckoutRedirect />}
       {!guardStageMode && <header
@@ -100,9 +109,9 @@ export default async function PortalLayout({
         <div className="portal-v2-header-inner mx-auto flex w-full max-w-[1120px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           {/* The wordmark never wraps: at 390px the language selector squeezed
               it onto three lines, so the lockup shrinks a step instead. */}
-          <BrandLogo href={guardCheckoutMode || guardWorkspaceMode ? "/portal/armed-guard" : "/portal"} tone="ink" size="sm" accessibleLabel={null} />
+          <BrandLogo href={guardCheckoutMode || guardWorkspaceMode ? "/portal/armed-guard" : locked ? paymentHome(myCase?.application_type ?? null) : "/portal"} tone="ink" size="sm" accessibleLabel={null} />
           <div className="portal-v2-header-actions flex shrink-0 items-center gap-1.5 sm:gap-2">
-            {guardCheckoutMode ? <>
+            {bare ? <>
               <span className="text-xs sm:text-sm"><span className="hidden sm:inline">Questions? </span><Link href="/contact" className="font-semibold underline">Contact us</Link></span>
               <UserAvatar name={profile.full_name} avatar={avatar} size={32} />
               <AccountActions signOutOnly signOutLabel={t.common.signOut} />
@@ -129,7 +138,7 @@ export default async function PortalLayout({
             </>}
           </div>
         </div>
-            {!guardCheckoutMode && <PortalTopNav
+            {!bare && <PortalTopNav
               concierge={isConcierge}
               brand={(myCase?.brand as BrandKey | undefined) ?? requestBrand}
               assistantAvailable={assistantAvailable}
@@ -150,7 +159,7 @@ export default async function PortalLayout({
       </main>
 
       {/* Desktop only — on mobile these live in the More sheet (Profile & your data). */}
-      {!guardCheckoutMode && <footer className="mx-auto hidden w-full max-w-[1120px] gap-4 px-6 pb-7 text-xs text-text-low md:flex lg:px-8">
+      {!bare && <footer className="mx-auto hidden w-full max-w-[1120px] gap-4 px-6 pb-7 text-xs text-text-low md:flex lg:px-8">
         <Link href="/portal/profile" className="underline hover:text-text-mid">
           {t.common.profile}
         </Link>
@@ -162,7 +171,7 @@ export default async function PortalLayout({
       {/* Intake is a focused task flow with its own sticky action bar — two
           stacked bottom bars is one too many. The soft intake gate already keeps
           a new applicant here, and the wizard has a "Save & exit" out. */}
-      {!guardCheckoutMode && !pathname.startsWith("/portal/intake") && (
+      {!bare && !pathname.startsWith("/portal/intake") && (
         <PortalBottomNav
           unread={unread ?? 0}
           concierge={isConcierge}

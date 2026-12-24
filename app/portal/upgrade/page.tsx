@@ -1,3 +1,4 @@
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { notFound, redirect } from "next/navigation"
 import { CheckCircle2 } from "lucide-react"
 import { getMyCase } from "@/lib/portal"
@@ -15,6 +16,7 @@ export default async function UpgradePage({
 }: {
   searchParams: Promise<{ canceled?: string }>
 }) {
+  await requirePaidPortal()
   const [myCase, sp] = await Promise.all([getMyCase(), searchParams])
   if (!myCase || myCase.brand !== "fl") notFound()
   const supabase = await createClient()

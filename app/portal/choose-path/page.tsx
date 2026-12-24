@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { getMyCase } from "@/lib/portal"
+import { autoAssignConciergeAgent } from "@/lib/concierge/assign"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { getActivePackagesForBrand, hasPaidPackage } from "@/lib/packages"
 import { accessCodesEnabled } from "@/lib/access-codes"
 import { STRIPE_ENABLED } from "@/lib/stripe"
@@ -44,7 +46,19 @@ export default async function ChoosePathPage() {
     hasPaidPackage(supabase, myCase.id, "full_concierge"),
     hasPaidPackage(supabase, myCase.id, "self_guided"),
   ])
-  if (paidConcierge) redirect("/portal/concierge")
+  if (paidConcierge) {
+    // Older card payments and invoices were not marked as concierge, and the
+    // concierge page sends unmarked cases back here. Mark it, so nobody loops.
+    if (myCase.service_mode !== "concierge") {
+      // Service-role justified: cases is staff-write-only. The value comes from
+      // this applicant's own paid package, not from the browser.
+      const admin = createAdminClient()
+      const { error } = await admin.from("cases").update({ service_mode: "concierge" }).eq("id", myCase.id)
+      if (error) throw error
+      await autoAssignConciergeAgent(admin, myCase.id)
+    }
+    redirect("/portal/concierge")
+  }
   if (paidSelf) redirect("/portal")
 
   const packages = await getActivePackagesForBrand(supabase, myCase.brand as BrandKey)

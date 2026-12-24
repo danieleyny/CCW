@@ -5,7 +5,7 @@ import { after } from "next/server"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { requireRole } from "@/lib/auth"
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { logActivity } from "@/lib/activity"
 import { inviteReference, inviteCohabitant } from "@/lib/outreach"
 import type { DocumentType } from "@/lib/doc-types"
@@ -50,7 +50,7 @@ export async function recordDocument(input: {
   path: string
   fileName: string
 }) {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const supabase = await createClient()
 
   const kase = await ownedCase(input.caseId)
@@ -282,7 +282,7 @@ const referenceSchema = z.object({
 export type CollectorState = { error?: string; ok?: boolean; warning?: string; invited?: boolean }
 
 export async function addReference(_prev: CollectorState, formData: FormData): Promise<CollectorState> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const parsed = referenceSchema.safeParse({
     caseId: formData.get("caseId"),
     name: formData.get("name"),
@@ -354,7 +354,7 @@ export async function addReference(_prev: CollectorState, formData: FormData): P
 }
 
 export async function deleteReference(id: string, caseId: string) {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const supabase = await createClient()
   await supabase.from("character_references").delete().eq("id", id)
   revalidatePath("/portal/people")
@@ -370,7 +370,7 @@ const cohabitantSchema = z.object({
 })
 
 export async function addCohabitant(_prev: CollectorState, formData: FormData): Promise<CollectorState> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const parsed = cohabitantSchema.safeParse({
     caseId: formData.get("caseId"),
     name: formData.get("name"),
@@ -453,7 +453,7 @@ export async function addCohabitant(_prev: CollectorState, formData: FormData): 
 const deleteCohabitantSchema = z.object({ id: z.string().uuid(), caseId: z.string().uuid() })
 
 export async function deleteCohabitant(id: string, caseId: string): Promise<CollectorState> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const parsed = deleteCohabitantSchema.safeParse({ id, caseId })
   if (!parsed.success) return { error: "That household member could not be found." }
 
@@ -516,7 +516,7 @@ export async function deleteCohabitant(id: string, caseId: string): Promise<Coll
 
 // ── Messaging ─────────────────────────────────────────────────────────────────
 export async function sendMessage(caseId: string, body: string) {
-  const { userId, email, profile } = await requireRole(["client"])
+  const { userId, email, profile } = await requirePaidPortal()
   const trimmed = body.trim()
   if (!trimmed) return
   const supabase = await createClient()
@@ -548,7 +548,7 @@ export async function sendMessage(caseId: string, body: string) {
 const REFERRAL_CONSENT_VERSION = "v1"
 
 export async function setReferralConsent(caseId: string, share: boolean) {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const owned = await ownedCase(caseId)
   if (!owned) return { error: "Case not found." }
   const supabase = await createClient()

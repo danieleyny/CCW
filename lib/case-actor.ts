@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { getMyCase } from "@/lib/portal"
+import { portalOpen } from "@/lib/portal/paid-gate"
 import { loadSponsorCase } from "@/lib/sponsor/queries"
 
 /**
@@ -49,6 +50,7 @@ export async function authorizeCaseActor(caseId?: string): Promise<CaseActor | n
     const myCase = await getMyCase()
     if (!myCase) return null
     if (caseId && caseId !== myCase.id) return null // never let a client target another case
+    if (!(await portalOpen(myCase.id, myCase.stage))) return null // pay first
     return {
       profileId: auth.userId,
       clientId: myCase.client_id,

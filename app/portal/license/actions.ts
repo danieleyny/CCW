@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
-import { requireRole } from "@/lib/auth"
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { getMyCase } from "@/lib/portal"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -22,7 +22,7 @@ const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
  * getting there first, returns the existing renewal instead of a duplicate.
  */
 export async function startMyRenewal(): Promise<{ ok?: boolean; error?: string }> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const myCase = await getMyCase()
   if (!myCase) return { error: "No case found." }
 
@@ -62,7 +62,7 @@ export async function startMyRenewal(): Promise<{ ok?: boolean; error?: string }
 
 /** Log a purchase authorization the NYPD issued (starts the 30-day clock). */
 export async function logAuthorization(formData: FormData): Promise<{ error?: string }> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const parsed = z
     .object({ authorizedOn: isoDay, handgunDesc: z.string().max(300).optional().or(z.literal("")) })
     .safeParse({ authorizedOn: formData.get("authorizedOn"), handgunDesc: formData.get("handgunDesc") ?? "" })
@@ -88,7 +88,7 @@ export async function logAuthorization(formData: FormData): Promise<{ error?: st
 
 /** Log the purchase itself (starts the 72-hour inspection + 90-day clocks). */
 export async function logPurchase(formData: FormData): Promise<{ error?: string }> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const parsed = z
     .object({ authId: z.string().uuid(), acquiredOn: isoDay })
     .safeParse({ authId: formData.get("authId"), acquiredOn: formData.get("acquiredOn") })
@@ -120,7 +120,7 @@ export async function logPurchase(formData: FormData): Promise<{ error?: string 
 
 /** Mark the 72-hour inspection done. */
 export async function markInspected(formData: FormData): Promise<{ error?: string }> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const authId = String(formData.get("authId") ?? "")
   const myCase = await getMyCase()
   if (!myCase) return { error: "No case found." }
@@ -140,7 +140,7 @@ export async function markInspected(formData: FormData): Promise<{ error?: strin
 
 /** § 5-24 guided report: recorded, staff tasked, audit-logged. */
 export async function submitLicenseReport(formData: FormData): Promise<{ error?: string; ok?: boolean }> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const parsed = z
     .object({
       kind: z.enum(REPORT_KINDS.map((k) => k.key) as [string, ...string[]]),
@@ -202,7 +202,7 @@ export async function setDosFeePaid(paid: boolean): Promise<{ ok?: boolean; erro
 }
 
 async function updateDos(patch: Record<string, unknown>): Promise<{ ok?: boolean; error?: string }> {
-  const { userId } = await requireRole(["client"])
+  const { userId } = await requirePaidPortal()
   const myCase = await getMyCase()
   if (!myCase) return { error: "No case found." }
   const supabase = await createClient()

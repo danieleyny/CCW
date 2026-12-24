@@ -1,3 +1,4 @@
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import Link from "next/link"
 import { ExternalLink, MapPinned, MessageSquareHeart, RefreshCw } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
@@ -33,6 +34,7 @@ function renewalMonth(expires: string, locale: Locale) {
  * runway — the reasons this app stays installed for the life of the license.
  */
 export default async function LicensePage() {
+  await requirePaidPortal()
   const [myCase, locale, t] = await Promise.all([getMyCase(), getLocale(), getMessages()])
   if (!myCase) {
     return (

@@ -2,7 +2,7 @@
 
 import { randomUUID } from "crypto"
 import { revalidatePath } from "next/cache"
-import { requireRole } from "@/lib/auth"
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { getMyCase } from "@/lib/portal"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -17,7 +17,7 @@ import type { FilingPackReadiness } from "@/lib/filing-pack/readiness"
 export async function checkFilingPackReadiness(): Promise<
   { data: FilingPackReadiness; error?: never } | { data?: never; error: string }
 > {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const myCase = await getMyCase()
   if (!myCase) return { error: "No case found." }
   const db = await createClient()
@@ -26,7 +26,7 @@ export async function checkFilingPackReadiness(): Promise<
 
 /** Save the applicant's e-signature; downloaded forms then come pre-signed. */
 export async function saveApplicantSignature(base64: string): Promise<{ ok?: boolean; error?: string }> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   if (!isReasonableSignature(base64)) return { error: "Please draw or type your signature first." }
   const myCase = await getMyCase()
   if (!myCase) return { error: "No case found." }
@@ -52,7 +52,7 @@ const SIGNABLE: Record<string, { reqCode: string; docType: "affirmation_understa
  * document, and mark the requirement satisfied — fully completed in-system.
  */
 export async function fileSignedForm(key: string): Promise<{ ok?: boolean; error?: string }> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const target = SIGNABLE[key]
   if (!target) return { error: "This form can't be auto-filed." }
 
