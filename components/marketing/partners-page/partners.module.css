@@ -381,7 +381,7 @@
 
 /* ── More about each of them ──────────────────────────────────────────────── */
 .page .below {
-  padding: 56px 0 8px;
+  padding: 56px 0 0;
   background: #fff;
 }
 .page .below h2 {

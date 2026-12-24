@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react"
 import type { ReactNode } from "react"
 import type { Fact } from "@/content/facts"
 import { JsonLd, faqSchema } from "@/components/marketing/json-ld"
+import { NextQuestions } from "@/components/marketing/next-questions/NextQuestions"
 
 /**
  * Shared building blocks for the high-intent SEO pages, restyled to the
@@ -126,21 +127,5 @@ export function FaqBlock({
 
 /** Hub-and-spoke internal links, so no new page is an orphan. */
 export function RelatedLinks({ links }: { links: { label: string; href: string }[] }) {
-  return (
-    <section style={{ padding: "40px 0 64px" }}>
-      <Measure>
-        <div className="related-block" style={{ marginTop: 0 }}>
-          <h3>Keep reading.</h3>
-          <div className="related-grid">
-            {links.map((l, i) => (
-              <Link className="related-card" href={l.href} key={l.href}>
-                <span className="related-chip"><i aria-hidden="true" />Related · {String(i + 1).padStart(2, "0")}</span>
-                <strong>{l.label}</strong>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </Measure>
-    </section>
-  )
+  return <NextQuestions links={links} />
 }

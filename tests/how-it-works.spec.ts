@@ -12,7 +12,7 @@ test("keeps every stage and document, folded into five steps", async ({ page }) 
   await expect(page.locator("main h1")).toHaveText("We build your file. You sign and send.")
   await expect(page.locator("main ol > li h2")).toHaveText(["Qualify", "Train", "Assemble", "Review", "You submit"])
   await expect(page.locator("main ol dt")).toHaveCount(13)
-  await expect(page.locator("main li small")).toHaveCount(24)
+  await expect(page.locator("main details li small")).toHaveCount(24)
   await page.locator("summary", { hasText: "See the full list" }).click()
   await expect(page.getByText("Four notarized character references")).toBeVisible()
   await expect(page.locator("main").getByRole("link", { name: "Check eligibility" })).toHaveAttribute("href", "/eligibility")
@@ -32,7 +32,7 @@ for (const [width, height] of [[390, 844], [1180, 820]]) {
     for (let n = 1; n <= 5; n++) {
       await page.locator("[data-step]").nth(n - 1).evaluate((step) => scrollBy(0, Math.max(10 - scrollY, step.getBoundingClientRect().top - innerHeight * 0.5)))
       await expect(page.locator("[data-doc][data-in]")).toHaveCount(n)
-      await expect(page.locator("[data-count]")).toHaveText(`${n} of 5 in your file`)
+      await expect(page.locator("[class*=count] [data-count]")).toHaveText(`${n} of 5 in your file`)
       // The folder stays on screen while the steps pass.
       await expect(page.locator("[data-doc]").first()).toBeInViewport()
     }
@@ -49,7 +49,19 @@ test("the nav bar stays light, and the page is complete without motion", async (
   await page.goto("/how-it-works")
   await page.evaluate(() => scrollBy(0, 600))
   await expect(page.locator(".site-header")).toHaveAttribute("data-tone", "light")
-  await expect(page.locator("[data-count]")).toHaveText("5 of 5 in your file")
+  await expect(page.locator("[class*=count] [data-count]")).toHaveText("5 of 5 in your file")
   const { violations } = await new AxeBuilder({ page }).include("main").analyze()
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join()}`)).toEqual([])
+})
+
+test("on a phone the folder folds down out of the way, then opens up to be sealed", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/how-it-works")
+  const folder = page.locator("[class*=stage]").first()
+  const bottom = () => folder.evaluate((node) => node.getBoundingClientRect().bottom)
+  await page.locator("[data-step]").nth(2).evaluate((step) => scrollBy({ top: step.getBoundingClientRect().top - 420, behavior: "instant" }))
+  await expect.poll(bottom).toBeLessThan(844 * 0.28)
+  await expect(page.locator("[data-now]")).not.toHaveText("")
+  await page.locator("[data-end]").evaluate((end) => scrollBy({ top: end.getBoundingClientRect().top - 560, behavior: "instant" }))
+  await expect.poll(bottom).toBeGreaterThan(844 * 0.36)
 })

@@ -2,6 +2,7 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import { Fragment } from "react"
 import { JsonLd, breadcrumbSchema, faqSchema } from "@/components/marketing/json-ld"
+import { NextQuestions } from "@/components/marketing/next-questions/NextQuestions"
 import { GuideHeroPath } from "@/components/marketing/guide-hero-path"
 
 /**
@@ -14,7 +15,7 @@ import { GuideHeroPath } from "@/components/marketing/guide-hero-path"
  * Structure: a `.guide-page` with a dark `.guide-hero` (breadcrumb + eyebrow +
  * h1 + lede + meta chips), then `.article-layout` = a sticky `.toc-card` of
  * in-page jump links + an `.article-body` (prose, callouts, source note, an
- * optional native-<details> FAQ, and a related-links grid).
+ * optional native-<details> FAQ, and the drawers of next questions).
  *
  * Everything works with JavaScript disabled: the TOC is real `<a href="#id">`
  * anchors and the FAQ is native `<details>`. Motion lives in marketing-v2.css
@@ -45,8 +46,6 @@ export type ArticleFaq = { q: string; a: string }
 export type ArticleRelated = {
   href: string
   label: string
-  /** Small mono kicker above the title, e.g. "Next guide · 02". */
-  kicker?: string
 }
 
 export type ArticleCta = {
@@ -81,7 +80,6 @@ export function ArticleTemplate({
   faqs,
   faqTitle = "Common questions.",
   related,
-  relatedTitle = "Continue with context.",
   cta,
   children,
 }: {
@@ -96,7 +94,6 @@ export function ArticleTemplate({
   faqs?: ArticleFaq[]
   faqTitle?: string
   related?: ArticleRelated[]
-  relatedTitle?: string
   cta?: ArticleCta
   /** Extra nodes appended to the end of the article body, before related. */
   children?: ReactNode
@@ -185,22 +182,10 @@ export function ArticleTemplate({
               </Link>
             </div>
           )}
-
-          {related && related.length > 0 && (
-            <section className="related-block" aria-labelledby="article-related-title">
-              <h3 id="article-related-title">{relatedTitle}</h3>
-              <div className="related-grid">
-                {related.map((r, i) => (
-                  <Link className="related-card" href={r.href} key={r.href}>
-                    <span>{r.kicker ?? `Related · ${String(i + 1).padStart(2, "0")}`}</span>
-                    <strong>{r.label}</strong>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
         </div>
       </div>
+
+      {related && related.length > 0 && <NextQuestions links={related} />}
     </article>
   )
 }

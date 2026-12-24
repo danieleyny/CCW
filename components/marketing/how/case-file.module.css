@@ -337,7 +337,7 @@
 
 /* ── The fine print, on paper ─────────────────────────────────────────────── */
 .page .paper {
-  padding: 56px 0 8px;
+  padding: 56px 0 0;
   background: #fff;
   color: #14254a;
 }
@@ -479,5 +479,79 @@
   .page .bar i,
   .page .btn {
     transition: none;
+  }
+}
+
+.page .beside {
+  display: none;
+}
+/* Phones: the folder starts full size, then folds down as the steps scroll by.
+ * Only transforms move, so nothing below it ever jumps. --small runs 0 to 1. */
+@media (max-width: 899px) {
+  .page .file[data-live] .sticky {
+    --scale: calc(1 - 0.53 * var(--small, 0));
+    background: none;
+    pointer-events: none;
+  }
+  .page .file[data-live] .sticky::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(var(--navy) calc(100% - 26px), rgba(15, 28, 62, 0));
+    /* The strip is the menu, the small folder and a little air. */
+    clip-path: inset(0 0 calc((100% - 92px - 100vw * 0.313 - 22px) * var(--small, 0)) 0);
+    transition: clip-path 0.3s ease-out;
+  }
+  .page .file[data-live] .sticky::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    top: calc(92px + 100vw * 0.313 + 21px);
+    background: rgba(240, 203, 124, 0.38);
+    opacity: calc(var(--small, 0) * 3 - 2);
+  }
+  .page .file[data-live] .stage {
+    border-radius: calc(var(--small, 0) * 22px);
+    transform: translate(calc(var(--small, 0) * 20px), calc(var(--small, 0) * 4px)) scale(var(--scale));
+    transform-origin: 0 0;
+    transition: transform 0.3s ease-out;
+  }
+  .page .file[data-live] .count {
+    opacity: calc(1 - var(--small, 0) * 4);
+  }
+  .page .file[data-live] .beside {
+    position: absolute;
+    top: 96px;
+    right: 20px;
+    left: calc(47vw + 38px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+    height: calc(100vw * 0.313);
+    opacity: calc(var(--small, 0) * 3 - 2);
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .page .beside b {
+    font: 500 26px / 1.05 var(--display);
+    letter-spacing: -0.01em;
+  }
+  .page .beside span:first-of-type {
+    color: #cbd5ea;
+  }
+  .page .beside .bar {
+    flex: none;
+    width: 100%;
+  }
+}
+/* Without motion there is nothing to watch, so the folder doesn't follow along. */
+@media (max-width: 899px) and (prefers-reduced-motion: reduce) {
+  .page .sticky {
+    position: relative;
+    padding-top: 24px;
   }
 }

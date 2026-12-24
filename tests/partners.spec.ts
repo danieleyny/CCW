@@ -46,7 +46,7 @@ test("a second tap mid-flight still lands on the last line tapped", async ({ pag
     await page.waitForTimeout(180)
   }
   await expect(page.locator("[class*=slip] h2")).toHaveText("Ethan A. Brecher, Esq.", { timeout: 6_000 })
-  await expect(page.locator("[class*=answer]")).toContainText("sealed or dismissed")
+  await expect(page.locator("[class*=slip] [class*=answer]")).toContainText("sealed or dismissed")
   await expect(page.locator("[data-lamp][data-on]")).toHaveCount(2)
 })
 

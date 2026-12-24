@@ -85,13 +85,23 @@ export default function HowItWorks() {
       <CaseFile>
         <div className={`${styles.wrap} ${styles.grid}`}>
           <div className={styles.left}>
-            <header className={styles.head}>
+            <header className={styles.head} data-head="">
               <p className={styles.tag}>How it works</p>
               <h1>We build your file. You sign and send.</h1>
               <p className={styles.lede}>Five steps. Watch your case file fill up as we go.</p>
             </header>
 
             <div className={styles.sticky}>
+              {/* Beside the folder once it has folded down on a phone. */}
+              <div className={styles.beside} aria-hidden="true">
+                <b data-now="">{PHASES[0].title}</b>
+                <span data-count="">
+                  {PHASES.length} of {PHASES.length} in your file
+                </span>
+                <span className={styles.bar}>
+                  <i />
+                </span>
+              </div>
               <div className={styles.stage} aria-hidden="true">
                 <Image className={styles.folder} src={`${ART}/folder-open.webp`} alt="" width={1500} height={1000} sizes="(min-width: 900px) 600px, 100vw" priority />
                 {PHASES.map(({ doc }) => (

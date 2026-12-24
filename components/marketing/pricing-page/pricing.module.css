@@ -293,7 +293,7 @@
 
 /* ── The fine print, on paper ─────────────────────────────────────────────── */
 .page .below {
-  padding: 56px 0 8px;
+  padding: 56px 0 0;
   background: #fff;
   color: #14254a;
 }

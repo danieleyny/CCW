@@ -513,18 +513,6 @@
     .mkt2 .faq-item summary::after { content: "+"; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--rule); border-radius: 50%; transition: transform 220ms ease-out, opacity 220ms ease-out; }
     .mkt2 .faq-item[open] summary::after { transform: rotate(45deg); }
     .mkt2 .faq-item p { margin: 0; padding: 0 48px 24px 0; color: var(--ink-soft); font-size: 16px; line-height: 1.6; }
-    .mkt2 .related-block { margin-top: 72px; }
-    .mkt2 .related-block > h3 { margin-bottom: 24px; }
-    .mkt2 .related-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .mkt2 .related-card { position: relative; min-height: 148px; padding: 22px; overflow: hidden; border: 1px solid var(--rule); color: var(--ink); text-decoration: none; transition: transform 220ms cubic-bezier(.2,.7,.2,1), opacity 220ms ease-out; }
-    .mkt2 .related-card::before { content: ""; position: absolute; left: 22px; top: 20px; width: 21px; height: 21px; border: 1px solid var(--rule); border-radius: 50%; background: radial-gradient(circle at 50% 50%, var(--electric) 0 3px, transparent 3.7px), var(--ivory); box-shadow: 3px 3px 0 rgba(7,17,31,.08); transition: transform 220ms cubic-bezier(.2,.7,.2,1), box-shadow 220ms ease-out; }
-    .mkt2 .related-card::after { content: ""; position: absolute; left: 51px; top: 30px; width: 52px; height: 1px; background: repeating-linear-gradient(90deg, var(--electric) 0 3px, transparent 3px 8px); opacity: .65; transform-origin: left; transition: transform 220ms cubic-bezier(.2,.7,.2,1), opacity 220ms ease-out; }
-    .mkt2 .related-card:hover, .mkt2 .related-card:focus-visible { transform: translateY(-5px) scale(1.006); }
-    .mkt2 .related-card:hover::before, .mkt2 .related-card:focus-visible::before { transform: translate3d(4px,-2px,0); box-shadow: 6px 6px 0 rgba(7,17,31,.1); }
-    .mkt2 .related-card:hover::after, .mkt2 .related-card:focus-visible::after { transform: scaleX(1.22); opacity: 1; }
-    .mkt2 .related-card .related-chip { display: inline-flex; align-items: center; gap: 6px; margin-left: 92px; color: var(--electric); font-family: var(--mono); font-size: 10px; white-space: nowrap; }
-    .mkt2 .related-card .related-chip i { display: none; width: 5px; height: 5px; flex: none; border-radius: 50%; background: currentColor; }
-    .mkt2 .related-card strong { display: block; margin-top: 40px; font-size: 18px; line-height: 1.2; }
 
     .mkt2 .eligibility-template { padding: 64px clamp(24px,5vw,64px) 72px; background: var(--midnight); color: var(--light); }
     .mkt2 .eligibility-template-head { display: grid; grid-template-columns: 1fr .78fr; gap: 64px; align-items: end; margin-bottom: 46px; }
@@ -818,7 +806,6 @@
       .mkt2 .article-body > p { font-size: 16px; }
       .mkt2 .article-callout { padding: 22px 70px 22px 22px; }
       .mkt2 .article-callout-mark { top: 22px; right: 24px; transform: scale(.82); transform-origin: top right; }
-      .mkt2 .related-grid { grid-template-columns: 1fr; }
       .mkt2 .eligibility-template { padding: 44px 18px 52px; }
       .mkt2 .eligibility-template-head h3 { font-size: 40px; }
       .mkt2 .flow-screen { min-height: 500px; padding: 22px 18px; }
@@ -829,7 +816,7 @@
     @media (prefers-reduced-motion: reduce) {
       .mkt2 { scroll-behavior: auto; }
       .mkt2 *, .mkt2 *::before, .mkt2 *::after { animation: none !important; transition: none !important; transform-duration: 0s !important; }
-      .mkt2 .button:hover, .mkt2 .button:focus-visible, .mkt2 .button.is-hover, .mkt2 .phase:hover, .mkt2 .phase:focus-within, .mkt2 .fact:hover, .mkt2 .fact:focus-within, .mkt2 .guide-link:hover, .mkt2 .guide-link:focus-visible, .mkt2 .guide-link.is-hover, .mkt2 .toc-card a:hover, .mkt2 .toc-card a:focus-visible, .mkt2 .related-card:hover, .mkt2 .related-card:focus-visible, .mkt2 .flow-screen:hover, .mkt2 .flow-screen:focus-within, .mkt2 .choice:hover, .mkt2 .choice:focus-within, .mkt2 .flow-back:hover, .mkt2 .flow-back:focus-visible, .mkt2 .hover-surface.is-hover, .mkt2 .button:hover .button-arrow, .mkt2 .button:focus-visible .button-arrow, .mkt2 .button.is-hover .button-arrow, .mkt2 .guide-link:hover .guide-arrow, .mkt2 .guide-link.is-hover .guide-arrow, .mkt2 .footer-col a:hover, .mkt2 .footer-col a:focus-visible { transform: none; }
+      .mkt2 .button:hover, .mkt2 .button:focus-visible, .mkt2 .button.is-hover, .mkt2 .phase:hover, .mkt2 .phase:focus-within, .mkt2 .fact:hover, .mkt2 .fact:focus-within, .mkt2 .guide-link:hover, .mkt2 .guide-link:focus-visible, .mkt2 .guide-link.is-hover, .mkt2 .toc-card a:hover, .mkt2 .toc-card a:focus-visible, .mkt2 .flow-screen:hover, .mkt2 .flow-screen:focus-within, .mkt2 .choice:hover, .mkt2 .choice:focus-within, .mkt2 .flow-back:hover, .mkt2 .flow-back:focus-visible, .mkt2 .hover-surface.is-hover, .mkt2 .button:hover .button-arrow, .mkt2 .button:focus-visible .button-arrow, .mkt2 .button.is-hover .button-arrow, .mkt2 .guide-link:hover .guide-arrow, .mkt2 .guide-link.is-hover .guide-arrow, .mkt2 .footer-col a:hover, .mkt2 .footer-col a:focus-visible { transform: none; }
       .mkt2 .headerBar[data-intro='play'], .mkt2 .headerBar[data-intro='play'] .navItem { animation: none; }
     }
 
