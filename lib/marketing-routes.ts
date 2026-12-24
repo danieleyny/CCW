@@ -69,7 +69,7 @@ export const MARKETING_ROUTES: MarketingRoute[] = [
   { path: "/denied-appeal", label: "If you're denied", priority: 0.7, changeFrequency: "monthly", lastReviewed: R, footerGroup: "Situations" },
   { path: "/resources", label: "Official sources", priority: 0.6, changeFrequency: "monthly", lastReviewed: U, footerGroup: "Situations", nav: true, llmsDescription: "Links to the primary sources — NYPD License Division, fees, DCJS, CCIA training, recertification, safe storage. Each link is dated with the day we last verified it." },
   // ── Service / conversion ─────────────────────────────────────────────────
-  { path: "/pricing", label: "Pricing", priority: 0.8, changeFrequency: "monthly", lastReviewed: U, contentUpdated: "2026-11-22", footerGroup: "Service", nav: true, llmsDescription: "Our membership tiers and what each includes." },
+  { path: "/pricing", label: "Pricing", priority: 0.8, changeFrequency: "monthly", lastReviewed: U, contentUpdated: "2026-11-22", footerGroup: "Service", nav: true, llmsDescription: "What Full Concierge costs and includes." },
   { path: "/eligibility", label: "Eligibility quiz", priority: 0.8, changeFrequency: "monthly", lastReviewed: R, footerGroup: "Service", llmsDescription: "A two-minute check of whether you likely qualify." },
   { path: "/book", label: "Book a consult", priority: 0.6, changeFrequency: "yearly", lastReviewed: R, footerGroup: "Service" },
   { path: "/about", label: "About us", priority: 0.7, changeFrequency: "monthly", lastReviewed: R, contentUpdated: "2026-11-22", footerGroup: "Service" },
