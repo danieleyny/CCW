@@ -27,7 +27,7 @@ test("the menu leads to the classes, and Partners matches how classes are paid",
   await page.goto("/partners")
   await expect(page.locator(".desktop-nav").getByRole("link", { name: "Carry classes" })).toHaveAttribute("href", "/instructors")
   await expect(page.locator("main")).not.toContainText("handles registration and payment")
-  await expect(page.locator("main").getByRole("link", { name: "Find my class" })).toHaveAttribute("href", "/yad")
+  await expect(page.locator("main").getByRole("link", { name: "Find my class" }).first()).toHaveAttribute("href", "/yad")
 })
 
 test("labels can be read", async ({ page }) => {
