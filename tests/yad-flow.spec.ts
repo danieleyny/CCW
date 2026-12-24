@@ -1,32 +1,24 @@
 /**
  * The YAD class finder, start to finish, in a real browser.
  *
- * Run against a local build with YAD_PREVIEW_PIN=3141, a preview session secret
- * and any database: the request route is answered here, so nothing is stored.
+ * Run against a local build with any database: the request route is answered
+ * here, so nothing is stored.
  *   PLAYWRIGHT_BASE_URL=http://localhost:3199 pnpm exec playwright test tests/yad-flow.spec.ts
  */
 import { AxeBuilder } from "@axe-core/playwright"
 import { expect, test, type Page } from "@playwright/test"
 
 test.use({ viewport: { width: 390, height: 844 }, contextOptions: { reducedMotion: "reduce" } })
-test.skip(!process.env.PLAYWRIGHT_BASE_URL, "needs a local server with the test PIN")
+test.skip(!process.env.PLAYWRIGHT_BASE_URL, "needs a local server")
 
 const heading = (page: Page) => page.locator(".s.on.in :is(h1, h2)")
 const tap = (page: Page, name: string | RegExp) => page.locator(".s.on.in").getByRole("button", { name }).click()
 
-/** The PIN allows few attempts, so the first test unlocks for the rest. */
-let pass: Awaited<ReturnType<ReturnType<Page["context"]>["cookies"]>> = []
 async function open(page: Page) {
   const problems: string[] = []
   page.on("pageerror", (error) => problems.push(error.message))
-  if (pass.length) await page.context().addCookies(pass)
   await page.goto("/yad")
-  if (!pass.length) {
-    await page.locator("#pin").fill("3141")
-    await page.getByRole("button", { name: "Open the preview" }).click()
-  }
   await page.locator(".yad[data-ready]").waitFor()
-  pass = await page.context().cookies()
   return problems
 }
 async function stub(page: Page, status = 200) {
@@ -223,11 +215,10 @@ test("without WebGL each question still has its picture", async ({ page }) => {
   await expect(art).toHaveAttribute("data-name", "home_nj")
 })
 
-test("the PIN protects the page and the request route", async ({ page, request, baseURL }) => {
-  await page.goto("/yad")
-  await expect(page.locator("#pin")).toBeVisible()
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/)
-  const body = { data: {}, headers: { origin: baseURL! } }
-  expect((await request.post("/yad/request", body)).status()).toBe(401)
+test("the page is public and can be found, and only our own page can send a request", async ({ page, request }) => {
+  await open(page)
+  await expect(page.locator("#pin")).toHaveCount(0)
+  await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0)
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/yad$/)
   expect((await request.post("/yad/request", { data: {}, headers: { origin: "https://elsewhere.example" } })).status()).toBe(403)
 })

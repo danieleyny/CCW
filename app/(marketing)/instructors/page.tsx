@@ -43,6 +43,19 @@ export default async function InstructorsPage() {
 
       <TrainingSection />
 
+      <section className="border-t border-hairline">
+        <div className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6">
+          <h2 className="font-display text-2xl font-semibold">Prefer your own date?</h2>
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-text-mid">
+            YAD Tactical Academy teaches private carry classes and renewals for New York City and New Jersey, at
+            their locations or at your home or office.
+          </p>
+          <Button asChild size="lg" className="mt-6">
+            <Link href="/yad">Find my class</Link>
+          </Button>
+        </div>
+      </section>
+
       <FaqBlock faqs={FAQS} />
 
       <section className="border-t border-hairline">

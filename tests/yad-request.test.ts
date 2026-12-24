@@ -100,13 +100,17 @@ describe("POST /yad/request", () => {
     expect(store.writes).toHaveLength(1)
     expect(store.writes[0]).toMatchObject({
       kind: "insert",
-      row: { class_key: "nyc_first_resident", price_cents: 49900, email: "alex@example.test", partner: "yad", is_test: true },
+      row: { class_key: "nyc_first_resident", price_cents: 49900, email: "alex@example.test", partner: "yad", is_test: false },
     })
-    // While the PIN is on, only the team hears about it.
-    expect(emails).toHaveLength(1)
-    expect(emails[0].subject).toBe("[TEST] YAD request: NYC carry class, resident, Two of us, Manhattan, Financial District, Alex Morgan")
+    expect(emails).toHaveLength(2)
+    expect(emails[0].subject).toBe("YAD request: NYC carry class, resident, Two of us, Manhattan, Financial District, Alex Morgan")
     expect(emails[0].text).toContain("(212) 555-0148")
     expect(emails[0].replyTo).toBe("alex@example.test")
+    // The client is told what happens next, and nothing goes to YAD on its own.
+    expect(emails[1].to).toBe("alex@example.test")
+    expect(emails[1].text).toContain("$499 each")
+    expect(emails[1].text).toMatch(/pay YAD directly/)
+    expect(emails.some((email) => /yadtactical/i.test(email.to))).toBe(false)
   })
   it("includes the address for a home visit", async () => {
     await send({ ...answers, location: "yours", address: home })
@@ -118,6 +122,7 @@ describe("POST /yad/request", () => {
     await send(answers)
     expect(store.writes.map((write) => write.kind)).toEqual(["update"])
     expect(store.writes[0].row).not.toHaveProperty("status")
+    expect(emails).toHaveLength(1)
     expect(emails[0].subject).toContain("request updated")
   })
   it("says so when the save fails, and sends nothing", async () => {
@@ -129,11 +134,29 @@ describe("POST /yad/request", () => {
     expect((await send({ ...answers, website: "https://spam.example" })).status).toBe(200)
     expect(store.writes).toHaveLength(0)
   })
-  it("needs the preview PIN and our own site", async () => {
-    expect((await send(answers, "https://elsewhere.example")).status).toBe(403)
+  it("needs our own site, but no PIN now that the page is public", async () => {
     authorized.value = false
-    expect((await send(answers)).status).toBe(401)
+    expect((await send(answers, "https://elsewhere.example")).status).toBe(403)
     expect(store.writes).toHaveLength(0)
+    expect((await send(answers)).status).toBe(200)
+  })
+  it("goes back behind the PIN, as tests and team-only, when the switch is off", async () => {
+    vi.resetModules()
+    vi.doMock("@/content/training/yad", async (original) => ({ ...(await original<object>()), YAD_LIVE: false }))
+    const { POST: closed } = await import("@/app/yad/request/route")
+    const attempt = () => closed(new NextRequest("https://gunlicensenyc.com/yad/request", {
+      method: "POST",
+      headers: { origin: "https://gunlicensenyc.com", "x-forwarded-for": `198.51.100.${++visitor}` },
+      body: JSON.stringify(answers),
+    }))
+    authorized.value = false
+    expect((await attempt()).status).toBe(401)
+    expect(store.writes).toHaveLength(0)
+    authorized.value = true
+    expect((await attempt()).status).toBe(200)
+    expect(store.writes[0].row.is_test).toBe(true)
+    expect(emails.map((email) => email.subject.startsWith("[TEST]"))).toEqual([true])
+    vi.doUnmock("@/content/training/yad")
   })
 })
 
