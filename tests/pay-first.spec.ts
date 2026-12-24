@@ -4,6 +4,7 @@
  *   (start the site against it, with STRIPE_ENABLED=true and ACCESS_CODES="LETMEIN:full_concierge:comp:comp")
  *   FAKE_SUPABASE=1 PLAYWRIGHT_BASE_URL=http://localhost:3199 pnpm exec playwright test tests/pay-first.spec.ts
  */
+import { AxeBuilder } from "@axe-core/playwright"
 import { expect, test, type Page } from "@playwright/test"
 
 test.skip(!process.env.FAKE_SUPABASE, "needs the stand-in database")
@@ -28,6 +29,7 @@ async function start(page: Page, kase: object = {}, more: object = {}) {
   const session = { access_token: token, refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: 4102444800, user: { id: "user-1", email: "test@example.test" } }
   await page.context().addCookies([{ name: "sb-127-auth-token", value: `base64-${part(session)}`, url: process.env.PLAYWRIGHT_BASE_URL! }])
 }
+const vault = (page: Page) => page.locator("[data-vault]")
 const menus = (page: Page) => page.locator("nav a[href^='/portal/'], a[href='/portal/profile']")
 const here = (page: Page) => new URL(page.url()).pathname
 
@@ -81,4 +83,54 @@ test("employer-covered and already-running cases are not shut out", async ({ pag
   await start(page, { service_mode: "self_guided", stage: "document_collection" })
   await page.goto("/portal/profile")
   expect(here(page)).toBe("/portal/profile")
+})
+
+for (const [width, height] of [[390, 844], [820, 1180], [1180, 820]]) {
+  test(`the price, the name and the button are all on the first screen at ${width}px`, async ({ page }) => {
+    const problems: string[] = []
+    page.on("pageerror", (error) => problems.push(error.message))
+    await page.setViewportSize({ width, height })
+    await start(page)
+    await page.goto("/portal/enroll")
+    const pay = page.getByRole("button", { name: /Pay \$1,000/ })
+    expect(await pay.evaluate((node) => node.getBoundingClientRect().bottom < innerHeight)).toBe(true)
+    await expect(page.locator("[data-wall]")).toContainText("Test Tester")
+    await expect(page.getByText("$88.25")).toBeAttached()
+    // The client submits their own application; the page must not say we file it.
+    await expect(page.locator("main")).not.toContainText(/filing/i)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    expect(problems).toEqual([])
+  })
+}
+
+test("a checkout that fails puts the key back and says so", async ({ page }) => {
+  await start(page)
+  await page.goto("/portal/enroll?canceled=1")
+  await expect(page.getByText("you weren’t charged")).toBeVisible()
+  // The stand-in site has no real Stripe key, so checkout cannot open.
+  await page.getByRole("button", { name: /Pay \$1,000/ }).click()
+  await expect(page.getByRole("alert").filter({ hasText: "you weren’t charged" })).toBeVisible({ timeout: 20_000 })
+  await expect(vault(page)).toHaveAttribute("data-vault", "shut")
+  await expect(page.locator("canvas[class*=key]")).not.toHaveAttribute("data-on", "")
+  await expect(page.getByRole("button", { name: /Pay \$1,000/ })).toBeEnabled()
+})
+
+test("after paying, the door opens onto the way in", async ({ page }) => {
+  await start(page, { stage: "signed_up_paid", service_mode: "concierge" }, { payments: [PAID] })
+  await page.goto("/portal/enroll?enrolled=1&session_id=cs_test_1")
+  await expect(page.getByRole("heading", { name: "It’s open. Come on in." })).toBeVisible()
+  await expect(vault(page)).toHaveAttribute("data-vault", "open")
+  await expect(page.getByRole("button", { name: /^Pay/ })).toHaveCount(0)
+  await page.getByRole("link", { name: "Go to my file" }).click()
+  await page.waitForURL("**/portal/concierge")
+})
+
+test("the scan is clean, with less motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await start(page)
+  await page.goto("/portal/enroll")
+  const scan = async () => (await new AxeBuilder({ page }).include("main").analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join()}`)
+  expect(await scan()).toEqual([])
+  await page.getByRole("button", { name: /access code/i }).click()
+  expect(await scan()).toEqual([])
 })

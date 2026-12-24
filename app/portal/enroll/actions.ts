@@ -183,7 +183,8 @@ export async function startCheckout(_prev: EnrollResult, formData: FormData): Pr
     client_id: myCase.client_id,
     ...(discount ? { discount_code_label: discount.label } : {}),
   }
-  const session = await stripe.checkout.sessions.create({
+  const session = await stripe.checkout.sessions
+    .create({
     mode: "payment",
     ...(customerId ? { customer: customerId } : {}),
     line_items: [
@@ -207,6 +208,11 @@ export async function startCheckout(_prev: EnrollResult, formData: FormData): Pr
     success_url: brandUrl(caseBrand, "/portal/enroll?enrolled=1&session_id={CHECKOUT_SESSION_ID}"),
     cancel_url: brandUrl(caseBrand, "/portal/enroll?canceled=1"),
   })
+    .catch((error: unknown) => {
+      console.error("[stripe] checkout could not be opened:", error instanceof Error ? error.message : error)
+      return null
+    })
+  if (!session) return { error: "We couldn’t open checkout, and you weren’t charged. Please try again." }
   await admin.from("payments").update({ stripe_session_id: session.id }).eq("id", payment.id)
 
   await logActivity({
