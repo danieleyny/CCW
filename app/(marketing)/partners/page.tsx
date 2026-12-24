@@ -178,7 +178,7 @@ function Directory({
   return (
     <div className={styles.page}>
       {indexed && attorneys.length > 0 && <JsonLd data={attorneyDirectorySchema(attorneys)} />}
-      <div className={styles.top}>
+      <div className={styles.top} data-quiet-nudge="">
         <Breadcrumbs
           items={[
             { name: "Home", path: "/" },

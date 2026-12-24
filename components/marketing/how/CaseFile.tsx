@@ -17,7 +17,11 @@ export function CaseFile({ children }: { children: ReactNode }) {
     const steps = [...el.querySelectorAll<HTMLElement>("[data-step]")]
     const docs = [...el.querySelectorAll<HTMLElement>("[data-doc]")]
     const end = el.querySelector<HTMLElement>("[data-end]")!
-    const count = el.querySelector<HTMLElement>("[data-count]")!
+    const counts = [...el.querySelectorAll<HTMLElement>("[data-count]")]
+    const now = el.querySelector<HTMLElement>("[data-now]")!
+    const names = steps.map((step) => step.querySelector("h2")?.textContent ?? "")
+    const head = el.querySelector<HTMLElement>("[data-head]")!
+    const say = (reached: number) => counts.forEach((count) => (count.textContent = `${reached} of ${steps.length} in your file`))
     let frame = 0
 
     const update = () => {
@@ -30,9 +34,15 @@ export function CaseFile({ children }: { children: ReactNode }) {
         step.dataset.state = i + 1 < reached ? "done" : i + 1 === reached ? "now" : "next"
       })
       docs.forEach((doc, i) => doc.toggleAttribute("data-in", i < reached))
-      el.toggleAttribute("data-sealed", end.getBoundingClientRect().top < line)
+      const sealed = end.getBoundingClientRect().top < line
+      el.toggleAttribute("data-sealed", sealed)
+      // On a phone the folder folds down to a strip once it is stuck to the top, so
+      // the steps have the screen. It opens back up to be sealed.
+      const stuck = Math.min(1, Math.max(0, -head.getBoundingClientRect().bottom / 190))
+      el.style.setProperty("--small", sealed ? "0" : stuck.toFixed(3))
+      now.textContent = names[Math.max(0, reached - 1)]
       el.style.setProperty("--filled", String(reached / steps.length))
-      count.textContent = `${reached} of ${steps.length} in your file`
+      say(reached)
     }
     const queue = () => {
       if (!frame) frame = requestAnimationFrame(update)
@@ -48,14 +58,15 @@ export function CaseFile({ children }: { children: ReactNode }) {
       delete el.dataset.live
       el.removeAttribute("data-sealed")
       el.style.removeProperty("--filled")
+      el.style.removeProperty("--small")
       steps.forEach((step) => delete step.dataset.state)
       docs.forEach((doc) => doc.removeAttribute("data-in"))
-      count.textContent = `${steps.length} of ${steps.length} in your file`
+      say(steps.length)
     }
   }, [])
 
   return (
-    <div ref={root} className={styles.file}>
+    <div ref={root} className={styles.file} data-quiet-nudge="">
       {children}
     </div>
   )

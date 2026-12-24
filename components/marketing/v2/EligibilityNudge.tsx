@@ -72,6 +72,7 @@ export function EligibilityNudge() {
   const [passedState, setPassedState] = useState({ path: "", value: false })
   const [phoneEntryState, setPhoneEntryState] = useState({ path: "", value: false })
   const [ctaState, setCtaState] = useState({ path: "", value: false })
+  const [quietState, setQuietState] = useState({ path: "", value: false })
   const [footerState, setFooterState] = useState({ path: "", value: false })
   const [overlayOpen, setOverlayOpen] = useState(false)
   const [typing, setTyping] = useState(false)
@@ -91,6 +92,7 @@ export function EligibilityNudge() {
   const passedPrimaryCta = passedState.path === pathname && passedState.value
   const phoneEntryReady = phoneEntryState.path === pathname && phoneEntryState.value
   const ctaVisible = ctaState.path === pathname && ctaState.value
+  const quiet = quietState.path === pathname && quietState.value
   const footerVisible = footerState.path === pathname && footerState.value
   const blockedByControl = blockedState.path === pathname && blockedState.value
   const open = openPath === pathname
@@ -137,6 +139,22 @@ export function EligibilityNudge() {
       window.removeEventListener("scroll", syncPhoneEntry)
       window.removeEventListener("resize", syncPhoneEntry)
     }
+  }, [allowed, pathname])
+
+  // Some sections have their own buttons where the nudge sits. It stays away for as
+  // long as one of them fills the lower part of the screen, on every device.
+  useEffect(() => {
+    if (!allowed) return
+    const zones = new Map<Element, boolean>([...document.querySelectorAll("main [data-quiet-nudge]")].map((zone) => [zone, false]))
+    const watch = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) zones.set(entry.target, entry.isIntersecting)
+        setQuietState({ path: pathname, value: [...zones.values()].some(Boolean) })
+      },
+      { rootMargin: "-70% 0px 0px 0px" },
+    )
+    zones.forEach((_, zone) => watch.observe(zone))
+    return () => watch.disconnect()
   }, [allowed, pathname])
 
   useEffect(() => {
@@ -275,7 +293,7 @@ export function EligibilityNudge() {
   // entrance the user saw. Desktop retains the original post-CTA behavior.
   const entryReady = phoneEntryReady || passedPrimaryCta
   const ctaBlocksNudge = !phoneEntryReady && ctaVisible
-  const visible = allowed && entryReady && !ctaBlocksNudge && !footerVisible && !overlayOpen && !typing && !blockedByControl && !dismissed
+  const visible = allowed && entryReady && !ctaBlocksNudge && !quiet && !footerVisible && !overlayOpen && !typing && !blockedByControl && !dismissed
 
   useEffect(() => {
     if (!visible) return
