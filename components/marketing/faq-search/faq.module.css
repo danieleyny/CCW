@@ -1,0 +1,289 @@
+/* FAQ: a search box over the questions. Phone first.
+ * Rules name .page first so the marketing frame's bare-tag rules don't win. */
+.page {
+  --navy: #14254a;
+  --gold: #f0cb7c;
+  font-family: var(--sans);
+}
+.page .head {
+  position: relative;
+  padding-bottom: 32px;
+  background: radial-gradient(75% 110% at 50% 0, rgba(240, 190, 100, 0.2), transparent), #101c38;
+  color: #fff;
+}
+/* The shared breadcrumb sets its own ink colors inline, for light pages. */
+.page .crumbs :global(nav),
+.page .crumbs :global(nav) * {
+  color: #cfd9ea !important;
+}
+.page .wrap {
+  width: min(100% - 40px, 700px);
+  margin-inline: auto;
+}
+.page h1 {
+  margin: 24px 0 0;
+  color: #fff;
+  font: 500 clamp(38px, 5.2vw, 62px) / 1.04 var(--display);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+/* ── The box ──────────────────────────────────────────────────────────────── */
+@property --glint {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.page .box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 62px;
+  margin-top: 20px;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 0 0 2px #d8a43f, 0 22px 34px -18px #000;
+  transition: box-shadow 0.25s;
+}
+/* A glint runs round the gold edge once, as the page opens. */
+.page .box::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  padding: 2px;
+  border-radius: 19px;
+  background: conic-gradient(from calc(var(--glint) - 60deg), transparent, #fff8e0 50deg, transparent 90deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  pointer-events: none;
+  animation: glint 1.7s 0.35s cubic-bezier(0.4, 0, 0.3, 1);
+}
+@keyframes glint {
+  0% {
+    --glint: 0deg;
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    --glint: 360deg;
+    opacity: 0;
+  }
+}
+.page .box:focus-within {
+  box-shadow: 0 0 0 3px #f0cb7c, 0 0 34px rgba(240, 190, 100, 0.5), 0 22px 34px -18px #000;
+}
+.page .box > svg {
+  flex: none;
+  width: 24px;
+  margin-left: 19px;
+  fill: none;
+  stroke: #a66f14;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  transition: transform 0.45s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.page .box:focus-within > svg {
+  transform: rotate(-12deg) scale(1.12);
+}
+.page .box input {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 14px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--navy);
+  /* 16px or more, or iPhones zoom the page in when it is tapped. */
+  font: 500 18px / 1 var(--sans);
+}
+.page .hint {
+  position: absolute;
+  left: 58px;
+  right: 16px;
+  overflow: hidden;
+  color: #5a6580;
+  font-size: 18px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.page .hint b {
+  color: #3b4663;
+  font-weight: 600;
+}
+.page .clear {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: 9px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: #eef1f7;
+  cursor: pointer;
+}
+.page .clear svg {
+  width: 20px;
+  fill: none;
+  stroke: var(--navy);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.page .topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 15px;
+}
+.page .topics button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgba(240, 203, 124, 0.6);
+  color: #fff;
+  font: 600 15px / 1 var(--sans);
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.page .topics button[aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--navy);
+}
+@media (hover: hover) {
+  .page .topics button:not([aria-pressed="true"]):hover {
+    background: rgba(240, 203, 124, 0.16);
+  }
+}
+.page .topics button:focus-visible,
+.page .clear:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.page .clear:focus-visible {
+  outline-color: #d8a43f;
+}
+
+/* ── The list ─────────────────────────────────────────────────────────────── */
+.page .body {
+  width: min(100% - 48px, 820px);
+  /* Room for the answers, so the page doesn't jump about as the list folds. */
+  min-height: 460px;
+  margin-inline: auto;
+  padding: 12px 0 8px;
+}
+.page .count {
+  height: 26px;
+  overflow: hidden;
+  margin: 0;
+  color: #7d560d;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 26px;
+  transition: height 0.3s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.page .count:empty {
+  height: 0;
+}
+.page .fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 0.42s cubic-bezier(0.3, 0.7, 0.2, 1),
+    opacity 0.3s;
+}
+.page .fold > div {
+  min-height: 0;
+  overflow: hidden;
+  /* Keeps focus rings from being cut off by the fold. */
+  margin-inline: -6px;
+  padding-inline: 6px;
+}
+.page .fold[data-out] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.page .fold mark {
+  border-radius: 4px;
+  background: linear-gradient(#ffe7a8, #ffdc85);
+  box-shadow: 0 0 0 2px #ffe19a;
+  color: inherit;
+}
+.page .none {
+  padding: 26px 24px 28px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 16px 34px -20px rgba(20, 37, 74, 0.45);
+}
+.page .none h2 {
+  margin: 0;
+  color: var(--navy);
+  font: 500 28px / 1.12 var(--display);
+  letter-spacing: -0.01em;
+}
+.page .none p {
+  margin: 8px 0 0;
+  color: #475472;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.page .none a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  margin-top: 18px;
+  padding: 0 26px;
+  border-radius: 14px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 16.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.page .none a:focus-visible {
+  outline: 3px solid #d8a43f;
+  outline-offset: 3px;
+}
+
+@media (min-width: 800px) {
+  .page .head {
+    padding-bottom: 44px;
+  }
+  .page .wrap {
+    text-align: center;
+  }
+  .page h1 {
+    margin-top: 16px;
+  }
+  .page .box {
+    height: 68px;
+    margin-top: 26px;
+    text-align: left;
+  }
+  .page .topics {
+    justify-content: center;
+    margin-top: 18px;
+  }
+  .page .body {
+    padding-top: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page .box::before {
+    animation: none;
+  }
+  .page .fold,
+  .page .count,
+  .page .box > svg {
+    transition: none;
+  }
+}
