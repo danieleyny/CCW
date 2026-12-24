@@ -17,17 +17,63 @@ const STEPS = [
 /** How far along the path each step lights up. */
 const REACHED = [0.06, 0.3, 0.54, 0.9]
 
+/** The gold seal's center and size on license-in-hand-2.webp, as shares of its width and height. */
+const SEAL = { x: 0.2125, y: 0.3515, size: 0.079 }
+/** Where the phone's path slips under the card's right edge. */
+const EDGE = { x: 0.585, y: 0.16 }
+/** The path arrives here on --p, and the seal is stamped. */
+const ARRIVED = REACHED[3]
+/** The path waits at the certificate until the card can be seen, then plays to the end by itself. */
+const WAIT = REACHED[2]
+
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
 
-/** A dotted line that draws itself while --p goes from one value to the other. */
+/** A dotted line that draws itself while --p goes from one value to the other. The effect aims its end at the card. */
 function Trail({ id, wide, box, d, from, to }: { id: string; wide?: boolean; box: string; d: string; from: number; to: number }) {
   return (
-    <svg className={wide ? styles.trailWide : styles.trailTall} viewBox={box} preserveAspectRatio="none" aria-hidden="true">
+    <svg className={wide ? styles.trailWide : styles.trailTall} data-from={from} data-to={to} viewBox={box} preserveAspectRatio="none" aria-hidden="true">
       <mask id={id} maskUnits="userSpaceOnUse" x="-20" y="-20" width="1240" height="900">
         <path className={styles.reveal} style={{ "--from": from, "--to": to } as CSSProperties} d={d} pathLength={1} />
       </mask>
       <path className={styles.dots} d={d} mask={`url(#${id})`} />
     </svg>
+  )
+}
+
+function Seal() {
+  return (
+    <div className={styles.seal}>
+      <i className={styles.ring} />
+      <i className={styles.ring} />
+      {Array.from({ length: 12 }, (_, i) => (
+        <i key={i} className={styles.ray} style={{ "--turn": `${i * 30}deg` } as CSSProperties} />
+      ))}
+      <svg viewBox="0 0 100 100">
+        <defs>
+          <linearGradient id="license-seal" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#B97F22" />
+            <stop offset=".35" stopColor="#F7DE9A" />
+            <stop offset=".6" stopColor="#D49B38" />
+            <stop offset="1" stopColor="#A86F1A" />
+          </linearGradient>
+        </defs>
+        <circle cx="50" cy="50" r="42" fill="url(#license-seal)" />
+        {/* The scalloped edge: 22 round beads. */}
+        <circle
+          cx="50"
+          cy="50"
+          r="41"
+          fill="none"
+          stroke="url(#license-seal)"
+          strokeWidth="13"
+          strokeLinecap="round"
+          pathLength={22}
+          strokeDasharray="0.01 0.99"
+        />
+        <circle cx="50" cy="50" r="32" fill="none" stroke="#FFF3CF" strokeWidth="2" />
+        <path d="M35 51l11 11 20-25" fill="none" stroke="#FFF8E2" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </div>
   )
 }
 
@@ -41,23 +87,90 @@ export default function LicensePath({ id = "training" }: { id?: string }) {
 
   useEffect(() => {
     const section = root.current!
+    const stage = section.querySelector<HTMLElement>(`.${styles.stage}`)!
+    const hand = section.querySelector<HTMLElement>(`.${styles.hand}`)!
+    const picture = hand.querySelector("img")!
+    const spark = section.querySelector<HTMLElement>(`.${styles.spark}`)!
+    const trails = [...section.querySelectorAll<SVGSVGElement>("svg[data-to]")].map((svg) => ({
+      svg,
+      line: svg.querySelector<SVGPathElement>("mask path")!,
+      from: Number(svg.dataset.from),
+      to: Number(svg.dataset.to),
+      left: 0,
+      top: 0,
+      scale: 1,
+      length: 0,
+    }))
+
+    /** Aim the end of the path at the card, wherever this screen puts it. */
+    const aim = () => {
+      const [, last, wide] = trails
+      const area = stage.getBoundingClientRect()
+      for (const trail of trails) {
+        const box = trail.svg.getBoundingClientRect()
+        if (!box.width) {
+          trail.length = 0
+          continue
+        }
+        trail.left = box.left - area.left
+        trail.top = box.top - area.top
+        trail.scale = box.width / trail.svg.viewBox.baseVal.width
+      }
+      const on = (trail: (typeof trails)[number], at: { x: number; y: number }) => [
+        (hand.offsetLeft + at.x * picture.offsetWidth - trail.left) / trail.scale,
+        hand.offsetTop + at.y * picture.offsetHeight - trail.top,
+      ]
+      const trail = wide.svg.getBoundingClientRect().width ? wide : last
+      const [x, y] = on(trail, SEAL)
+      let d: string
+      if (trail === wide) {
+        // Out of the certificate, a dip, then up into the seal from below.
+        const end = y + (SEAL.size / 2) * picture.offsetWidth + 7
+        d = `M90 200C170 120 240 280 320 200S470 110 550 196C590 246 ${x - 34} 300 ${x - 6} 190C${x + 12} 120 ${x + 6} ${end + 60} ${x} ${end}`
+      } else {
+        // Down from the certificate and under the card. Only the spark is seen crossing it.
+        const [edgeX, edgeY] = on(trail, EDGE)
+        d = `M334 146C348 ${edgeY - 4} ${edgeX + 40} ${edgeY + 14} ${edgeX} ${edgeY}C${edgeX - 60} ${edgeY - 20} ${x + 60} ${y - 24} ${x} ${y}`
+      }
+      trail.svg.querySelectorAll("path").forEach((path) => path.setAttribute("d", d))
+      for (const each of trails) if (each.svg.getBoundingClientRect().width) each.length = each.line.getTotalLength()
+    }
+    const sized = new ResizeObserver(aim)
+    sized.observe(stage)
     const calm = matchMedia("(prefers-reduced-motion: reduce)")
-    if (calm.matches) return
+    if (calm.matches) return () => sized.disconnect()
     let shown = 0
     let goal = 0
     let frame = 0
     let near = false
+    let last = 0
 
-    const draw = () => {
-      shown += (goal - shown) * 0.055
-      if (goal - shown < 0.002) shown = goal
+    /** The light at the head of the path. */
+    const lead = () => {
+      const trail = trails.find(({ from, to, length }) => length && shown > from && shown < to)
+      spark.style.opacity = trail ? "1" : "0"
+      if (!trail) return
+      const at = trail.line.getPointAtLength(((shown - trail.from) / (trail.to - trail.from)) * trail.length)
+      spark.style.transform = `translate(${trail.left + at.x * trail.scale}px, ${trail.top + at.y}px)`
+    }
+    const draw = (now: number) => {
+      const seconds = last ? Math.min(0.05, (now - last) / 1000) : 0.016
+      last = now
+      const pace = shown < WAIT ? Math.min(0.55, Math.max(0.16, (goal - shown) * 3.3)) : 0.32
+      shown = Math.min(goal, shown + pace * seconds)
       section.style.setProperty("--p", shown.toFixed(4))
       section.dataset.step = String(REACHED.filter((at) => shown >= at).length)
+      if (shown >= ARRIVED) section.dataset.landed = ""
+      lead()
       frame = near && shown < goal ? requestAnimationFrame(draw) : 0
+      if (!frame) last = 0
     }
     const measure = () => {
       const { top, height } = section.getBoundingClientRect()
-      goal = Math.max(goal, clamp((innerHeight * 0.8 - top) / Math.min(height * 0.72, innerHeight * 0.72)))
+      const scrolled = clamp((innerHeight * 0.8 - top) / Math.min(height * 0.72, innerHeight * 0.72))
+      const seal = hand.offsetTop + SEAL.y * picture.offsetHeight
+      const inView = stage.getBoundingClientRect().top + Math.max(seal + 40, 150) < innerHeight * 0.86
+      goal = inView ? 1 : Math.max(goal, Math.min(scrolled, WAIT))
       if (near && !frame && shown < goal) frame = requestAnimationFrame(draw)
     }
     const watch = new IntersectionObserver((entries) => {
@@ -80,12 +193,14 @@ export default function LicensePath({ id = "training" }: { id?: string }) {
     section.addEventListener("pointermove", lean)
     return () => {
       cancelAnimationFrame(frame)
+      sized.disconnect()
       watch.disconnect()
       removeEventListener("scroll", measure)
       removeEventListener("resize", measure)
       section.removeEventListener("pointermove", lean)
       section.style.removeProperty("--p")
       delete section.dataset.step
+      delete section.dataset.landed
     }
   }, [])
 
@@ -127,12 +242,12 @@ export default function LicensePath({ id = "training" }: { id?: string }) {
             box="0 0 358 250"
             d="M50 44C90 20 130 82 179 58S270 20 305 44"
           />
-          <Trail id="trail-tall-2" from={0.6} to={0.9} box="0 0 358 250" d="M334 146C344 176 316 200 262 204" />
+          <Trail id="trail-tall-2" from={0.6} to={ARRIVED} box="0 0 358 250" d="M334 146C344 176 316 200 262 204" />
           <Trail
             id="trail-wide"
             wide
             from={0}
-            to={0.92}
+            to={ARRIVED}
             box="0 0 1100 400"
             d="M90 200C170 120 240 280 320 200S470 110 550 196C606 256 650 196 640 92"
           />
@@ -148,9 +263,11 @@ export default function LicensePath({ id = "training" }: { id?: string }) {
             ))}
           </ol>
           <div className={styles.hand} aria-hidden="true">
-            <Image src={`${ART}/license-in-hand.webp`} alt="" width={1200} height={1092} sizes="(min-width: 900px) 58vw, 450px" />
+            <Image src={`${ART}/license-in-hand-2.webp`} alt="" width={1200} height={1092} sizes="(min-width: 900px) 58vw, 450px" />
+            <Seal />
             <span className={styles.shine} />
           </div>
+          <i className={styles.spark} aria-hidden="true" />
         </div>
 
         <div className={styles.go} data-own-cta>
