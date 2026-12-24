@@ -3,9 +3,13 @@ import { TrackView } from "@/components/analytics/track-view";
 import { getPublicPackages, getPublicFees } from "@/lib/public-data";
 import { getTrustStats } from "@/lib/stats";
 import { buildMetadata } from "@/lib/seo";
-import { RefilePromise } from "@/components/marketing/refile-promise";
+import Image from "next/image";
+import { brand } from "@/config/brand";
+import { refilePromise } from "@/config/policy";
+import { Receipt } from "@/components/marketing/pricing-page/Receipt";
+import styles from "@/components/marketing/pricing-page/pricing.module.css";
+import { ALL_IN, AT_COST_FEES, OUR_FEE } from "@/components/marketing/pricing/pricingData";
 import { TrustStats } from "@/components/marketing/trust-stats";
-import { PageHero } from "@/components/marketing/page-hero";
 import { Breadcrumbs } from "@/components/marketing/breadcrumbs";
 import { RelatedLinks } from "@/components/marketing/page-blocks";
 import { JsonLd, serviceSchemaWithOffers } from "@/components/marketing/json-ld";
@@ -34,6 +38,31 @@ const FEATURES: Record<string, string[]> = {
   renewal: ["Discounted 3-year renewal", "Document refresh", "Re-filing support"],
 };
 
+/** Who each outside cost is paid to, in the order of AT_COST_FEES. */
+const PAID_TO = ["Paid to the City", "Paid to the State", "Paid to your instructor", "Paid to the notary"];
+
+/** The gold seal that lands on the finished receipt. */
+function Stamp() {
+  return (
+    <div className={styles.stamp} aria-hidden="true">
+      <svg viewBox="0 0 100 100">
+        <defs>
+          <linearGradient id="receipt-seal" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#B97F22" />
+            <stop offset=".35" stopColor="#F7DE9A" />
+            <stop offset=".6" stopColor="#D49B38" />
+            <stop offset="1" stopColor="#A86F1A" />
+          </linearGradient>
+        </defs>
+        <circle cx="50" cy="50" r="42" fill="url(#receipt-seal)" />
+        <circle cx="50" cy="50" r="41" fill="none" stroke="url(#receipt-seal)" strokeWidth="13" strokeLinecap="round" pathLength={22} strokeDasharray="0.01 0.99" />
+        <circle cx="50" cy="50" r="32" fill="none" stroke="#FFF3CF" strokeWidth="2" />
+        <path d="M35 51l11 11 20-25" fill="none" stroke="#FFF8E2" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </div>
+  );
+}
+
 export default async function Pricing() {
   // V3-P3.1 — pricing comes from the DB; a price change is a data edit.
   // Cookieless + cached → static render (see lib/public-data).
@@ -42,151 +71,122 @@ export default async function Pricing() {
     getPublicFees(),
     getTrustStats(),
   ]);
+  const main = packages.find((p) => p.featured) ?? packages[0];
+  const only = packages.length === 1;
+  // The outside costs. The two government fees come from the fees table.
+  const costs = AT_COST_FEES.map((fee, i) => ({
+    title: fee.mobileTitle ?? fee.title,
+    value: i === 0 ? fees.applicationFee : i === 1 ? fees.fingerprintFee : fee.value,
+    paidTo: PAID_TO[i],
+  }));
+  // The all-in range is worked out for our standard fee only.
+  const allIn = main && main.priceCents === OUR_FEE * 100 ? ALL_IN : null;
   return (
-    <div className="guide-page">
+    <div className={styles.page}>
       <TrackView event="pricing_viewed" />
       {/* The Service + live Offers belong on the canonical pricing page too, not
           only the home page — every Offer's url already points here. */}
       <JsonLd data={serviceSchemaWithOffers(packages)} />
-      <Breadcrumbs
-        items={[
-          { name: "Home", path: "/" },
-          { name: "Pricing", path: "/pricing" },
-        ]}
-      />
-      <PageHero
-        eyebrow="Membership"
-        title="Pick how much you want us to handle"
-        subtitle="From guided support to hands-on case management — every tier keeps your application complete and on schedule. The service fee is paid in full at enrollment."
-      />
+      <div className={styles.top}>
+        <div className={styles.crumbs}>
+          <Breadcrumbs
+            items={[
+              { name: "Home", path: "/" },
+              { name: "Pricing", path: "/pricing" },
+            ]}
+          />
+        </div>
 
-      <section style={{ padding: "56px 0 8px" }}>
-        <div className="shell">
-          <div
-            style={{
-              display: "grid",
-              gap: 14,
-              gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-            }}
-          >
-            {packages.map((p) => {
-              const featured = p.featured;
-              return (
-                <div
-                  key={p.key}
-                  data-testid="pricing-plan"
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    padding: 26,
-                    background: "var(--paper)",
-                    border: featured ? "1px solid var(--ink)" : "1px solid var(--rule)",
-                    boxShadow: featured ? "var(--shadow-soft)" : "none",
-                  }}
-                >
-                  {featured && (
-                    <div
-                      style={{
-                        marginBottom: 8,
-                        color: "var(--electric)",
-                        fontFamily: "var(--mono)",
-                        fontSize: 11,
-                        letterSpacing: "0.08em",
-                        textTransform: "uppercase",
-                      }}
-                    >
-                      Most chosen
+        <div className={`${styles.wrap} ${styles.grid}`}>
+          <header className={styles.head}>
+            <p className={styles.tag}>Pricing</p>
+            <h1>{only ? "One price. Every dollar on the receipt." : "Every dollar on the receipt."}</h1>
+            <p className={styles.lede}>
+              {main ? `${main.priceLabel} to us, once. ` : ""}Everything else is paid at cost, with no markup.
+            </p>
+          </header>
+
+          <Receipt>
+            <Image className={styles.printer} src="/pricing/printer.webp" alt="" width={900} height={615} sizes="(min-width: 900px) 400px, 330px" priority />
+            <div className={styles.feed}>
+              <div className={styles.paper} data-paper="">
+                <h2>Your license, itemized</h2>
+                <dl>
+                  {main ? (
+                    <div className={styles.line}>
+                      <dt>
+                        {main.name}
+                        <small>Paid to us, once</small>
+                      </dt>
+                      <dd className={styles.ours}>{main.priceLabel}</dd>
                     </div>
-                  )}
-                  <h3
-                    style={{
-                      margin: 0,
-                      fontFamily: "var(--display)",
-                      fontSize: 20,
-                      fontWeight: 600,
-                    }}
-                  >
-                    {p.name}
-                  </h3>
-                  <div
-                    style={{
-                      marginTop: 8,
-                      fontFamily: "var(--display)",
-                      fontSize: 34,
-                      fontWeight: 500,
-                      letterSpacing: "-0.03em",
-                      fontVariantNumeric: "tabular-nums",
-                    }}
-                  >
-                    {p.priceLabel}
-                  </div>
-                  <p style={{ margin: "8px 0 0", fontSize: 14, color: "var(--ink-soft)" }}>
-                    {p.blurb}
-                  </p>
-                  <ul
-                    style={{
-                      listStyle: "none",
-                      margin: "20px 0 0",
-                      padding: 0,
-                      flex: 1,
-                      display: "grid",
-                      gap: 10,
-                    }}
-                  >
-                    {(FEATURES[p.key] ?? []).map((f) => (
-                      <li
-                        key={f}
-                        style={{ display: "flex", gap: 8, fontSize: 14, color: "var(--ink-soft)" }}
-                      >
-                        <span aria-hidden="true" style={{ color: "var(--success)", flexShrink: 0 }}>
-                          ✓
-                        </span>
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    className={featured ? "button" : "button button-outline"}
-                    href={`/portal/enroll?package=${p.key}`}
-                    style={{ marginTop: 24, width: "100%" }}
-                  >
-                    {p.priceCents > 0 ? "Buy now" : "Talk to us"}
+                  ) : null}
+                  {costs.map((cost) => (
+                    <div key={cost.title} className={styles.line}>
+                      <dt>
+                        {cost.title}
+                        <small>{cost.paidTo}</small>
+                      </dt>
+                      <dd>{cost.value}</dd>
+                    </div>
+                  ))}
+                  {allIn ? (
+                    <div className={styles.total}>
+                      <dt>ALL IN</dt>
+                      <dd data-total="">{allIn}</dd>
+                    </div>
+                  ) : null}
+                </dl>
+                <p className={styles.note}>No markup on what you pay others.</p>
+              </div>
+            </div>
+            <Stamp />
+          </Receipt>
+
+          <div className={styles.plans}>
+            {packages.map((p) => (
+              <div key={p.key} data-testid="pricing-plan" className={styles.plan}>
+                <h2>
+                  {p.name} <span>{p.priceLabel}</span>
+                </h2>
+                <p className={styles.blurb}>{p.blurb}</p>
+                <ul className={styles.checks}>
+                  {(FEATURES[p.key] ?? []).map((f) => (
+                    <li key={f}>{f}</li>
+                  ))}
+                </ul>
+                <Link className={styles.btn} href={`/portal/enroll?package=${p.key}`}>
+                  {p.priceCents > 0 ? "Get started" : "Talk to us"}
+                </Link>
+                {p === main ? (
+                  <Link className={styles.quiet} href="/eligibility">
+                    Not sure you qualify? Check in 2 minutes
                   </Link>
-                </div>
-              );
-            })}
-          </div>
-
-          <p
-            style={{
-              marginTop: 32,
-              textAlign: "center",
-              fontFamily: "var(--mono)",
-              fontSize: 12,
-              color: "var(--ink-muted)",
-            }}
-          >
-            Service fees only. NYPD charges a separate {fees.applicationFee} license fee +{" "}
-            {fees.fingerprintFee} fingerprinting fee.
-          </p>
-
-          {/* V5b — The Refile Promise, a band under the packages. */}
-          <div style={{ margin: "48px auto 0", maxWidth: 680 }}>
-            <RefilePromise />
+                ) : null}
+              </div>
+            ))}
           </div>
         </div>
+      </div>
+
+      <section className={styles.below}>
+        <div className={styles.narrow}>
+          <div className={styles.card}>
+            <h2>{refilePromise.name}</h2>
+            <p>{refilePromise.body}</p>
+          </div>
+          <p className={styles.fine}>{brand.disclaimer}</p>
+        </div>
+        <TrustStats stats={stats} />
+        <RelatedLinks
+          links={[
+            { label: "What the whole thing costs, all-in", href: "/cost" },
+            { label: "Do I even need to pay for help?", href: "/do-i-need-a-lawyer" },
+            { label: "Everything a NYC gun license requires", href: "/requirements" },
+            { label: "How the process works, step by step", href: "/how-it-works" },
+          ]}
+        />
       </section>
-
-      <TrustStats stats={stats} />
-
-      <RelatedLinks
-        links={[
-          { label: "What the whole thing costs, all-in", href: "/cost" },
-          { label: "Do I even need to pay for help?", href: "/do-i-need-a-lawyer" },
-          { label: "Everything a NYC gun license requires", href: "/requirements" },
-          { label: "How the process works, step by step", href: "/how-it-works" },
-        ]}
-      />
     </div>
   );
 }
