@@ -338,7 +338,12 @@ export function YadFlow() {
             </label>
             <p className="er" id="yad-details-error" role="alert" />
             <button className="btn gd">Send my request</button>
-            <p className="fine">Free. You pay YAD directly for the class.</p>
+            <p className="fine">
+              Free. You pay YAD directly for the class.{" "}
+              <a href="/privacy" target="_blank">
+                Privacy policy
+              </a>
+            </p>
           </form>
         </section>
 

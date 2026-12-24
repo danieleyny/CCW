@@ -21,7 +21,6 @@ const PRIVATE = [
   // never as authorization. Never crawled or indexed.
   "/sponsor",
   "/invite/",
-  "/yad",
   "/training/",
 ]
 

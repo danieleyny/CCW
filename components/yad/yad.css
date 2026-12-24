@@ -366,6 +366,11 @@
   font-size: 15px;
   color: #d5ddf0;
 }
+.yad .fine a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .yad .done .btn {
   margin-top: 20px;
 }

@@ -38,6 +38,10 @@ const SECTIONS = [
     p: "Gun License NYC LLC also operates Firearm License NYC and provides its application infrastructure and operational support. Authorized personnel and service providers may access Firearm License NYC information only as needed to host, secure, support and administer that service. Using shared technology does not enroll a Firearm License NYC customer in Gun License NYC's concierge service. If that customer later chooses to upgrade, we first present the transfer and credit terms and obtain their affirmative permission before moving the case into the concierge workflow.",
   },
   {
+    h: "When you ask to train with a partner",
+    p: "If you ask us to introduce you to a training provider, such as YAD Tactical Academy, we save your name, email, mobile number, the class you chose and where you want to train. If you want the training at your home or office, we also save that address. We share these details with the provider only when you agree on the request form, so they can contact you about your class. You book with the provider and pay them directly, and their own privacy practices apply to what they hold. You don't need an account with us to do this. To see, correct or delete a request, email us.",
+  },
+  {
     h: "How we protect it",
     p: "Documents are held in private, access-controlled storage. Data is encrypted in transit and at rest, and links to your documents are short-lived. Actions on your case are written to an audit log. We test these controls with an automated suite that tries to read your records as another applicant and as an instructor, and fails the build if it ever succeeds.",
   },

@@ -5,7 +5,7 @@
 Differences from this plan:
 
 - The request route is `/yad/request`, not `/api/training/partner-lead`. The preview cookie only works under `/yad`, so the PIN protects the route too.
-- `YAD_LIVE` in `content/training/yad.ts` is the release switch. While it is off: PIN, not indexed, requests saved as tests, email to the team only.
+- `YAD_LIVE` in `content/training/yad.ts` is the release switch. It is on: the page is public. When it is off: PIN, not indexed, requests saved as tests, email to the team only.
 - The approved HTML reference is not stored here (2 MB). The running page is now the reference.
 
 **Planned against:** `main` at `e515fde`.

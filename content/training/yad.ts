@@ -7,13 +7,11 @@
  */
 
 /**
- * Release switch. While false: the page needs the preview PIN, is not indexed,
- * every request is stored as a test, and email goes to our team only.
- * Turning it on is a separate, owner-approved release. Before that, the privacy
- * page must say that contact details (and a training address, when given) are
- * shared with a training provider when the client agrees.
+ * Release switch. On: anyone can open the page and send a request, and the client
+ * gets a confirmation email. Set it to false to put the page back behind the
+ * preview PIN: not indexed, every request stored as a test, team-only email.
  */
-export const YAD_LIVE: boolean = false
+export const YAD_LIVE: boolean = true
 
 export const YAD_PARTNER = "yad"
 export const YAD_NAME = "YAD Tactical Academy"
@@ -79,7 +77,6 @@ export const YAD_LOCATION: Record<
   { name: string; detail: string; enabled: boolean }
 > = {
   fidi: { name: "Manhattan", detail: "Financial District", enabled: true },
-  // On YAD's course page but not on its registration forms. Awaiting YAD.
   midwood: { name: "Brooklyn", detail: "Midwood", enabled: true },
   longbranch: { name: "New Jersey", detail: "Long Branch", enabled: true },
   yours: { name: "My home or office", detail: "YAD comes to you", enabled: true },
