@@ -109,7 +109,7 @@
   stroke: #fff;
   stroke-width: 26;
   stroke-dasharray: 1 1;
-  stroke-dashoffset: calc(1 - clamp(0, (var(--p) - var(--from)) / (var(--to) - var(--from)), 1) * 1.02);
+  stroke-dashoffset: calc(1 - clamp(0, (var(--p) - var(--from)) / (var(--to) - var(--from)), 1) * 1.005);
 }
 .section .steps {
   display: grid;
@@ -172,21 +172,144 @@
 }
 
 .section .hand {
+  /* The hand is still before the path arrives. */
+  --away: clamp(0, 1 - var(--p) / 0.8, 1);
   position: relative;
   z-index: 1;
   width: min(422px, 108vw);
   min-height: 0;
   aspect-ratio: 422 / 338;
   margin: 8px 0 0 -4px;
-  mask-image: linear-gradient(#000 84%, transparent);
+  mask-image: linear-gradient(#000 84%, transparent 99%);
+  mask-repeat: no-repeat;
   transform-origin: 80% 100%;
-  transform: translate(calc(var(--mx) * 10px), calc((1 - var(--p)) * 60px + var(--my) * 8px)) rotate(calc((1 - var(--p)) * 9deg));
+  transform: translate(calc(var(--mx) * 10px), calc(var(--away) * 60px + var(--my) * 8px)) rotate(calc(var(--away) * 9deg));
 }
 .section .hand img {
   width: 100%;
   height: auto;
   max-width: none;
   filter: drop-shadow(0 18px 18px rgba(3, 8, 23, 0.5));
+}
+.section[data-landed] .hand {
+  animation: stamped 0.7s 0.1s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+@keyframes stamped {
+  25% {
+    translate: 0 7px;
+    rotate: -1.1deg;
+  }
+  60% {
+    translate: 0 -2px;
+    rotate: 0.3deg;
+  }
+}
+
+/* The path ends here: its light becomes the gold seal. */
+.section .seal {
+  position: absolute;
+  top: 0;
+  left: 21.25%;
+  width: 7.9%;
+  aspect-ratio: 1;
+  margin-top: calc(35.15% * 1092 / 1200);
+  translate: -50% -50%;
+}
+.section .seal svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  rotate: -5deg;
+  filter: drop-shadow(0 2px 3px rgba(20, 20, 40, 0.4));
+}
+.section:is([data-step="0"], [data-step="1"], [data-step="2"], [data-step="3"]) .seal {
+  opacity: 0;
+}
+.section[data-landed] .seal svg {
+  animation: stamp 0.55s cubic-bezier(0.3, 0.9, 0.3, 1) both;
+}
+@keyframes stamp {
+  0% {
+    transform: scale(2.6) rotate(-50deg);
+    opacity: 0;
+  }
+  38% {
+    transform: scale(0.86) rotate(4deg);
+    opacity: 1;
+  }
+  65% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: none;
+  }
+}
+.section .ring,
+.section .ray {
+  position: absolute;
+  opacity: 0;
+}
+.section .ring {
+  inset: 0;
+  border: 2px solid #f3cf80;
+  border-radius: 50%;
+}
+.section[data-landed] .ring {
+  animation: ring 1s 0.18s ease-out;
+}
+.section[data-landed] .ring + .ring {
+  animation-delay: 0.36s;
+}
+@keyframes ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(4.2);
+    opacity: 0;
+  }
+}
+.section .ray {
+  top: calc(50% - 1.5px);
+  left: 50%;
+  width: 26%;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #e0a63c, #ffe7ab);
+  transform-origin: 0 50%;
+}
+.section[data-landed] .ray {
+  animation: ray 0.75s 0.2s cubic-bezier(0.1, 0.7, 0.3, 1);
+}
+@keyframes ray {
+  0% {
+    transform: rotate(var(--turn)) translateX(140%) scaleX(0.2);
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--turn)) translateX(560%) scaleX(0.5);
+    opacity: 0;
+  }
+}
+.section .spark {
+  position: absolute;
+  z-index: 3;
+  top: -7px;
+  left: -7px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(#fff 20%, #ffe19a 55%, rgba(240, 185, 90, 0) 100%);
+  box-shadow:
+    0 0 14px 5px rgba(255, 214, 128, 0.75),
+    0 0 44px 16px rgba(240, 175, 80, 0.38);
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
 }
 .section .shine {
   position: absolute;
@@ -444,6 +567,7 @@
     display: none;
   }
   .section .trailWide {
+    z-index: 2;
     display: block;
     top: -110px;
     width: calc((var(--column) + var(--gap)) * 4.783);
@@ -492,7 +616,7 @@
     width: min(53vw, 1000px);
     aspect-ratio: 1200 / 1050;
     margin: 0;
-    mask-image: linear-gradient(#000 82%, transparent), linear-gradient(90deg, #000 90%, transparent);
+    mask-image: linear-gradient(#000 82%, transparent 99%), linear-gradient(90deg, #000 90%, transparent);
     mask-composite: intersect;
   }
   .section .go {
@@ -551,6 +675,7 @@
     transition: none;
   }
   .section .shine,
+  .section .spark,
   .section .motes {
     display: none;
   }

@@ -97,3 +97,20 @@ test("tapping a place on the homepage opens the first question, and Back returns
   await page.locator(".s.on.in").getByRole("button", { name: "Back" }).click()
   await expect(page.locator("#training")).toBeAttached()
 })
+
+for (const width of [390, 768, 900, 1024, 1207, 1440, 1920]) {
+  test(`the path reaches the license at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    const section = await reach(page)
+    await expect(section).toHaveAttribute("data-landed", "")
+    await page.waitForTimeout(1_200)
+    const gap = await section.evaluate((node) => {
+      const paths = [...node.querySelectorAll<SVGPathElement>("svg[data-to] > path")]
+      const line = paths.filter((path) => path.ownerSVGElement!.getBoundingClientRect().width).at(-1)!
+      const end = line.getPointAtLength(line.getTotalLength()).matrixTransform(line.getScreenCTM()!)
+      const seal = node.querySelector("[class*=_seal_]")!.getBoundingClientRect()
+      return Math.hypot(end.x - seal.x - seal.width / 2, end.y - seal.y - seal.height / 2) - seal.width / 2
+    })
+    expect(gap).toBeLessThan(12)
+  })
+}
