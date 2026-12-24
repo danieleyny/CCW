@@ -1,3 +1,4 @@
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { ArrowRight, ClipboardList, CalendarDays, CreditCard, CheckCircle2, Compass, Users } from "lucide-react"
@@ -36,6 +37,7 @@ import {
 export const metadata = { title: "Your application" }
 
 export default async function PortalHome() {
+  await requirePaidPortal()
   const myCase = await getMyCase()
 
   if (!myCase) {
@@ -141,6 +143,8 @@ export default async function PortalHome() {
     isDenied,
   })
   if (routing.redirectToConcierge) redirect("/portal/concierge")
+  // Paid for Full Concierge but the case was never marked: choose-path marks it.
+  if (paidConcierge && serviceMode !== "concierge") redirect("/portal/choose-path")
   // Not yet forked: the one decision that comes first is HOW we work together.
   // (The onboarding gate already carries brand-new cases to the fork; this covers
   // anyone who lands on /portal without a path set.)

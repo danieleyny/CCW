@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const mocks = vi.hoisted(() => ({ clientFrom: vi.fn(), adminFrom: vi.fn(), remove: vi.fn(), insert: vi.fn(), update: vi.fn() }))
 vi.mock("server-only", () => ({}))
 vi.mock("@/lib/auth", () => ({ requireRole: async () => ({ userId: "user" }) }))
+vi.mock("@/lib/portal/paid-gate", () => ({ requirePaidPortal: async () => ({ userId: "user" }) }))
 vi.mock("@/lib/armed-guard/access", () => ({ guardCaseAccess: async () => ({ allowed: true }) }))
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from: mocks.clientFrom }) }))
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: mocks.adminFrom, storage: { from: () => ({ remove: mocks.remove }) } }) }))

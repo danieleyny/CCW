@@ -2,6 +2,7 @@ import { expect, it, vi } from "vitest"
 import { BRANDS } from "@/config/brands"
 const email = vi.hoisted(()=>vi.fn())
 vi.mock("@/lib/auth",()=>({requireRole: vi.fn()}))
+vi.mock("@/lib/portal/paid-gate", () => ({ requirePaidPortal: async () => ({ userId: "user" }) }))
 vi.mock("@/lib/portal",()=>({getMyCase:async()=>({id:"local-test",brand:"gln",client:{full_name:"Test",email:"test@example.test"}})}))
 vi.mock("@/lib/activity",()=>({logActivity:vi.fn()}))
 vi.mock("@/lib/email",()=>({sendEmail:email}))

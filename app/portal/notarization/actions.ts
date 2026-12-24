@@ -1,6 +1,6 @@
 "use server"
 
-import { requireRole } from "@/lib/auth"
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { isRonLive, getRonProvider, ronUnavailableReason } from "@/lib/notarization/ron"
 
 export type RonStartResult = { ok?: boolean; redirectUrl?: string; unavailable?: string; error?: string }
@@ -13,7 +13,7 @@ export type RonStartResult = { ok?: boolean; redirectUrl?: string; unavailable?:
  * document notarized on its own — only a real, sealed provider result does that.
  */
 export async function startRonNotarization(documentRef: string): Promise<RonStartResult> {
-  await requireRole(["client"])
+  await requirePaidPortal()
 
   if (!isRonLive()) {
     return { unavailable: ronUnavailableReason() }

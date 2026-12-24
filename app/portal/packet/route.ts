@@ -1,11 +1,11 @@
-import { requireRole } from "@/lib/auth"
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { getMyCase } from "@/lib/portal"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { assemblePacket } from "@/lib/packet/assemble"
 
 /** Applicant: download their own assembled application packet. */
 export async function GET() {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const myCase = await getMyCase()
   if (!myCase) return new Response("No case", { status: 404 })
 

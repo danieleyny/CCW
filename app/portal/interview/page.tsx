@@ -1,5 +1,5 @@
 import { CheckCircle2, MessageCircleQuestion, ClipboardCheck } from "lucide-react"
-import { requireRole } from "@/lib/auth"
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   INTERVIEW_OVERVIEW,
@@ -15,7 +15,7 @@ export const metadata = { title: "Interview prep" }
  * reassuring, candor-first. Prep, never coaching to mislead.
  */
 export default async function InterviewPrepPage() {
-  await requireRole(["client"])
+  await requirePaidPortal()
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">

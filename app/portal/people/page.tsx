@@ -1,3 +1,4 @@
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { Send, CheckCircle2, Ban, AlertTriangle } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
 import { getMyCase } from "@/lib/portal"
@@ -45,6 +46,7 @@ export default async function PeoplePage({
 }: {
   searchParams: Promise<{ tab?: string }>
 }) {
+  await requirePaidPortal()
   // The checklist deep-links straight to the roster it's asking about, so
   // "Manage household" lands on household rather than making them find the tab.
   const { tab } = await searchParams

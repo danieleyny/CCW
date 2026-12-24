@@ -1,3 +1,4 @@
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { createClient } from "@/lib/supabase/server"
 import { getMyCase } from "@/lib/portal"
 import { loadRequirementView } from "@/lib/portal/requirement-view"
@@ -22,6 +23,7 @@ export async function generateMetadata() {
  * the checklist could disagree about what was outstanding.
  */
 export default async function DocumentsPage() {
+  await requirePaidPortal()
   const [myCase, t] = await Promise.all([getMyCase(), getMessages()])
   if (!myCase) {
     return (

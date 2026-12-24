@@ -1,3 +1,4 @@
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { createClient } from "@/lib/supabase/server"
 import { getMyCase } from "@/lib/portal"
 import { sendMessage } from "@/app/portal/actions"
@@ -11,6 +12,7 @@ export async function generateMetadata() {
 }
 
 export default async function MessagesPage() {
+  await requirePaidPortal()
   const [myCase, t] = await Promise.all([getMyCase(), getMessages()])
   if (!myCase) {
     return (

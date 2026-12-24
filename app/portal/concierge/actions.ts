@@ -3,7 +3,7 @@
 import { headers } from "next/headers"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
-import { requireRole } from "@/lib/auth"
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { getMyCase } from "@/lib/portal"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -43,7 +43,7 @@ export async function signAgreements(
   _prev: ConciergeResult,
   formData: FormData
 ): Promise<ConciergeResult> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const parsed = signSchema.safeParse({
     signerName: formData.get("signerName"),
     base64Png: formData.get("base64Png"),
@@ -120,7 +120,7 @@ export async function signAgreements(
  * fills scheduled_at/join_url; this path is the always-works floor.
  */
 export async function requestIntroCall(): Promise<ConciergeResult> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const myCase = await getMyCase()
   if (!myCase) return { error: "Your case isn't set up yet." }
   if (myCase.service_mode !== "concierge") {

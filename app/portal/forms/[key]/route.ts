@@ -1,5 +1,5 @@
 import { type NextRequest } from "next/server"
-import { requireRole } from "@/lib/auth"
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { getMyCase } from "@/lib/portal"
 import { createClient } from "@/lib/supabase/server"
 import {
@@ -18,7 +18,7 @@ import { formatSocialAccounts, type WizardAnswers } from "@/lib/intake/answers"
 
 /** Generate a pre-filled applicant document on demand from their intake answers. */
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ key: string }> }) {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const { key } = await params
   const myCase = await getMyCase()
   if (!myCase) return new Response("No case", { status: 404 })

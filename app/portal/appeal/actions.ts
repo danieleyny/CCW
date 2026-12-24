@@ -1,7 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { requireRole } from "@/lib/auth"
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { getMyCase } from "@/lib/portal"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { logActivity } from "@/lib/activity"
@@ -13,7 +13,7 @@ import { logActivity } from "@/lib/activity"
  * referral request, tasks staff, and audit-logs it.
  */
 export async function requestAttorneyReferral(): Promise<{ ok?: boolean; error?: string }> {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const myCase = await getMyCase()
   if (!myCase) return { error: "No case found." }
 

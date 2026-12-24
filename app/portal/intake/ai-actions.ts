@@ -1,7 +1,7 @@
 "use server"
 
 import { z } from "zod"
-import { requireRole } from "@/lib/auth"
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { getMyCase } from "@/lib/portal"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -19,7 +19,7 @@ export async function draftMyDisclosure(
   facts: DisclosureFacts,
   disclosureId?: string
 ): Promise<{ draft?: string; error?: string; unavailable?: boolean }> {
-  await requireRole(["client"])
+  await requirePaidPortal()
 
   if (!AI_ENABLED) {
     // The feature is off by default — the applicant writes their own statement.

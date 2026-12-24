@@ -1,3 +1,4 @@
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { notFound, redirect } from "next/navigation"
 import { getMyCase } from "@/lib/portal"
 import { createClient } from "@/lib/supabase/server"
@@ -14,6 +15,7 @@ export const metadata = { title: "Who can see your file", robots: { index: false
  * case_sponsorships.invited_name because profiles RLS hides other people's names.
  */
 export default async function PortalSponsorPage() {
+  await requirePaidPortal()
   const myCase = await getMyCase()
   if (myCase?.brand === "fl") notFound()
   if (!myCase) redirect("/portal")

@@ -1,7 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { requireRole } from "@/lib/auth"
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { logActivity } from "@/lib/activity"
@@ -12,7 +12,7 @@ import { recomputeCohabitantRequirement } from "@/lib/cohabitants/process"
 
 /** Send (or re-send) a tokenized self-serve link to a character reference. */
 export async function sendReferenceRequest(formData: FormData) {
-  await requireRole(["client", "staff", "admin"])
+  await requirePaidPortal(["client", "staff", "admin"])
   const referenceId = String(formData.get("referenceId") ?? "")
 
   // Ownership check through RLS before the service-role helper touches anything.
@@ -48,7 +48,7 @@ export async function recordReferenceUpload(input: {
   fileName: string
   documentId: string
 }) {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const supabase = await createClient()
   const { data: ref } = await supabase
     .from("character_references")
@@ -89,7 +89,7 @@ export async function recordCohabitantUpload(input: {
   fileName: string
   documentId: string
 }) {
-  await requireRole(["client"])
+  await requirePaidPortal()
   const supabase = await createClient()
   const { data: cohab } = await supabase.from("cohabitants").select("id, case_id").eq("id", input.targetId).maybeSingle()
   if (!cohab) throw new Error("Cohabitant not found")
@@ -118,7 +118,7 @@ export async function recordCohabitantUpload(input: {
 
 /** Send (or re-send) a cohabitant their affidavit link. */
 export async function sendCohabitantRequest(formData: FormData) {
-  await requireRole(["client", "staff", "admin"])
+  await requirePaidPortal(["client", "staff", "admin"])
   const cohabitantId = String(formData.get("cohabitantId") ?? "")
 
   const supabase = await createClient()
@@ -139,7 +139,7 @@ export async function sendCohabitantRequest(formData: FormData) {
 
 /** V3-P0.4 — kill a reference link immediately (rotated on the next resend). */
 export async function revokeReferenceLink(formData: FormData) {
-  await requireRole(["client", "staff", "admin"])
+  await requirePaidPortal(["client", "staff", "admin"])
   const referenceId = String(formData.get("referenceId") ?? "")
 
   // Ownership check under the caller's RLS before the service-role write.
@@ -164,7 +164,7 @@ export async function revokeReferenceLink(formData: FormData) {
 
 /** V3-P0.4 — kill a cohabitant affidavit link immediately. */
 export async function revokeCohabitantLink(formData: FormData) {
-  await requireRole(["client", "staff", "admin"])
+  await requirePaidPortal(["client", "staff", "admin"])
   const cohabitantId = String(formData.get("cohabitantId") ?? "")
 
   const supabase = await createClient()

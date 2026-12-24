@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   rpc: vi.fn(), insert: vi.fn(), updateEq: vi.fn(), log: vi.fn(), assign: vi.fn(),
 }))
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }))
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 vi.mock("next/navigation", () => ({ redirect: vi.fn((path: string) => { throw new Error(`redirect:${path}`) }) }))
 vi.mock("@/lib/auth", () => ({ requireRole: vi.fn(async () => ({ userId: "user-1" })) }))
 vi.mock("@/lib/portal", () => ({ getMyCase: vi.fn(async () => ({ id: "case-1", client_id: "client-1", brand: "gln", application_type: "concealed_carry" })) }))

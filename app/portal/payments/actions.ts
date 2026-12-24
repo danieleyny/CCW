@@ -70,7 +70,7 @@ export async function payPending(paymentId: string): Promise<CheckoutResult> {
       },
     ],
     integration_identifier: "ccw_pending_hzrtpvwn",
-    success_url: brandUrl(paymentBrand, "/portal?enrolled=1&session_id={CHECKOUT_SESSION_ID}"),
+    success_url: brandUrl(paymentBrand, "/portal/enroll?enrolled=1&session_id={CHECKOUT_SESSION_ID}"),
     cancel_url: brandUrl(paymentBrand, "/portal/payments?status=canceled"),
     metadata,
     payment_intent_data: {

@@ -1,6 +1,7 @@
 "use server"
 
 import { headers } from "next/headers"
+import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 import { requireRole } from "@/lib/auth"
@@ -63,14 +64,8 @@ export async function choosePath(_prev: EnrollResult, formData: FormData): Promi
     detail: { service_mode: serviceMode, package: packageKey },
   })
 
-  // Self-Guided: straight to intake, low-friction — they pay when ready (the
-  // portal's soft enroll nudge). Full Concierge: pay first ($1,000), then the
-  // paid dashboard opens — and they NEVER see intake (we fill it out for them).
-  if (serviceMode === "self_guided") {
-    redirect("/portal/intake")
-  }
-
-  // Concierge → the existing checkout (Stripe → Checkout redirect on success,
+  // Both paths pay first; the portal stays closed until then (lib/portal/payment-lock).
+  // The existing checkout (Stripe → Checkout redirect on success,
   // whose success_url routes a paid concierge case to /portal/concierge;
   // Stripe-off / custom price → recorded invoice-request fallback).
   return startCheckout(_prev, formData)
@@ -208,6 +203,8 @@ export async function redeemAccessCode(_prev: RedeemResult, formData: FormData):
     detail: { code_label: matched.label, package: packageKey, flavor: matched.flavor, ip },
   })
 
+  // The payment page has no menu. Refresh the layout so the portal's own appears.
+  revalidatePath("/portal", "layout")
   // Land exactly where a paying customer lands.
   redirect(serviceMode === "concierge" ? "/portal/concierge" : "/portal/intake")
 }

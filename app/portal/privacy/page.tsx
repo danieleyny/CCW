@@ -1,3 +1,4 @@
+import { requirePaidPortal } from "@/lib/portal/paid-gate"
 import { ShieldCheck, FileDown, Trash2, PencilLine } from "lucide-react"
 import { requireRole } from "@/lib/auth"
 import { getMyCase } from "@/lib/portal"
@@ -19,6 +20,7 @@ export async function generateMetadata() {
  * wipe we don't actually perform.
  */
 export default async function PortalPrivacyPage() {
+  await requirePaidPortal()
   const [, myCase, messages, locale] = await Promise.all([
     requireRole(["client"]),
     getMyCase(),

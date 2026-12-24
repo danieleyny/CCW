@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { getStripe, STRIPE_ENABLED } from "@/lib/stripe"
 import { findOrCreateCustomer } from "@/lib/stripe/invoicing"
-import { getPackageForBrand } from "@/lib/packages"
+import { getPackageForBrand, hasPaidPackage } from "@/lib/packages"
 import { brandUrl } from "@/lib/brand/origin"
 import { getRequestBrandKey } from "@/lib/brand/server"
 import { BRANDS, type BrandKey } from "@/config/brands"
@@ -82,6 +82,17 @@ export async function startCheckout(_prev: EnrollResult, formData: FormData): Pr
   ) {
     return { error: "That code can't be used with this payment option." }
   }
+
+  // Two tabs, or a stale page: never charge for the same package twice.
+  if (await hasPaidPackage(supabase, myCase.id, pkg.key)) redirect("/portal")
+
+  // Service-role justified: cases is staff-write-only. Records the service being
+  // bought on the caller's own case; the choice can change until it is paid.
+  const chosen = await createAdminClient()
+    .from("cases")
+    .update({ service_mode: pkg.key === "full_concierge" ? "concierge" : "self_guided" })
+    .eq("id", myCase.id)
+  if (chosen.error) return { error: "Couldn't start checkout. Try again." }
 
   // Custom-priced packages always go through a human.
   if (pkg.priceCents <= 0) return requestInvoice(supabase, myCase.id, myCase.client_id, caseBrand, pkg.key, pkg.name, 0)
@@ -172,7 +183,8 @@ export async function startCheckout(_prev: EnrollResult, formData: FormData): Pr
     client_id: myCase.client_id,
     ...(discount ? { discount_code_label: discount.label } : {}),
   }
-  const session = await stripe.checkout.sessions.create({
+  const session = await stripe.checkout.sessions
+    .create({
     mode: "payment",
     ...(customerId ? { customer: customerId } : {}),
     line_items: [
@@ -193,9 +205,14 @@ export async function startCheckout(_prev: EnrollResult, formData: FormData): Pr
         ? { statement_descriptor_suffix: brandConfig.stripeDescriptorSuffix }
         : {}),
     },
-    success_url: brandUrl(caseBrand, "/portal?enrolled=1&session_id={CHECKOUT_SESSION_ID}"),
+    success_url: brandUrl(caseBrand, "/portal/enroll?enrolled=1&session_id={CHECKOUT_SESSION_ID}"),
     cancel_url: brandUrl(caseBrand, "/portal/enroll?canceled=1"),
   })
+    .catch((error: unknown) => {
+      console.error("[stripe] checkout could not be opened:", error instanceof Error ? error.message : error)
+      return null
+    })
+  if (!session) return { error: "We couldn’t open checkout, and you weren’t charged. Please try again." }
   await admin.from("payments").update({ stripe_session_id: session.id }).eq("id", payment.id)
 
   await logActivity({
@@ -214,6 +231,16 @@ export async function startCheckout(_prev: EnrollResult, formData: FormData): Pr
 
   if (!session.url) return { error: "Checkout could not be created." }
   redirect(session.url)
+}
+
+/** Has the signed-in applicant's payment landed? Polled by the payment page after checkout. */
+export async function paymentLanded(): Promise<boolean> {
+  await requireRole(["client"])
+  const myCase = await getMyCase()
+  if (!myCase) return false
+  const supabase = await createClient()
+  const { data } = await supabase.from("payments").select("id").eq("case_id", myCase.id).eq("status", "paid").limit(1)
+  return !!data?.length
 }
 
 /** Stripe-dark fallback: record the intent, open a staff task, confirm to the buyer. */
