@@ -28,6 +28,8 @@ export type Step =
 
 export interface SceneHost {
   root: HTMLElement
+  /** The screen the page opens on, and its picture. */
+  first: { step: Step; picture: PictureName }
   /** The detail to fly through in the outer picture. Depends on the answer. */
   way: (outer: PictureName) => Way
   /** The new screen can be read now. */
@@ -73,7 +75,10 @@ interface Flight {
 const REACH = 3.7
 const MAX_TEXTURES = 5
 /** Seconds to wait for a late picture before showing the question without it. */
-const PATIENCE = 1.2
+const PATIENCE = 0.7
+/** Share of a flight after which the next question can be read. */
+const READABLE = 0.62
+const DISSOLVE = 0.42
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
@@ -119,11 +124,11 @@ export function createScene(host: SceneHost) {
   let density = 1
   let quality = 1
 
-  let step: Step = "land"
+  let step: Step = host.first.step
   let next: Step | null = null
-  let shown: PictureName = "start"
-  let target: PictureName = "start"
-  let wanted: PictureName = "start"
+  let shown: PictureName = host.first.picture
+  let target: PictureName = shown
+  let wanted: PictureName = shown
   let holding = false
   let clock = 0
   let since = 0
@@ -135,6 +140,10 @@ export function createScene(host: SceneHost) {
   let flight: Flight | null = null
   let done: (() => void) | null = null
   let timers: [number, () => void][] = []
+  const atRest: (() => void)[] = []
+  /** The last frame, kept on top while it fades. Only for the simple change. */
+  let dissolving = false
+  const before = document.createElement("canvas")
 
   let cam: Camera = { x: 0, y: 0, r: 1 }
   let panel = 0
@@ -296,7 +305,7 @@ export function createScene(host: SceneHost) {
     }
     sun = mix(from.sun, to.sun, out(u))
     panel = flight ? (u < 0.5 ? from.panel : to.panel) : mix(from.panel, to.panel, e)
-    words = flight ? 1 - smooth(u, 0.02, 0.2) + smooth(u, 0.8, 0.98) : 1
+    words = flight ? 1 - smooth(u, 0.02, 0.2) + smooth(u, READABLE - 0.16, READABLE + 0.06) : 1
   }
 
   // ── Drawing ────────────────────────────────────────────────────────────────
@@ -411,8 +420,9 @@ export function createScene(host: SceneHost) {
   function shade(u: number) {
     if (wide()) return 120
     if (step !== "land" && next !== "land") return 104
+    if (dissolving && next !== "land") return 104
     const heading = $(".land .hd")
-    const here = !next ? 1 : next === "land" ? smooth(u, 0.6, 1) : 1 - smooth(u, 0, 0.3)
+    const here = !next || dissolving ? 1 : next === "land" ? smooth(u, 0.6, 1) : 1 - smooth(u, 0, 0.3)
     return mix(104, heading.offsetTop + heading.offsetHeight + 70, here)
   }
 
@@ -590,6 +600,12 @@ export function createScene(host: SceneHost) {
     overlayClock = clock
     pen.setTransform(density, 0, 0, density, 0, 0)
     pen.clearRect(0, 0, W, H)
+    if (dissolving && next) {
+      const u = clamp((clock - started) / seconds)
+      pen.globalAlpha = 1 - u * u * (3 - 2 * u)
+      pen.drawImage(before, 0, 0, W, H)
+      pen.globalAlpha = 1
+    }
     if (moving() && !next && (nextBirds -= dt) < 0) {
       nextBirds = 9 + Math.random() * 5
       if (SUNNY.includes(shown)) addBirds(4 + Math.floor(Math.random() * 3))
@@ -664,7 +680,7 @@ export function createScene(host: SceneHost) {
     if (next && !holding) {
       const u = seconds ? clamp((clock - started) / seconds) : 1
       place(u)
-      if (!entered && u >= (flight ? 0.8 : 0.5)) {
+      if (!entered && u >= (flight ? READABLE : dissolving ? 0.3 : 0.5)) {
         entered = true
         host.onEnter(next)
       }
@@ -673,12 +689,14 @@ export function createScene(host: SceneHost) {
         shown = target
         next = null
         flight = null
+        dissolving = false
         words = 1
         const after = done
         done = null
         after?.()
         if (wanted !== shown && has(wanted) && mode === "moving") settle(wanted)
         host.onRest(step)
+        atRest.splice(0).forEach((run) => run())
       }
     }
     const due = timers.filter(([when]) => when <= clock)
@@ -728,6 +746,10 @@ export function createScene(host: SceneHost) {
     if (next && !holding) {
       to = spot
       if (flight) flight = plan(from, to)
+      else if (dissolving) {
+        from = to
+        place(1)
+      }
     } else if (!next) {
       from = to = spot
       place(1)
@@ -777,9 +799,9 @@ export function createScene(host: SceneHost) {
   resize(true)
   last = performance.now()
   // The questions work from the first frame. The moving picture joins when ready.
-  load("start").then(() => {
+  load(shown).then(() => {
     if (life.signal.aborted) return
-    drawable = has("start") && prepare()
+    drawable = has(host.first.picture) && prepare()
     if (!drawable) {
       hopeless = true
       return
@@ -807,9 +829,30 @@ export function createScene(host: SceneHost) {
       if (!hopeless) names.forEach((name) => void load(name))
     },
     busy: () => next !== null,
+    /** The screen on show can be answered, even while its picture settles. */
+    open: () => next === null || entered,
+    /** Run after a moment, once the picture is still. */
+    soon(delay: number, run: () => void) {
+      after(delay, () => {
+        if (next) atRest.push(run)
+        else run()
+      })
+    },
+    /** The words on the first screen changed size. */
+    measure: () => resize(true),
     step: () => step,
-    fly(name: Step, art: PictureName, options: { seconds?: number; done?: () => void } = {}) {
+    fly(name: Step, art: PictureName, options: { seconds?: number; simple?: boolean; done?: () => void } = {}) {
       if (next) return
+      // Keep the last frame, to fade it over the next picture.
+      const keep = Boolean(options.simple) && moving() && mode === "moving"
+      if (keep) {
+        before.width = canvas.width
+        before.height = canvas.height
+        const copy = before.getContext("2d")!
+        draw()
+        copy.drawImage(canvas, 0, 0)
+        copy.drawImage(overlay, 0, 0)
+      }
       from = { ...rest(step), ...cam }
       next = name
       wanted = art
@@ -822,13 +865,25 @@ export function createScene(host: SceneHost) {
         // Too slow to arrive: keep the picture they have and show the question.
         if (mode === "moving" && !has(art)) target = shown
         to = rest(name)
-        flight = plan(from, to)
+        if (keep && mode === "moving") return dissolve()
+        flight = options.simple ? null : plan(from, to)
         started = clock
-        const length = flight ? mix(1.55, 2.05, part(Math.log(flight.magnify), 2.5, 4.9)) : 0.9
-        seconds = moving() ? (mode === "still" ? 0.7 : (options.seconds ?? length)) : 0
+        const length = flight ? mix(0.95, 1.25, part(Math.log(flight.magnify), 2.5, 4.9)) : 0.6
+        seconds = moving() ? (mode === "still" ? 0.45 : (options.seconds ?? length)) : 0
         if (name === "done") peopleSince = clock
         if (mode === "moving") textureFor(target)
         place(0)
+        wake()
+      }
+      const dissolve = () => {
+        dissolving = true
+        shown = target
+        from = to
+        flight = null
+        started = clock
+        seconds = DISSOLVE
+        since = 0.9
+        place(1)
         wake()
       }
       if (mode === "still" || has(art)) return begin()
@@ -841,16 +896,6 @@ export function createScene(host: SceneHost) {
       }
       load(art).then(go)
       after(PATIENCE, go)
-    },
-    /** Where a control sits, in the current picture's units, for About YAD to open from. */
-    spot(control: DOMRect): Way {
-      let x = control.left + control.width / 2
-      let y = control.top + control.height / 2
-      if (wide() && x < panel + H * 0.09) {
-        x = cam.x + cam.r * 0.5
-        y = cam.y - cam.r * 0.55
-      }
-      return [0, (x - cam.x) / cam.r, (cam.y - y) / cam.r, 0.09, 0.09, 0]
     },
     celebrate() {
       shine = -2.2

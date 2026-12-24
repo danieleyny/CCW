@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import { cookies } from "next/headers"
 import { YadFlow } from "@/components/yad/yad-flow"
-import { YAD_LIVE, YAD_NAME } from "@/content/training/yad"
+import { YAD_LIVE, YAD_NAME, yadLocationFrom } from "@/content/training/yad"
 import { validPreviewCookie, YAD_COOKIE } from "@/lib/yad-preview/access"
 import s from "./gate.module.css"
 
@@ -20,9 +20,9 @@ const ERRORS: Record<string, string> = {
   unavailable: "The preview is temporarily unavailable.",
 }
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  if (YAD_LIVE || validPreviewCookie((await cookies()).get(YAD_COOKIE)?.value)) return <YadFlow />
-  const { error } = await searchParams
+export default async function Page({ searchParams }: { searchParams: Promise<{ error?: string; train?: string }> }) {
+  const { error, train } = await searchParams
+  if (YAD_LIVE || validPreviewCookie((await cookies()).get(YAD_COOKIE)?.value)) return <YadFlow train={yadLocationFrom(train) ?? undefined} />
   return (
     <main className={s.gate}>
       <form action="/yad/unlock" method="post" className={s.card}>

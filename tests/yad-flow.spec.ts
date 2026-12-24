@@ -222,3 +222,22 @@ test("the page is public and can be found, and only our own page can send a requ
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/yad$/)
   expect((await request.post("/yad/request", { data: {}, headers: { origin: "https://elsewhere.example" } })).status()).toBe(403)
 })
+
+for (const reducedMotion of ["reduce", "no-preference"] as const) {
+  test(`quick taps inside About YAD all count (${reducedMotion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion })
+    const problems = await open(page)
+    await tap(page, "About YAD Tactical Academy")
+    for (const [tab, title] of [
+      ["Included", "It’s all in the price"],
+      ["Where", "Train where it suits you"],
+      ["The academy", "YAD Tactical Academy"],
+    ]) {
+      await tap(page, tab)
+      await expect(heading(page)).toHaveText(title)
+    }
+    await tap(page, "Back")
+    await expect(heading(page)).toHaveText("Your carry class, sorted.")
+    expect(problems).toEqual([])
+  })
+}

@@ -195,14 +195,6 @@ export const WAYS: Partial<Record<PictureName, Record<string, Way>>> = {
     longbranch: [0, -0.27, -0.2865, 0.0673, 0.0673, 1],
   },
   door: { def: [1, 0, -0.115, 0.115, 0.165, 1] },
-  academy: { def: [0, 0.83, 0.44, 0.0269, 0.0269, 2] },
-  gear: { def: [1, 0.445, -0.431, 0.105, 0.075, 1] },
-  map_ab: {
-    yours: [0, -0.56, 0.7135, 0.0673, 0.0673, 1],
-    fidi: [0, 0.03, 0.4135, 0.0673, 0.0673, 1],
-    midwood: [0, 0.42, 0.1935, 0.0673, 0.0673, 1],
-    longbranch: [0, -0.27, -0.2865, 0.0673, 0.0673, 1],
-  },
 }
 
 /** The plate above the front door, where their house number appears. */
