@@ -484,6 +484,7 @@
     .mkt2 .guide-hero-file circle { fill: var(--midnight); stroke: var(--cyan); stroke-width: 1.5; }
     .mkt2 .guide-hero-art-label { position: absolute; right: 60px; bottom: 29px; color: var(--light-soft); font-family: var(--mono); font-size: 9px; letter-spacing: .13em; text-transform: uppercase; }
     .mkt2 .breadcrumb { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 64px; color: var(--light-soft); font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+    .mkt2 .guide-hero .eyebrow { color: #f0cb7c; }
     .mkt2 .guide-hero-copy { position: relative; z-index: 1; max-width: 860px; }
     .mkt2 .guide-hero h2 { max-width: 840px; margin: 0; font-family: var(--display); font-size: clamp(46px,6vw,78px); font-weight: 500; line-height: 1.02; letter-spacing: -.06em; }
     .mkt2 .guide-hero-lede { max-width: 680px; margin: 26px 0 0; color: var(--light-soft); font-size: 18px; line-height: 1.55; }
@@ -521,8 +522,8 @@
     .mkt2 .related-card:hover, .mkt2 .related-card:focus-visible { transform: translateY(-5px) scale(1.006); }
     .mkt2 .related-card:hover::before, .mkt2 .related-card:focus-visible::before { transform: translate3d(4px,-2px,0); box-shadow: 6px 6px 0 rgba(7,17,31,.1); }
     .mkt2 .related-card:hover::after, .mkt2 .related-card:focus-visible::after { transform: scaleX(1.22); opacity: 1; }
-    .mkt2 .related-card .related-chip { display: inline-flex; align-items: center; gap: 6px; color: var(--electric); font-family: var(--mono); font-size: 10px; white-space: nowrap; }
-    .mkt2 .related-card .related-chip i { display: inline-block; width: 5px; height: 5px; flex: none; border-radius: 50%; background: currentColor; }
+    .mkt2 .related-card .related-chip { display: inline-flex; align-items: center; gap: 6px; margin-left: 92px; color: var(--electric); font-family: var(--mono); font-size: 10px; white-space: nowrap; }
+    .mkt2 .related-card .related-chip i { display: none; width: 5px; height: 5px; flex: none; border-radius: 50%; background: currentColor; }
     .mkt2 .related-card strong { display: block; margin-top: 40px; font-size: 18px; line-height: 1.2; }
 
     .mkt2 .eligibility-template { padding: 64px clamp(24px,5vw,64px) 72px; background: var(--midnight); color: var(--light); }
@@ -713,7 +714,7 @@
 
     @media (max-width: 1020px) {
       .mkt2 .desktop-nav { gap: 18px; }
-      .mkt2 .desktop-nav a:nth-last-child(-n+2) { display: none; }
+      .mkt2 .desktop-nav a:last-child { display: none; }
       .mkt2 .guides-head { grid-template-columns: 1fr 1fr; gap: 50px; }
       .mkt2 .footer-top { grid-template-columns: 1.2fr repeat(2, 1fr); }
       .mkt2 .footer-col:last-child { grid-column: 2; }

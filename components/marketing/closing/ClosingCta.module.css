@@ -6,7 +6,8 @@
 .content { max-width: 1248px; margin: 0 auto; }
 .eyebrow { margin: 0; color: var(--eyebrow-dark, #5FD4E0); font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; }
 .title { margin: 22px 0 0; color: var(--dark-ink, #F4F7F9); font-family: var(--display); font-size: clamp(64px, 6.1vw, 88px); font-weight: 500; letter-spacing: -.02em; line-height: 1; }
-.lede { max-width: 520px; margin: 26px 0 0; color: var(--dark-muted, #B4C0CA); font-size: 18px; line-height: 1.6; }
+/* .mkt2 p resets the top margin, so name the parent to win. */
+.content .lede { max-width: 520px; margin: 26px 0 0; color: var(--dark-muted, #B4C0CA); font-size: 18px; line-height: 1.6; }
 .ctaBlock { position: absolute; top: 250px; right: max(24px, calc((100% - 1248px) / 2 + 54px)); }
 .ctaLabel { margin: 0 0 14px; color: var(--dark-muted, #8A99A6); font-family: var(--mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; }
 .ctaSub { margin: 16px 0 0; color: var(--dark-muted, #8A99A6); font-family: var(--mono); font-size: 12px; }
@@ -42,7 +43,7 @@
 @keyframes chromeSweep { 0% { transform: translateX(-130%) skewX(-18deg); } 17%,100% { transform: translateX(230%) skewX(-18deg); } }
 @keyframes chromeOnce { from { transform: translateX(-130%) skewX(-18deg); } to { transform: translateX(230%) skewX(-18deg); } }
 
-@media (max-width: 899px) { .closing { min-height: 740px; padding: 64px 20px 56px; } .eyebrow { font-size: 11px; } .title { margin-top: 16px; font-size: 54px; line-height: 1.02; } .lede { margin-top: 18px; font-size: 16px; } .desktopOnly { display: none; } .mobileOnly { display: inline; } .ctaBlock { position: relative; top: auto; right: auto; margin-top: 140px; } .ctaLabel { margin-bottom: 12px; font-size: 10.5px; } .ctaSub { margin-top: 14px; font-size: 11.5px; } .btnChrome { height: 54px; padding: 0 24px; font-size: 16px; } .blobMid { bottom: -148px; width: 675px; height: 234px; filter: blur(13px); } .blobLeft { bottom: -108px; left: -54px; width: 342px; height: 189px; filter: blur(13px); } .blobRight { right: -54px; bottom: -112px; width: 342px; height: 189px; filter: blur(13px); } }
+@media (max-width: 899px) { .closing { min-height: 740px; padding: 64px 20px 56px; } .eyebrow { font-size: 11px; } .title { margin-top: 16px; font-size: 54px; line-height: 1.02; } .content .lede { margin-top: 18px; font-size: 16px; } .desktopOnly { display: none; } .mobileOnly { display: inline; } .ctaBlock { position: relative; top: auto; right: auto; margin-top: 140px; } .ctaLabel { margin-bottom: 12px; font-size: 10.5px; } .ctaSub { margin-top: 14px; font-size: 11.5px; } .btnChrome { height: 54px; padding: 0 24px; font-size: 16px; } .blobMid { bottom: -148px; width: 675px; height: 234px; filter: blur(13px); } .blobLeft { bottom: -108px; left: -54px; width: 342px; height: 189px; filter: blur(13px); } .blobRight { right: -54px; bottom: -112px; width: 342px; height: 189px; filter: blur(13px); } }
 @media (prefers-reduced-motion: reduce) { .blobMid, .blobLeft, .blobRight, .btnChrome, .btnChrome::before { animation: none; } }
 
 :global([data-theme]) .btnChrome { border-color: var(--cta-dark-bg); color: var(--cta-dark-ink) !important; background: var(--cta-dark-bg); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 14px 30px -18px var(--cta-dark-bg); animation: none; text-shadow: none; }

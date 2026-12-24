@@ -728,8 +728,6 @@ function Result({
             </p>
           ) : null}
 
-          {status === "likely" ? <NextSteps /> : null}
-          <AnswersTable answers={answers} onChange={onChange} />
         </div>
 
         <aside className={styles.resultSide}>
@@ -774,6 +772,7 @@ function Result({
                 <LeadForm
                   source="eligibility_quiz"
                   showBorough={false}
+                  showMessage={false}
                   submitLabel={
                     status === "review" ? "Request a confidential review" : "Start my application"
                   }
@@ -801,6 +800,21 @@ function Result({
             </>
           )}
         </aside>
+
+        {/* Below the form on a phone, so nothing stands between the result and the next step. */}
+        <div className={styles.resultMore}>
+          {/* Folded only when the form is the next step. */}
+          <details open={status !== "likely"}>
+            <summary>Your answers</summary>
+            <AnswersTable answers={answers} onChange={onChange} />
+          </details>
+          {status === "likely" ? (
+            <details>
+              <summary>What happens next</summary>
+              <NextSteps />
+            </details>
+          ) : null}
+        </div>
       </div>
       <p className={styles.disclaimer}>
         This is a service-fit result, not legal advice or a prediction of any NYPD decision.
