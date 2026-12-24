@@ -1,0 +1,734 @@
+/* Carry classes: the range. Phone first.
+ * Rules name .page first so the marketing frame's bare-tag rules don't win. */
+.page {
+  --navy: #14254a;
+  --night: #0a1327;
+  --gold: #f0cb7c;
+  --deep: #7d560d;
+  color: var(--navy);
+  font-family: var(--sans);
+}
+.page .wrap {
+  width: min(100% - 40px, 1060px);
+  margin-inline: auto;
+}
+.page .tag {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--gold);
+  font: 600 13px / 1 var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.page .tag::before {
+  content: "";
+  width: 26px;
+  height: 1.5px;
+  background: currentColor;
+}
+.page h1 {
+  margin: 12px 0 0;
+  color: #fff;
+  font: 500 clamp(38px, 5.4vw, 66px) / 1.03 var(--display);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.page .lede {
+  margin: 11px 0 0;
+  color: #dbe3f3;
+  font-size: clamp(17px, 1.6vw, 20px);
+  line-height: 1.45;
+}
+.page .crumbs {
+  position: absolute;
+  z-index: 5;
+  inset: 0 0 auto;
+}
+/* The shared breadcrumb sets its own ink colors inline, for light pages. */
+.page .crumbs :global(nav),
+.page .crumbs :global(nav) * {
+  color: #cfd9ea !important;
+}
+
+/* ── The range ────────────────────────────────────────────────────────────── */
+.page .range {
+  position: relative;
+  overflow: hidden;
+  overflow: clip;
+  padding-bottom: 52px;
+  background: var(--night);
+}
+.page .hall {
+  position: relative;
+  height: 716px;
+  overflow: hidden;
+  isolation: isolate;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+.page .hall:active {
+  cursor: grabbing;
+}
+.page .dark,
+.page .lit {
+  position: absolute;
+  inset: 0;
+  background: url("/classes/phone-dark.webp") 50% 0 / auto 100% no-repeat;
+}
+.page .lit {
+  background-image: url("/classes/phone-lit.webp");
+}
+/* Keeps the words clear of the ceiling, and lets the hall run into the page. */
+.page .hall::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(rgba(10, 19, 39, 0.94), rgba(10, 19, 39, 0.72) 21%, transparent 38%, transparent 84%, var(--night) 99%);
+  pointer-events: none;
+}
+.page .heading {
+  position: absolute;
+  z-index: 4;
+  inset: 0 0 auto;
+  width: min(100% - 40px, 1060px);
+  margin-inline: auto;
+  padding-top: 56px;
+  pointer-events: none;
+}
+.page .targets,
+.page .dust {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.page .dust {
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.page .target {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 320px;
+  aspect-ratio: 720 / 1081;
+  background: url("/classes/target.webp") 0 0 / 100% 100%;
+  transform-origin: 50% 3.4%;
+  cursor: pointer;
+  will-change: transform;
+}
+/* Before the script arrives there is one target, already at the front. */
+.page .hall:not([data-live]) .target {
+  left: calc(50% - 122px);
+  top: 200px;
+  width: 245px;
+}
+.page .hall:not([data-live]) .target:not(:first-child) {
+  display: none;
+}
+.page .shade {
+  position: absolute;
+  inset: 17.8% 0 0;
+  background: #050b1c;
+  opacity: 0;
+  pointer-events: none;
+}
+.page .label {
+  position: absolute;
+  z-index: 1;
+  inset: 79.6% 3% 1.5%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--navy);
+  font: 600 41px / 1 var(--display);
+  letter-spacing: -0.02em;
+  text-align: center;
+  white-space: nowrap;
+}
+.page .label small {
+  margin-top: 7px;
+  color: #6b4a08;
+  font: 600 18px / 1.2 var(--sans);
+  letter-spacing: 0;
+}
+/* Gold runs in through the rings when a target reaches the front. */
+.page .rings {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 18.4%;
+  width: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.page .rings circle {
+  fill: none;
+  stroke: #f3b93f;
+  stroke-width: 0.2;
+  opacity: 0;
+}
+.page .rings .bull {
+  fill: #ffcf5e;
+  stroke: none;
+  filter: drop-shadow(0 0 0.35px #ffb52e);
+}
+.page .target[data-hit] .rings circle {
+  animation: run 0.62s calc(var(--n) * 0.085s) ease-out;
+}
+.page .target[data-hit] .rings .bull {
+  opacity: 1;
+  animation: bull 0.7s 0.4s cubic-bezier(0.2, 1.7, 0.4, 1) backwards;
+}
+@keyframes run {
+  25% {
+    opacity: 1;
+  }
+}
+@keyframes bull {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+/* ── Choosing ─────────────────────────────────────────────────────────────── */
+.page .desk {
+  position: relative;
+  z-index: 5;
+  width: min(100% - 32px, 760px);
+  margin: -44px auto 0;
+}
+.page .pick {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--of, 4), 1fr);
+  padding: 5px;
+  border-radius: 17px;
+  background: rgba(8, 15, 33, 0.86);
+  box-shadow: inset 0 0 0 1.5px rgba(240, 203, 124, 0.6), 0 14px 26px -10px rgba(0, 0, 0, 0.7);
+}
+.page .pick::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc((100% - 10px) / var(--of, 4));
+  border-radius: 13px;
+  background: linear-gradient(100deg, #d8a43f, #f6dc97 50%, #cf9a35);
+  transform: translateX(calc(var(--at) * 100%));
+  transition: transform 0.5s cubic-bezier(0.25, 1.25, 0.4, 1);
+}
+.page .pick button {
+  position: relative;
+  min-height: 48px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  color: #fff;
+  font: 600 14.5px / 1.1 var(--sans);
+  cursor: pointer;
+  transition: color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+.page .pick button[aria-pressed="true"] {
+  color: var(--navy);
+}
+.page .pick button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.page .card {
+  display: grid;
+  gap: 18px;
+  margin-top: 12px;
+  padding: 22px 20px 20px;
+  border-radius: 22px;
+  background: linear-gradient(#fffdf6, #f9f0da);
+  box-shadow: 0 24px 40px -20px rgba(0, 0, 0, 0.8);
+}
+.page .slip {
+  animation: slip 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes slip {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.page .card h2 {
+  margin: 0;
+  color: var(--navy);
+  font: 500 clamp(28px, 3vw, 34px) / 1.08 var(--display);
+  letter-spacing: -0.015em;
+}
+.page .card p {
+  min-height: 3em;
+  margin: 8px 0 0;
+  color: #434e6b;
+  font-size: 16.5px;
+  line-height: 1.5;
+}
+.page .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 0 32px;
+  border-radius: 14px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.2s;
+}
+.page .btn:hover {
+  background: #26407c;
+}
+.page .btn:focus-visible {
+  outline: 3px solid #d8a43f;
+  outline-offset: 3px;
+}
+
+/* ── The 18 hours ─────────────────────────────────────────────────────────── */
+.page .course {
+  padding: 64px 0 68px;
+  background: radial-gradient(60% 40% at 20% 30%, #fff5dc, transparent), #edf1f7;
+}
+.page .title {
+  margin: 0;
+  color: var(--navy);
+  font: 500 clamp(33px, 4.4vw, 52px) / 1.05 var(--display);
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.page .sub {
+  max-width: 520px;
+  margin: 11px 0 0;
+  color: #475472;
+  font-size: 17.5px;
+  line-height: 1.5;
+}
+.page .hours {
+  display: grid;
+  gap: 34px;
+  margin-top: 40px;
+}
+.page .paper {
+  position: relative;
+  width: min(100%, 330px);
+  margin: 0 auto;
+  padding: 30px 22px 20px;
+  background: linear-gradient(115deg, #fffaf0, #f1e6cc);
+  box-shadow: 0 26px 40px -22px rgba(20, 37, 74, 0.6), 0 2px 5px rgba(20, 37, 74, 0.14);
+  rotate: -1.6deg;
+}
+/* Two brass clips. */
+.page .paper::before,
+.page .paper::after {
+  content: "";
+  position: absolute;
+  top: -13px;
+  left: 18%;
+  width: 34px;
+  height: 32px;
+  border-radius: 6px;
+  background: linear-gradient(130deg, #8f6420, #f3d58b 42%, #b9852f 70%, #7b5316);
+  box-shadow: 0 4px 6px rgba(60, 40, 10, 0.4), inset 0 1px 0 rgba(255, 246, 214, 0.8);
+}
+.page .paper::after {
+  left: auto;
+  right: 18%;
+}
+.page .paper svg {
+  display: block;
+  width: 100%;
+}
+.page .paper circle {
+  fill: none;
+  stroke-width: 3;
+  transform: rotate(var(--turn));
+}
+.page .classRing {
+  stroke: #1c3a75;
+}
+.page .rangeRing {
+  stroke: #dc9f2f;
+}
+.page .hours[data-live] .paper circle {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition:
+    stroke-dashoffset 0.7s cubic-bezier(0.3, 0.7, 0.2, 1),
+    opacity 0.15s;
+}
+.page .hours[data-live] .paper circle[data-on] {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+.page .total {
+  position: absolute;
+  left: 0;
+  right: 0;
+  /* The middle of the rings: the paper's top padding plus half their width. */
+  top: calc(30px + (100% - 30px - 60px) / 2);
+  margin: 0;
+  color: var(--navy);
+  text-align: center;
+  translate: 0 -50%;
+}
+.page .total b {
+  display: block;
+  font: 600 25px / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.page .key {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  height: 40px;
+  margin: 0;
+  align-items: flex-end;
+  color: var(--navy);
+  font-size: 15px;
+  font-weight: 600;
+}
+.page .key span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.page .key span::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #1c3a75;
+}
+.page .key span + span::before {
+  background: #dc9f2f;
+}
+.page .lessons {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.page .lessons li {
+  position: relative;
+  padding: 20px 20px 21px 24px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 12px 28px -18px rgba(20, 37, 74, 0.5);
+  overflow: hidden;
+}
+.page .lessons li::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: linear-gradient(#f0cb7c, #cf9a35);
+  transform-origin: 0 0;
+  transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.page .hours[data-live] .lessons li {
+  transition:
+    opacity 0.5s,
+    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.page .hours[data-live] .lessons li:not([data-on]) {
+  opacity: 0.5;
+  transform: translateX(18px);
+}
+.page .hours[data-live] .lessons li:not([data-on])::before {
+  transform: scaleY(0);
+}
+.page .lessons h3 {
+  margin: 0;
+  color: var(--navy);
+  font: 500 25px / 1.12 var(--display);
+  letter-spacing: -0.01em;
+}
+.page .lessons p {
+  margin: 7px 0 0;
+  color: #475472;
+  font-size: 16.5px;
+  line-height: 1.5;
+}
+
+/* ── What it costs ────────────────────────────────────────────────────────── */
+.page .cost {
+  padding: 66px 0 70px;
+  background: radial-gradient(70% 50% at 50% 0, rgba(240, 190, 100, 0.16), transparent), #101c38;
+}
+.page .cost .title {
+  color: #fff;
+}
+.page .cost .sub {
+  color: #cbd6ea;
+}
+.page .groups {
+  max-width: 460px;
+  margin-top: 26px;
+}
+.page .prices {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.page .prices li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 16px;
+  padding: 20px;
+  border-radius: 18px;
+  background: linear-gradient(115deg, #fffaf0, #f1e6cc);
+}
+.page .prices h3 {
+  margin: 0;
+  color: var(--navy);
+  font: 500 23px / 1.12 var(--display);
+  letter-spacing: -0.01em;
+}
+.page .prices p {
+  margin: 5px 0 0;
+  color: #4b4f63;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.page .prices b {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  color: var(--navy);
+  font: 500 38px / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  text-align: right;
+}
+.page .prices small {
+  display: block;
+  margin-top: 5px;
+  color: #6b4a08;
+  font: 600 13.5px / 1.2 var(--sans);
+  letter-spacing: 0;
+}
+.page .note {
+  margin: 18px 0 0;
+  color: #cbd6ea;
+  font-size: 15.5px;
+  line-height: 1.55;
+}
+.page .cost .btn {
+  margin-top: 24px;
+  background: linear-gradient(100deg, #d8a43f, #f2d489 50%, #cf9a35) 0 0 / 160% 100%;
+  color: var(--navy);
+  transition: background-position 0.4s;
+}
+.page .cost .btn:hover {
+  background-position: 100% 0;
+}
+
+/* ── Questions ────────────────────────────────────────────────────────────── */
+.page .faq {
+  padding: 62px 0 14px;
+}
+.page .faq details {
+  border-top: 1px solid #d9e0ec;
+}
+.page .faq details:first-of-type {
+  margin-top: 24px;
+}
+.page .faq details:last-of-type {
+  border-bottom: 1px solid #d9e0ec;
+}
+.page .faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 68px;
+  padding: 10px 0;
+  color: var(--navy);
+  font: 500 22px / 1.18 var(--display);
+  letter-spacing: -0.005em;
+  cursor: pointer;
+  list-style: none;
+}
+.page .faq summary::-webkit-details-marker {
+  display: none;
+}
+.page .faq summary::after {
+  content: "+";
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px #c9a55c;
+  color: var(--deep);
+  font: 500 22px / 1 var(--sans);
+}
+.page .faq details[open] summary::after {
+  content: "–";
+  background: var(--navy);
+  box-shadow: none;
+  color: var(--gold);
+}
+.page .faq summary:focus-visible {
+  outline: 3px solid #d8a43f;
+  outline-offset: 3px;
+}
+.page .faq details p {
+  max-width: 680px;
+  margin: 0;
+  padding: 2px 52px 22px 0;
+  color: #475472;
+  font-size: 16.5px;
+  line-height: 1.6;
+}
+
+/* The wide picture has a wider rail. carousel.ts switches at the same width. */
+@media (min-width: 520px) {
+  .page .dark {
+    background-image: url("/classes/wide-dark.webp");
+  }
+  .page .lit {
+    background-image: url("/classes/wide-lit.webp");
+  }
+}
+@media (min-width: 700px) {
+  .page .hall {
+    height: 800px;
+  }
+  .page .hall::after {
+    background:
+      linear-gradient(90deg, var(--night), transparent max(0px, calc(50% - 850px)), transparent min(100%, calc(50% + 850px)), var(--night)),
+      linear-gradient(rgba(10, 19, 39, 0.92), rgba(10, 19, 39, 0.6) 20%, transparent 36%, transparent 86%, var(--night) 99%);
+  }
+  .page .heading {
+    padding-top: 58px;
+    text-align: center;
+  }
+  .page .tag {
+    justify-content: center;
+  }
+  .page .target {
+    width: 360px;
+  }
+  .page .hall:not([data-live]) .target {
+    left: calc(50% - 142px);
+    top: 214px;
+    width: 284px;
+  }
+  .page .label {
+    font-size: 46px;
+  }
+  .page .label small {
+    font-size: 20px;
+  }
+  .page .desk {
+    margin-top: -62px;
+  }
+  .page .pick button {
+    min-height: 52px;
+    font-size: 16.5px;
+  }
+  .page .card {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 34px;
+    padding: 26px 30px;
+  }
+  .page .card p {
+    min-height: 0;
+  }
+  .page .prices {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .page .prices li {
+    display: block;
+    padding: 26px 24px 24px;
+  }
+  .page .prices b {
+    display: block;
+    margin-top: 22px;
+    font-size: 54px;
+    text-align: left;
+  }
+  .page .cost .btn {
+    display: inline-flex;
+  }
+}
+@media (min-width: 900px) {
+  .page .course {
+    padding: 96px 0 104px;
+  }
+  .page .hours {
+    grid-template-columns: 420px minmax(0, 1fr);
+    column-gap: 84px;
+    margin-top: 54px;
+  }
+  .page .paperWrap {
+    position: sticky;
+    top: 130px;
+    align-self: start;
+  }
+  .page .paper {
+    width: 420px;
+    padding: 38px 32px 24px;
+  }
+  .page .total {
+    top: calc(38px + (100% - 38px - 64px) / 2);
+  }
+  .page .total b {
+    font-size: 33px;
+  }
+  .page .lessons {
+    gap: 22px;
+    padding: 8vh 0 10vh;
+  }
+  .page .lessons li {
+    padding: 34px 36px 36px 40px;
+  }
+  .page .lessons h3 {
+    font-size: 32px;
+  }
+  .page .lessons p {
+    font-size: 18px;
+  }
+  .page .cost {
+    padding: 96px 0 100px;
+  }
+  .page .faq {
+    padding-top: 90px;
+  }
+  .page .faq summary {
+    font-size: 26px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page .slip,
+  .page .target[data-hit] .rings circle,
+  .page .target[data-hit] .rings .bull {
+    animation: none;
+  }
+  .page .pick::before {
+    transition: none;
+  }
+}

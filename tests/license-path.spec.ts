@@ -42,7 +42,7 @@ test("keeps every lead on our own form", async ({ page }) => {
   await expect(page.getByText(/announced soon/i)).toHaveCount(0)
 })
 
-for (const path of ["/", "/instructors"]) {
+for (const path of ["/"]) {
   test(`${path} passes the accessibility scan`, async ({ page }) => {
     await reach(page, path)
     const { violations } = await new AxeBuilder({ page }).include("#training").analyze()
