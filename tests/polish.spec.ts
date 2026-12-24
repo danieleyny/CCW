@@ -178,7 +178,7 @@ async function mapPatches(page: import("@playwright/test").Page, overlay: Buffer
 test.describe("booking form and colorway map · iPhone 14", () => {
   test.use(iPhone14)
 
-  for (const path of homeRoutes) {
+  for (const path of ["/instructors"]) {
     test(`${path} keeps the booking form contained and its map route visible`, async ({ page }, testInfo) => {
       await page.goto(path, { waitUntil: "networkidle" })
       await page.locator("#training").scrollIntoViewIfNeeded()

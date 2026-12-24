@@ -77,7 +77,7 @@ export function WelcomeCard({
             <GraduationCap className="mt-0.5 size-4 shrink-0 text-brass" />
           )}
           <span>
-            {trainingHandled ? "Your training date is on file." : <>Plan your training. <Link className="underline" href="#training-options">Find me an instructor</Link> or <Link className="underline" href="/#training">see upcoming classes</Link>.</>}
+            {trainingHandled ? "Your training date is on file." : <>Plan your training. <Link className="underline" href="#training-options">Find me an instructor</Link> or <Link className="underline" href="/#training">see classes near you</Link>.</>}
           </span>
         </li>
         )}

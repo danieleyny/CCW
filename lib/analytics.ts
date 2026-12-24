@@ -47,6 +47,7 @@ export type ConversionEvent =
   | "training_interest_view"
   | "training_interest_submit"
   | "training_interest_success"
+  | "yad_promo_clicked" // from the license path on our own pages
   | "yad_viewed" // the YAD class finder opened
   | "yad_place" // where they want to carry
   | "yad_home" // whether they live there

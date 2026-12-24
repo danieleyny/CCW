@@ -90,6 +90,10 @@ export function startFlow(root: HTMLElement): () => void {
 
   const empty: Answers = { place: null, lives: null, need: null, group: null, location: null, address: null }
   const answers: Answers = { ...empty }
+  // Our own pages link here with the location already picked. It answers that
+  // question once: after "Change" they are asked like anyone else.
+  const asked = new URLSearchParams(location.search).get("train")
+  let picked = YAD_LOCATIONS.find((value) => value === asked && YAD_LOCATION[value].enabled) ?? null
   let spot: Way = [0, 0, 0, 0.09, 0.09, 0]
   let sending = false
 
@@ -140,6 +144,7 @@ export function startFlow(root: HTMLElement): () => void {
   }
   function mayNeed(step: Step): PictureName[] {
     const place = answers.place
+    const where: PictureName = picked ? (picked === "yours" ? "door" : LOCATION_PICTURE[picked]) : "map"
     switch (step) {
       case "land":
         return ["where"]
@@ -148,9 +153,9 @@ export function startFlow(root: HTMLElement): () => void {
       case "live":
         return [`need_${place ?? "nyc"}`]
       case "kind":
-        return ["group", "map"]
+        return ["group", where]
       case "many":
-        return ["map"]
+        return [where]
       case "site":
         return ["manhattan", "brooklyn", "shore", "door"]
       case "addr":
@@ -245,6 +250,13 @@ export function startFlow(root: HTMLElement): () => void {
     },
   })
 
+  function askWhere() {
+    if (!picked) return forward("site")
+    answers.location = picked
+    picked = null
+    forward(answers.location === "yours" ? "addr" : "form")
+  }
+
   // ── Questions ──────────────────────────────────────────────────────────────
   function options<T extends string>(box: string, list: Option<T>[], current: T | null, choose: (value: T) => void) {
     const text = (tag: string, value: string) => Object.assign(document.createElement(tag), { textContent: value })
@@ -317,7 +329,8 @@ export function startFlow(root: HTMLElement): () => void {
           answers.need = need
           if (need !== "first") answers.group = null
           track("yad_need", { need })
-          forward(need === "first" ? "many" : "site")
+          if (need === "first") forward("many")
+          else askWhere()
         },
       )
     },
@@ -334,7 +347,7 @@ export function startFlow(root: HTMLElement): () => void {
       options("#yad-many", list, answers.group, (group) => {
         answers.group = group
         track("yad_group", { group })
-        forward("site")
+        askWhere()
       })
     },
     site() {
