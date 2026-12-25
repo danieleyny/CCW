@@ -120,7 +120,7 @@ export function Case({ ref, have, all, saved }: { ref: Ref<CaseHandle>; have: st
                 top: `${top}%`,
                 width: `${width}%`,
                 height: `${height}%`,
-                clipPath: `polygon(${clip})`,
+                clipPath: clip,
                 backgroundSize: `${10000 / width}% ${10000 / height}%`,
                 backgroundPosition: `${(left / (100 - width)) * 100}% ${(top / (100 - height)) * 100}%`,
               }}
