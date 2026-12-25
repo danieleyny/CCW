@@ -112,6 +112,15 @@ export const AGREEMENTS = [
   },
 ] as const
 
+/**
+ * The consent affirmed when adopting a signature for the concierge engagement.
+ * It is printed by the signature line and saved with the signature; it records that
+ * the captured signature is theirs and is being applied to that set. The applicant
+ * files their own NYPD application — this signature never authorizes us to file.
+ */
+export const AGREEMENTS_CONSENT =
+  "I have read the engagement agreements above and I sign them electronically. I adopt this signature as my own; it has the same legal effect as a handwritten one. I understand I file my own NYPD application and that Gun License NYC prepares and organizes it but does not file for me or represent me."
+
 export type AgreementKind = (typeof AGREEMENTS)[number]["kind"]
 
 export type Agreement = (typeof AGREEMENTS)[number]

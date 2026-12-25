@@ -24,6 +24,7 @@ import type { BrandKey } from "@/config/brands"
 import { hasPaidPackage } from "@/lib/packages"
 import { isFirearmAppHost } from "@/lib/firearm-site"
 import { guardCheckoutRedirect } from "@/lib/armed-guard/checkout-routing"
+import { BackToAgreements } from "@/components/portal/signing-desk/BackToAgreements"
 import { GuardCheckoutRedirect } from "@/components/portal/armed-guard/guard-checkout-redirect"
 
 export default async function PortalLayout({
@@ -57,8 +58,15 @@ export default async function PortalLayout({
   const locked = !myCase || !(await portalOpen(myCase.id, myCase.stage))
   const lockRedirect = myCase && locked ? lockedRedirect(pathname, myCase.application_type) : null
   if (lockRedirect) redirect(lockRedirect)
-  // No menu, bell or tabs: a checkout, not a portal.
-  const bare = guardCheckoutMode || locked
+  // The first signing comes before the menu too. Someone who has signed before,
+  // and is asked again because the wording changed, keeps their menu.
+  let unsigned = false
+  if (myCase && !locked && !guardEnrollment && myCase.service_mode === "concierge" && myCase.brand !== "fl") {
+    const { data, error } = await supabase.from("case_agreements").select("kind").eq("case_id", myCase.id).limit(1)
+    unsigned = !error && !data.length
+  }
+  // No menu, bell or tabs: one thing to do, not a portal.
+  const bare = guardCheckoutMode || locked || unsigned
   if (myCase && !bare) {
     const onboardingRedirect = await resolveOnboardingRedirect(pathname, myCase)
     if (onboardingRedirect) redirect(onboardingRedirect)
@@ -112,6 +120,7 @@ export default async function PortalLayout({
           <BrandLogo href={guardCheckoutMode || guardWorkspaceMode ? "/portal/armed-guard" : locked ? paymentHome(myCase?.application_type ?? null) : "/portal"} tone="ink" size="sm" accessibleLabel={null} />
           <div className="portal-v2-header-actions flex shrink-0 items-center gap-1.5 sm:gap-2">
             {bare ? <>
+              {unsigned && <BackToAgreements />}
               <span className="text-xs sm:text-sm"><span className="hidden sm:inline">Questions? </span><Link href="/contact" className="font-semibold underline">Contact us</Link></span>
               <UserAvatar name={profile.full_name} avatar={avatar} size={32} />
               <AccountActions signOutOnly signOutLabel={t.common.signOut} />

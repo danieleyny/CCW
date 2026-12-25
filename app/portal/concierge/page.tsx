@@ -14,7 +14,7 @@ import { evaluatePreFilingGate } from "@/lib/qa-gate"
 import { sendMessage } from "@/app/portal/actions"
 import { ScrollToTop } from "@/components/shared/scroll-to-top"
 import { DeepLinkHighlight } from "@/components/portal/concierge/deep-link-highlight"
-import { AgreementsGate } from "@/components/portal/concierge/agreements-gate"
+import { SigningDesk } from "@/components/portal/signing-desk/SigningDesk"
 import { BookCall } from "@/components/portal/concierge/book-call"
 import { DocumentVault } from "@/components/portal/concierge/document-vault"
 import { ReviewAndFile } from "@/components/portal/concierge/review-and-file"
@@ -63,7 +63,7 @@ export default async function ConciergeHome() {
 
   const onboarding = await loadConciergeOnboarding(supabase, myCase.id)
   if (!onboarding.agreementsSigned) {
-    return <AgreementsGate defaultName={myCase.client.full_name} />
+    return <SigningDesk caseId={myCase.id} defaultName={myCase.client.full_name} />
   }
 
   const stage = myCase.stage as CaseStageKey

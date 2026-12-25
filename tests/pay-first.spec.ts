@@ -63,17 +63,17 @@ test("paying opens the portal, and an unmarked concierge payment no longer loops
   await page.goto("/portal")
   expect(here(page)).toBe("/portal/concierge")
   expect((await (await fetch(DB)).json()).cases[0].service_mode).toBe("concierge")
-  await expect(menus(page).first()).toBeAttached()
+  await expect(page.getByText("Page 1 of 6")).toBeVisible()
 })
 
-test("a full access code opens the portal straight away, menu included", async ({ page }) => {
+test("a full access code opens the portal straight away", async ({ page }) => {
   await start(page)
   await page.goto("/portal/enroll")
   await page.getByRole("button", { name: /access code/i }).click()
   await page.getByPlaceholder(/access code/i).fill("letmein")
   await page.getByRole("button", { name: "Apply" }).click()
   await page.waitForURL("**/portal/concierge")
-  await expect(menus(page).first()).toBeAttached()
+  await expect(page.getByText("Page 1 of 6")).toBeVisible()
 })
 
 test("employer-covered and already-running cases are not shut out", async ({ page }) => {
