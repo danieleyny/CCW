@@ -33,6 +33,13 @@ createServer(async (req, res) => {
     return send(200, tables)
   }
   if (url.pathname === "/auth/v1/user") return req.headers.authorization?.startsWith("Bearer ey") ? send(200, USER) : send(401, { message: "signed out" })
+  // Any password opens an account or signs in, except this one.
+  if (["/auth/v1/signup", "/auth/v1/token"].includes(url.pathname)) {
+    if (JSON.parse(body).password === "the-wrong-key") return send(400, { error_code: "invalid_credentials", msg: "Invalid login credentials" })
+    const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url")
+    const access_token = `${part({ alg: "HS256", typ: "JWT" })}.${part({ sub: USER.id, exp: 4102444800, role: "authenticated" })}.c2ln`
+    return send(200, { access_token, refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: 4102444800, user: USER })
+  }
   if (url.pathname.startsWith("/rest/v1/rpc/")) return send(200, "claimed")
   if (!url.pathname.startsWith("/rest/v1/")) return send(404, {})
 
