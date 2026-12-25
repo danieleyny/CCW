@@ -1,934 +1,481 @@
-"use client";
+"use client"
 
-import Link from "next/link";
-import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpenCheck,
-  Check,
-  ExternalLink,
-  Info,
-  ShieldCheck,
-} from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { LeadForm } from "@/components/marketing/lead-form";
-import { FACTS } from "@/content/facts";
-import { trackEvent } from "@/lib/analytics";
-import { useBrand } from "@/components/brand/brand-provider";
-import type { BrandKey } from "@/config/brands";
-import { eligibilityKey } from "@/lib/eligibility/saved";
-import { ELIGIBILITY_ART, type EligibilityArt } from "./eligibility/art";
-import { EligibilityStage, useEligibilityParticles } from "./eligibility/stage";
-import styles from "./eligibility/eligibility.module.css";
+import Link from "next/link"
+import { ArrowLeft, ExternalLink } from "lucide-react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { useBrand } from "@/components/brand/brand-provider"
+import { FACTS } from "@/content/facts"
+import { trackEvent } from "@/lib/analytics"
+import { getStatus, normalizeAnswers, QUESTIONS, type Answer, type Question } from "@/lib/eligibility/questions"
+import { eligibilityKey } from "@/lib/eligibility/saved"
+import { Certificate } from "./eligibility/Certificate"
+import { BOLTS, Door } from "./eligibility/door"
+import { LicenseForm, type Name } from "./eligibility/LicenseForm"
+import { Sparks } from "./eligibility/sparks"
+import styles from "./eligibility/eligibility.module.css"
 
-type Explain = { headline: string; body: string; factKey: keyof typeof FACTS };
-type Answer = {
-  value: string;
-  label: string;
-  desc: string;
-  flag?: "ineligible" | "review";
-  track?: string;
-  explain?: Explain;
-};
-type Question = {
-  key: string;
-  rail: string;
-  prompt: string;
-  help: string;
-  hue: string;
-  whyTitle: string;
-  why: string;
-  art: EligibilityArt;
-  options: Answer[];
-};
-type QuizStatus = "likely" | "review" | "ineligible";
+type Answers = Record<string, Answer>
+/** shut: answering. opening: the door is swinging. open: the license is out. */
+type Vault = "shut" | "opening" | "open"
 
-const QUESTIONS: Question[] = [
-  {
-    key: "age",
-    rail: "Age",
-    prompt: "Are you 21 years of age or older?",
-    help: "Choose the closest answer. You can clarify anything during intake.",
-    hue: "#CFDAF2",
-    whyTitle: "Why we ask",
-    why: "New York requires every handgun-license applicant to be at least 21.",
-    art: "age",
-    options: [
-      { value: "yes", label: "Yes, I'm 21 or older", desc: "You meet the age requirement." },
-      {
-        value: "no",
-        label: "No, I'm under 21",
-        desc: "There isn’t a version of the application for under-21s.",
-        flag: "ineligible",
-        explain: {
-          headline: "You must be 21 to apply",
-          body: "New York requires handgun-license applicants to be at least 21 years old, and there isn't a version of the application for someone younger. This one's simply a matter of time — reach back out when you're eligible and we'll be ready to help.",
-          factKey: "age",
-        },
-      },
-    ],
-  },
-  {
-    key: "location",
-    rail: "Location",
-    prompt: "Where are you based?",
-    help: "This tells us which license track fits you.",
-    hue: "#D6DCF3",
-    whyTitle: "Why we ask",
-    why: "Residents, NYC business owners and Special Carry applicants follow different tracks.",
-    art: "location",
-    options: [
-      {
-        value: "resident",
-        label: "I live in one of the five boroughs",
-        desc: "Manhattan, Brooklyn, Queens, the Bronx or Staten Island.",
-        track: "resident",
-      },
-      {
-        value: "business",
-        label: "I own or run a business in NYC",
-        desc: "Your business is based in the city, even if you live elsewhere.",
-        track: "business",
-      },
-      {
-        value: "non_resident",
-        label: "I live outside NYC (Special Carry)",
-        desc: "You live elsewhere in New York and hold a county license.",
-        track: "non_resident",
-      },
-    ],
-  },
-  {
-    key: "training",
-    rail: "Training",
-    prompt: "Have you completed the 16 + 2 hour CCIA training?",
-    help: "16 hours in the classroom plus 2 hours of live-fire.",
-    hue: "#DDD8F1",
-    whyTitle: "Good to know",
-    why: "Your training certificate must be dated within 6 months of when you file.",
-    art: "training",
-    options: [
-      {
-        value: "done",
-        label: "Yes, I’ve completed it",
-        desc: "Keep your certificate handy for the file.",
-      },
-      {
-        value: "planning",
-        label: "I’m planning to",
-        desc: "You already know where you’ll take it.",
-      },
-      {
-        value: "not_yet",
-        label: "Not yet, I’ll need a class",
-        desc: "We can help you book one.",
-      },
-    ],
-  },
-  {
-    key: "convictions",
-    rail: "Record",
-    prompt: "Do you have any felony or disqualifying convictions?",
-    help: "Choose the closest answer. You can clarify anything during intake.",
-    hue: "#E4D9EE",
-    whyTitle: "Why we ask",
-    why: "Some convictions can affect an application. Whether yours does is a legal question.",
-    art: "record",
-    options: [
-      {
-        value: "none",
-        label: "No, nothing that disqualifies me",
-        desc: "No felony or “serious offense” convictions.",
-      },
-      {
-        value: "yes",
-        label: "Yes, I have a conviction",
-        desc: "We’ll connect you with a confidential attorney review.",
-        flag: "review",
-        explain: {
-          headline: "This is a question for a lawyer",
-          body: "A felony or “serious offense” conviction can affect a handgun-license application — but whether a specific record actually disqualifies you is a legal judgment, and only a New York-licensed attorney can make it for your situation. This isn't a denial, and we won't guess. We can't give legal advice; we can connect you with someone who can, confidentially.",
-          factKey: "disqualifyingConvictions",
-        },
-      },
-    ],
-  },
-  {
-    key: "history",
-    rail: "History",
-    prompt: "Any disqualifying mental-health or restraining-order history?",
-    help: "Choose the closest answer. You can clarify anything during intake.",
-    hue: "#EBDCE6",
-    whyTitle: "Why we ask",
-    why: "Certain history can affect eligibility. A licensed attorney can tell you if yours does.",
-    art: "history",
-    options: [
-      { value: "none", label: "No, none that applies", desc: "No history of this kind." },
-      {
-        value: "yes",
-        label: "Yes, I have history to discuss",
-        desc: "We’ll connect you with a confidential attorney review.",
-        flag: "review",
-        explain: {
-          headline: "Let's talk this through first",
-          body: "Certain mental-health or restraining-order history can affect eligibility. Whether yours does is a legal question we aren't allowed to answer — a licensed attorney can. This isn't a decision; it's a reason to review your options confidentially before you spend a dollar.",
-          factKey: "mentalHealthCriteria",
-        },
-      },
-    ],
-  },
-  {
-    key: "storage",
-    rail: "Storage",
-    prompt: "Do you have a gun safe for secure storage?",
-    help: "Photos of your safe, door open and closed, are part of the application.",
-    hue: "#F1E2CB",
-    whyTitle: "Good to know",
-    why: "New York sets safe-storage rules you must follow once licensed.",
-    art: "storage",
-    options: [
-      { value: "yes", label: "Yes, I have a safe", desc: "You’re ready for the storage photos." },
-      { value: "will", label: "Not yet, I’ll get one", desc: "You’ll need it before you file." },
-    ],
-  },
-];
+const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six"]
+const progress = (back: number) =>
+  back === 0
+    ? "Six bolts, six questions."
+    : back === BOLTS - 1
+      ? "One bolt left."
+      : `${COUNT[back]} ${back === 1 ? "bolt" : "bolts"} back, ${COUNT[BOLTS - back].toLowerCase()} to go.`
 
-function normalizeAnswers(saved: Record<string, { value?: string }>): Record<string, Answer> {
-  const normalized: Record<string, Answer> = {};
-  for (const question of QUESTIONS) {
-    const value = saved[question.key]?.value;
-    const answer = question.options.find((option) => option.value === value);
-    if (answer) normalized[question.key] = answer;
-  }
-  return normalized;
+const TRACKS: Record<string, string> = {
+  resident: "NYC resident",
+  business: "NYC business owner",
+  non_resident: "Special Carry",
 }
 
-function getStatus(answers: Record<string, Answer>): QuizStatus {
-  return Object.values(answers).find((answer) => answer.flag)?.flag ?? "likely";
-}
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
+/**
+ * Six questions, six bolts. Each answer draws one back, and after the last the
+ * vault opens on a blank license that fills in as the visitor types their name.
+ */
 export function EligibilityExperience() {
-  const { key: brandKey } = useBrand();
-  const storageKey = eligibilityKey(brandKey);
-  const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, Answer>>({});
-  const [done, setDone] = useState(false);
-  const [selectedValue, setSelectedValue] = useState<string | null>(null);
-  const [exiting, setExiting] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const busyRef = useRef(false);
-  const timersRef = useRef<number[]>([]);
+  const { key: brandKey } = useBrand()
+  const storageKey = eligibilityKey(brandKey)
+  const [step, setStep] = useState(0)
+  const [answers, setAnswers] = useState<Answers>({})
+  const [done, setDone] = useState(false)
+  const [vault, setVault] = useState<Vault>("shut")
+  const [picked, setPicked] = useState<string | null>(null)
+  /** Bolts drawn back, as counted on the hub of the wheel. */
+  const [back, setBack] = useState(0)
+  const [leaving, setLeaving] = useState(false)
+  const [name, setName] = useState<Name>({ first: "", last: "" })
+  const [writing, setWriting] = useState<keyof Name | null>(null)
+  /** A phone's keyboard is up while they type their name. */
+  const [keyboard, setKeyboard] = useState(false)
+
+  const busy = useRef(false)
+  const visit = useRef(0)
+  const door = useRef<Door | null>(null)
+  const sparks = useRef<Sparks | null>(null)
+  const doorCanvas = useRef<HTMLCanvasElement>(null)
+  const sparkCanvas = useRef<HTMLCanvasElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const license = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReducedMotion(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
+    const trips = visit
+    const glitter = new Sparks(sparkCanvas.current!)
+    const canvas = doorCanvas.current!
+    const engine = new Door(canvas, (x, y) => {
+      const box = canvas.getBoundingClientRect()
+      glitter.burst(box.left + x * box.width, box.top + y * box.height, 20, 190)
+    })
+    sparks.current = glitter
+    door.current = engine
+    // Without its pictures the page still works; a still of the shut door stays up.
+    engine.load().catch(() => {})
+    return () => {
+      trips.current++
+      engine.stop()
+      glitter.stop()
+    }
+  }, [])
 
+  // Pick up where they left off.
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(storageKey);
-      if (!raw) return;
-      const saved = JSON.parse(raw) as {
-        step?: number;
-        answers?: Record<string, { value?: string }>;
-        done?: boolean;
-      };
-      const restoredStep =
-        typeof saved.step === "number"
-          ? Math.min(Math.max(saved.step, 0), QUESTIONS.length - 1)
-          : 0;
-      const restoredAnswers = saved.answers ? normalizeAnswers(saved.answers) : {};
+      const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null") as {
+        step?: number
+        answers?: Record<string, { value?: string }>
+        done?: boolean
+      } | null
+      if (!saved) return
+      const at = Math.min(Math.max(Math.trunc(Number(saved.step) || 0), 0), QUESTIONS.length - 1)
+      const kept = normalizeAnswers(saved.answers ?? {})
+      const finished = Boolean(saved.done)
+      const opened = finished && getStatus(kept) === "likely"
       /* eslint-disable react-hooks/set-state-in-effect -- one-time restore from localStorage */
-      setStep(restoredStep);
-      setAnswers(restoredAnswers);
-      setDone(Boolean(saved.done));
-      setSelectedValue(restoredAnswers[QUESTIONS[restoredStep].key]?.value ?? null);
+      setStep(at)
+      setAnswers(kept)
+      setDone(finished)
+      setPicked(finished ? null : (kept[QUESTIONS[at].key]?.value ?? null))
+      setVault(opened ? "open" : "shut")
+      setBack(opened ? BOLTS : at)
       /* eslint-enable react-hooks/set-state-in-effect */
+      door.current?.set(opened ? BOLTS : at, true)
     } catch {
-      // Persistence is best-effort; malformed or blocked storage starts fresh.
+      // Nothing saved, or storage is blocked: start fresh.
     }
-  }, [storageKey]);
+  }, [storageKey])
 
-  useEffect(
-    () => () => {
-      for (const timer of timersRef.current) window.clearTimeout(timer);
-    },
-    [],
-  );
-
-  function schedule(callback: () => void, delay: number) {
-    const timer = window.setTimeout(callback, delay);
-    timersRef.current.push(timer);
-  }
-
-  function persist(next: { step: number; answers: Record<string, Answer>; done: boolean }) {
+  function save(next: { step: number; answers: Answers; done: boolean }) {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
+      localStorage.setItem(storageKey, JSON.stringify(next))
     } catch {
-      // localStorage may be unavailable in a private browsing session.
+      // Storage may be blocked in a private window.
     }
   }
 
-  const question = QUESTIONS[step];
-  const status = done ? getStatus(answers) : null;
-  const hue = status
-    ? status === "likely"
-      ? "#D9E8DF"
-      : status === "review"
-        ? "#F3E3C2"
-        : "#E1E5EC"
-    : question.hue;
+  /** After a change of screen, keyboards and screen readers start at the new heading. */
+  function settle() {
+    requestAnimationFrame(() => {
+      heading.current?.focus({ preventScroll: true })
+      if (scrollY > 60) scrollTo({ top: 0, behavior: still() ? "auto" : "smooth" })
+    })
+  }
 
-  function finishTransition(callback: () => void, selectionDelay = 0) {
-    const leave = () => {
-      if (reducedMotion) {
-        callback();
-        setExiting(false);
-        busyRef.current = false;
-        return;
+  async function choose(option: Answer) {
+    if (busy.current) return
+    busy.current = true
+    const mine = visit.current
+    const quick = still()
+    const question = QUESTIONS[step]
+    if (Object.keys(answers).length === 0) trackEvent("eligibility_start")
+    const next = { ...answers, [question.key]: option }
+    const last = step === QUESTIONS.length - 1
+    // A flag ends the check at once.
+    const finished = last || Boolean(option.flag)
+    const status = finished ? getStatus(next) : "likely"
+    setPicked(option.value)
+    save({ step: finished ? step : step + 1, answers: next, done: finished })
+    if (finished) trackEvent("eligibility_complete")
+
+    if (!option.flag) {
+      door.current?.set(step + 1, quick)
+      setBack(step + 1)
+    }
+    if (!finished) void door.current?.preload().catch(() => {})
+    if (!quick) {
+      await wait(option.flag ? 260 : 400)
+      setLeaving(true)
+      await wait(220)
+    }
+    if (mine !== visit.current) return
+
+    setAnswers(next)
+    if (finished && status === "likely") {
+      if (!quick) {
+        scrollTo({ top: 0, behavior: "smooth" })
+        setVault("opening")
+        await door.current?.open().catch(() => {})
+        if (mine !== visit.current) return
+        const box = doorCanvas.current!.getBoundingClientRect()
+        sparks.current?.burst(box.left + box.width / 2, box.top + box.height / 2, 90, 520, 1.3)
       }
-      setExiting(true);
-      schedule(() => {
-        callback();
-        setExiting(false);
-        busyRef.current = false;
-      }, 220);
-    };
-    if (selectionDelay > 0 && !reducedMotion) schedule(leave, selectionDelay);
-    else leave();
-  }
-
-  function commitChoice(option: Answer) {
-    if (Object.keys(answers).length === 0) trackEvent("eligibility_start");
-    const nextAnswers = { ...answers, [question.key]: option };
-
-    if (option.flag) {
-      setAnswers(nextAnswers);
-      setDone(true);
-      trackEvent("eligibility_complete");
-      persist({ step, answers: nextAnswers, done: true });
-      return;
+      setVault("open")
+      if (!quick) await wait(420)
+      if (mine !== visit.current) return
     }
-
-    const last = step >= QUESTIONS.length - 1;
-    const nextStep = last ? step : step + 1;
-    setAnswers(nextAnswers);
-    setDone(last);
-    if (last) trackEvent("eligibility_complete");
+    if (finished) setDone(true)
     else {
-      setStep(nextStep);
-      setSelectedValue(nextAnswers[QUESTIONS[nextStep].key]?.value ?? null);
+      setStep(step + 1)
+      setPicked(next[QUESTIONS[step + 1].key]?.value ?? null)
     }
-    persist({ step: nextStep, answers: nextAnswers, done: last });
+    setLeaving(false)
+    busy.current = false
+    settle()
   }
 
-  function selectOption(
-    index: number,
-    element?: Element | null,
-    burst?: (el: Element | null, n?: number) => void,
-  ) {
-    if (busyRef.current) return;
-    const option = question.options[index];
-    if (!option) return;
-    busyRef.current = true;
-    setSelectedValue(option.value);
-    burst?.(element ?? null, 22);
-    finishTransition(() => commitChoice(option), 420);
-  }
-
-  function goToStep(nextStep: number) {
-    if (busyRef.current || (nextStep === step && !done)) return;
-    busyRef.current = true;
-    finishTransition(() => {
-      setStep(nextStep);
-      setDone(false);
-      setSelectedValue(answers[QUESTIONS[nextStep].key]?.value ?? null);
-      persist({ step: nextStep, answers, done: false });
-    });
-  }
-
-  function goBack() {
-    if (step > 0) goToStep(step - 1);
+  async function goTo(target: number) {
+    if (busy.current) return
+    busy.current = true
+    const mine = visit.current
+    if (!still()) {
+      setLeaving(true)
+      await wait(220)
+      if (mine !== visit.current) return
+    }
+    door.current?.shut()
+    door.current?.set(target, still())
+    setBack(target)
+    setVault("shut")
+    setStep(target)
+    setDone(false)
+    setPicked(answers[QUESTIONS[target].key]?.value ?? null)
+    save({ step: target, answers, done: false })
+    setLeaving(false)
+    busy.current = false
+    settle()
   }
 
   function reset() {
     try {
-      localStorage.removeItem(storageKey);
+      localStorage.removeItem(storageKey)
     } catch {
-      // Ignore blocked storage.
+      // Storage is blocked.
     }
-    setAnswers({});
-    setStep(0);
-    setDone(false);
-    setSelectedValue(null);
-    busyRef.current = false;
-    window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+    door.current?.shut()
+    door.current?.set(0, still())
+    setBack(0)
+    setVault("shut")
+    setAnswers({})
+    setName({ first: "", last: "" })
+    setStep(0)
+    setDone(false)
+    setPicked(null)
+    settle()
   }
 
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target;
-      if (
-        done ||
-        (target instanceof Element &&
-          target.closest("input, textarea, select, [contenteditable='true']")) ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey
-      ) {
-        return;
-      }
-
-      const key = event.key.toLowerCase();
-      const letterIndex = "abc".indexOf(key);
-      const numberIndex = "123".indexOf(key);
-      const index = letterIndex >= 0 ? letterIndex : numberIndex;
-      if (index >= 0 && index < question.options.length) {
-        event.preventDefault();
-        const option = document.querySelectorAll<HTMLButtonElement>("[data-eligibility-option]")[
-          index
-        ];
-        option?.click();
+    const onKey = (event: KeyboardEvent) => {
+      if (done || event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable='true']")) return
+      const key = event.key.toLowerCase()
+      const index = key.length === 1 ? Math.max("abc".indexOf(key), "123".indexOf(key)) : -1
+      const option = QUESTIONS[step].options[index]
+      if (option) {
+        event.preventDefault()
+        void choose(option)
       } else if (event.key === "Backspace" && step > 0) {
-        event.preventDefault();
-        goBack();
+        event.preventDefault()
+        void goTo(step - 1)
       }
-    };
+    }
+    addEventListener("keydown", onKey)
+    return () => removeEventListener("keydown", onKey)
+  })
 
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  });
+  // On a phone, keep the license in view: rest the name fields just above the keyboard.
+  useEffect(() => {
+    const view = window.visualViewport
+    if (!writing || !view || innerWidth >= 1000) return
+    const rest = () => {
+      const field = document.activeElement?.getBoundingClientRect()
+      const covered = view.height < screen.height * 0.62
+      setKeyboard(covered)
+      if (!field || !covered) return
+      scrollBy({ top: field.bottom + 12 - (view.offsetTop + view.height), behavior: still() ? "auto" : "smooth" })
+    }
+    const timer = setTimeout(rest, 350)
+    view.addEventListener("resize", rest)
+    return () => {
+      clearTimeout(timer)
+      setKeyboard(false)
+      view.removeEventListener("resize", rest)
+    }
+  }, [writing])
 
-  return (
-    <EligibilityStage hue={hue}>
-      <div className={styles.wrap}>
-        <Intro result={done} />
-        <ProgressPath step={step} answers={answers} done={done} onChange={goToStep} />
-        <section className={styles.card} aria-live="polite">
-          {done ? (
-            <Result
-              key={`result-${status}`}
-              answers={answers}
-              exiting={exiting}
-              onChange={goToStep}
-              onReset={reset}
-              brandKey={brandKey}
-            />
-          ) : (
-            <QuestionView
-              key={question.key}
-              question={question}
-              step={step}
-              selectedValue={selectedValue}
-              exiting={exiting}
-              onBack={goBack}
-              onSelect={selectOption}
-              brandKey={brandKey}
-            />
-          )}
-        </section>
-        <TrustRow />
-      </div>
-    </EligibilityStage>
-  );
-}
+  const onInk = useCallback((x: number, y: number) => sparks.current?.burst(x, y, 7, 70, 0.55), [])
+  const onSuccess = useCallback(() => {
+    const box = license.current?.getBoundingClientRect()
+    if (box) sparks.current?.burst(box.left + box.width / 2, box.top + box.height / 2, 110, 560, 1.4)
+  }, [])
 
-/** Kept as an alias for existing imports while the route adopts the new name. */
-export const EligibilityQuiz = EligibilityExperience;
-
-function Intro({ result }: { result: boolean }) {
-  return (
-    <header className={styles.intro}>
-      <span className={styles.eyebrow}>Eligibility check</span>
-      <h1>{result ? "Here’s where you stand." : "Do you qualify?"}</h1>
-      <p>
-        {result
-          ? "Your result, based on the answers you gave."
-          : "Six quick questions. A clear read on where you stand."}
-      </p>
-      <div className={styles.chips} aria-label="Quiz details">
-        {["About 2 minutes", "No card, no account", "Your answers stay on this device"].map(
-          (label) => (
-            <span key={label}>
-              <Check aria-hidden="true" />
-              {label}
-            </span>
-          ),
-        )}
-      </div>
-    </header>
-  );
-}
-
-function ProgressPath({
-  step,
-  answers,
-  done,
-  onChange,
-}: {
-  step: number;
-  answers: Record<string, Answer>;
-  done: boolean;
-  onChange: (step: number) => void;
-}) {
-  const lastAnswered = QUESTIONS.reduce(
-    (last, question, index) => (answers[question.key] ? index : last),
-    0,
-  );
+  const status = getStatus(answers)
+  const calm = done && status !== "likely"
 
   return (
-    <ol className={styles.path} aria-label="Eligibility progress">
-      <span className={styles.pathTrack} aria-hidden="true">
-        <i style={{ width: `${(lastAnswered / (QUESTIONS.length - 1)) * 100}%` }} />
-      </span>
-      {QUESTIONS.map((question, index) => {
-        const answered = Boolean(answers[question.key]) && (done || index !== step);
-        const current = !done && index === step;
-        return (
-          <li
-            key={question.key}
-            className={`${styles.pathItem} ${answered ? styles.pathDone : ""} ${current ? styles.pathCurrent : ""}`}
-          >
-            {answered ? (
-              <button
-                type="button"
-                className={styles.pathCircle}
-                onClick={() => onChange(index)}
-                aria-label={`Change your ${question.rail.toLowerCase()} answer`}
-              >
-                <Check aria-hidden="true" />
-              </button>
-            ) : (
-              <span className={styles.pathCircle} aria-current={current ? "step" : undefined}>
-                {String(index + 1).padStart(2, "0")}
-              </span>
+    <section className={styles.page} data-vault={vault} data-calm={calm ? "" : undefined} data-keyboard={keyboard ? "" : undefined} data-brand={brandKey}>
+      <div className={styles.scene}>
+        <div className={styles.vault}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={styles.room} src="/eligibility/room.webp" alt="" width={1600} height={1467} />
+          <div ref={license} className={styles.licenseAt}>
+            {vault === "shut" ? null : (
+              <Certificate first={name.first} last={name.last} applyingAs={TRACKS[answers.location?.track ?? "resident"]} writing={writing} onInk={onInk} />
             )}
-            <span className={styles.pathLabel}>{question.rail}</span>
-          </li>
-        );
-      })}
-    </ol>
-  );
+          </div>
+          {/* The picture shows until the canvas has drawn the same door. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={styles.poster} src="/eligibility/shut.webp" alt="" width={1600} height={1467} fetchPriority="high" />
+          <canvas ref={doorCanvas} className={styles.door} aria-hidden="true" />
+          <span className={styles.shade} />
+          <span className={styles.hub} aria-hidden="true">
+            {back}/{BOLTS}
+          </span>
+        </div>
+        <canvas ref={sparkCanvas} className={styles.sparks} aria-hidden="true" />
+      </div>
+
+      <div className={styles.panel} data-leaving={leaving ? "" : undefined}>
+        {done ? (
+          <Result
+            answers={answers}
+            heading={heading}
+            name={name}
+            onName={setName}
+            onWriting={setWriting}
+            onChange={goTo}
+            onReset={reset}
+            onSuccess={onSuccess}
+          />
+        ) : (
+          <Ask key={step} question={QUESTIONS[step]} step={step} picked={picked} heading={heading} onPick={choose} onBack={() => goTo(step - 1)} />
+        )}
+        <p className={styles.trust}>Not affiliated with the NYPD. Based on published New York rules. Not legal advice.</p>
+      </div>
+    </section>
+  )
 }
 
-function QuestionView({
+/** Kept as an alias for existing imports. */
+export const EligibilityQuiz = EligibilityExperience
+
+function Ask({
   question,
   step,
-  selectedValue,
-  exiting,
+  picked,
+  heading,
+  onPick,
   onBack,
-  onSelect,
-  brandKey,
 }: {
-  question: Question;
-  step: number;
-  selectedValue: string | null;
-  exiting: boolean;
-  onBack: () => void;
-  onSelect: (
-    index: number,
-    element?: Element | null,
-    burst?: (element: Element | null, count?: number) => void,
-  ) => void;
-  brandKey: BrandKey;
+  question: Question
+  step: number
+  picked: string | null
+  heading: React.RefObject<HTMLHeadingElement | null>
+  onPick: (option: Answer) => void
+  onBack: () => void
 }) {
-  const { burst } = useEligibilityParticles();
-  const percent = Math.round((step / QUESTIONS.length) * 100);
-
+  const { key: brandKey } = useBrand()
+  const explain = (option: Answer) => {
+    if (brandKey === "fl" && question.key === "training" && option.value === "not_yet") return "You can book with any DCJS-approved instructor."
+    if (brandKey === "fl" && option.flag === "review") return "Speak with an independent New York-licensed attorney before proceeding."
+    return option.desc
+  }
   return (
-    <div className={`${styles.view} ${exiting ? styles.exiting : ""}`}>
-      <div className={styles.questionGrid}>
-        <div className={styles.questionMain}>
-          <div className={styles.meta}>
-            <span>
-              Question <b>{step + 1}</b> of {QUESTIONS.length}
-            </span>
-            <span className={styles.percent}>
-              {percent}%
-              <i>
-                <span style={{ width: `${percent}%` }} />
-              </i>
-            </span>
-          </div>
-          <h2 id="eligibility-question" className={styles.questionTitle}>
-            {question.prompt}
-          </h2>
-          <p className={styles.help}>{question.help}</p>
-          <div className={styles.options} role="group" aria-labelledby="eligibility-question">
-            {question.options.map((option, index) => {
-              const selected = selectedValue === option.value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={`${styles.option} ${selected ? styles.optionSelected : ""}`}
-                  data-eligibility-option
-                  aria-pressed={selected}
-                  onClick={(event) => onSelect(index, event.currentTarget, burst)}
-                >
-                  <span className={styles.optionKey} aria-hidden="true">
-                    {"ABC"[index]}
-                  </span>
-                  <span className={styles.optionCopy}>
-                    <strong>{option.label}</strong>
-                    <small>
-                      {brandKey === "fl" &&
-                      question.key === "training" &&
-                      option.value === "not_yet"
-                        ? "You can book with any DCJS-approved instructor."
-                        : brandKey === "fl" && option.flag === "review"
-                          ? "Speak with an independent New York-licensed attorney before proceeding."
-                          : option.desc}
-                    </small>
-                  </span>
-                  <span className={styles.optionTick} aria-hidden="true">
-                    <Check />
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <div className={styles.questionFooter}>
-            {step > 0 ? (
-              <button type="button" className={styles.back} onClick={onBack}>
-                <ArrowLeft aria-hidden="true" /> Back
-              </button>
-            ) : (
-              <span aria-hidden="true" />
-            )}
-            <span className={styles.hint}>
-              Tip: press{" "}
-              {question.options.map((option, index) => (
-                <kbd key={option.value}>{"ABC"[index]}</kbd>
-              ))}{" "}
-              to answer
-            </span>
-          </div>
-        </div>
-        <aside className={styles.artPanel}>
-          <div className={styles.artLabel}>
-            <span>{question.rail}</span>
-            <span>
-              {String(step + 1).padStart(2, "0")} / {String(QUESTIONS.length).padStart(2, "0")}
-            </span>
-          </div>
-          <div
-            className={styles.illustration}
-            aria-hidden="true"
-            dangerouslySetInnerHTML={{ __html: ELIGIBILITY_ART[question.art] }}
-          />
-          <p className={styles.whyMobile}>
-            <b>{question.whyTitle}</b>
-            {question.why}
-          </p>
-          <p className={styles.why}>
-            <b>{question.whyTitle}</b>
-            {question.why}
-          </p>
-        </aside>
+    <div className={styles.view}>
+      <h1 className={styles.status}>
+        Do you qualify? <span>{progress(step)}</span>
+      </h1>
+      <h2 ref={heading} tabIndex={-1} id="eligibility-question">
+        {question.prompt}
+      </h2>
+      <p className={styles.note}>{question.note}</p>
+      <div className={styles.options} role="group" aria-labelledby="eligibility-question">
+        {question.options.map((option) => (
+          <button key={option.value} type="button" className={styles.option} data-eligibility-option aria-pressed={picked === option.value} onClick={() => onPick(option)}>
+            <strong>{option.label}</strong>
+            {explain(option) ? <small>{explain(option)}</small> : null}
+          </button>
+        ))}
       </div>
+      {step > 0 ? (
+        <button type="button" className={styles.quiet} onClick={onBack}>
+          <ArrowLeft aria-hidden="true" /> Back
+        </button>
+      ) : null}
     </div>
-  );
+  )
 }
 
 function Result({
   answers,
-  exiting,
+  heading,
+  name,
+  onName,
+  onWriting,
   onChange,
   onReset,
-  brandKey,
+  onSuccess,
 }: {
-  answers: Record<string, Answer>;
-  exiting: boolean;
-  onChange: (step: number) => void;
-  onReset: () => void;
-  brandKey: BrandKey;
+  answers: Answers
+  heading: React.RefObject<HTMLHeadingElement | null>
+  name: Name
+  onName: (name: Name) => void
+  onWriting: (field: keyof Name | null) => void
+  onChange: (step: number) => void
+  onReset: () => void
+  onSuccess: () => void
 }) {
-  const { burst } = useEligibilityParticles();
-  const sealRef = useRef<HTMLDivElement>(null);
-  const status = getStatus(answers);
-  const flagged = Object.values(answers).find((answer) => answer.flag);
-  const explain = flagged?.explain;
-  const fact = explain ? FACTS[explain.factKey] : null;
-  const track = answers.location?.track ?? "resident";
-  const eligibilityJson = JSON.stringify(
-    Object.fromEntries(Object.entries(answers).map(([key, answer]) => [key, answer.value])),
-  );
-
-  useEffect(() => {
-    if (status === "likely") burst(sealRef.current, 70);
-  }, [burst, status]);
-
-  const handleLeadSuccess = useCallback(() => {
-    burst(sealRef.current, 60);
-  }, [burst]);
-
-  const headline = explain?.headline ?? "You likely qualify";
-  const body =
-    brandKey === "fl" && status === "review"
-      ? "This answer may affect eligibility. Only a New York-licensed attorney can advise you about your situation. Speak with one independently before you spend money or continue."
-      : (explain?.body ??
-        "Based on your answers, you're in good shape to apply. Tell us where to reach you and we'll map out your timeline.");
+  const { key: brandKey } = useBrand()
+  const status = getStatus(answers)
+  const explain = Object.values(answers).find((answer) => answer.flag)?.explain
+  const fact = explain ? FACTS[explain.factKey] : null
+  const form = status === "likely" || (status === "review" && brandKey === "gln")
+  const hidden = {
+    track: answers.location?.track ?? "resident",
+    eligibility: JSON.stringify(Object.fromEntries(Object.entries(answers).map(([key, answer]) => [key, answer.value]))),
+  }
 
   return (
-    <div className={`${styles.view} ${exiting ? styles.exiting : ""}`}>
-      <div className={styles.resultGrid}>
-        <div className={styles.resultMain}>
-          <div ref={sealRef} className={styles.seal}>
-            <ResultSeal status={status} />
-          </div>
-          <div>
-            <span
-              className={`${styles.status} ${
-                status === "likely"
-                  ? styles.statusLikely
-                  : status === "review"
-                    ? styles.statusReview
-                    : styles.statusIneligible
-              }`}
-            >
-              <i />
-              {status === "likely"
-                ? "Within service scope"
-                : status === "review"
-                  ? "Speak with an attorney first"
-                  : "Not eligible yet"}
-            </span>
-          </div>
-          <h2 className={styles.resultTitle}>{headline}</h2>
-          <p className={styles.resultLede}>{body}</p>
-
-          {fact ? (
-            <div className={styles.fact}>
-              <p>{fact.claim}</p>
-              <small>
-                Set by {fact.authority} ·{" "}
-                <a href={fact.href} target="_blank" rel="noopener noreferrer">
-                  Read the source <ExternalLink aria-hidden="true" />
-                </a>{" "}
-                · We last checked {fact.verifiedOn}
-              </small>
-            </div>
-          ) : null}
-
-          {status === "review" && brandKey === "gln" ? (
-            <p className={styles.lawyerNote}>
-              Want to understand how this is treated in general? Read{" "}
-              <Link href="/do-i-need-a-lawyer">Do I need a lawyer?</Link> When you’re ready, request
-              a confidential review.
-            </p>
-          ) : status === "review" ? (
-            <p className={styles.lawyerNote}>
-              This software cannot give legal advice or evaluate your individual history. Consult an
-              independent New York-licensed attorney before proceeding.
-            </p>
-          ) : null}
-
-        </div>
-
-        <aside className={styles.resultSide}>
-          {status === "ineligible" ? (
-            <>
-              <h3>We’ll be here when you’re 21.</h3>
-              <p>
-                Nothing to fill in today. Bookmark the free checklist so you know what to gather
-                when the time comes.
-              </p>
-              <Link className={styles.primaryAction} href="/">
-                Back to home <ArrowRight aria-hidden="true" />
-              </Link>
-              <button type="button" className={styles.reset} onClick={onReset}>
-                Start over
-              </button>
-            </>
-          ) : status === "review" && brandKey === "fl" ? (
-            <>
-              <h3>Speak with an attorney first</h3>
-              <p>
-                Consult an independent New York-licensed attorney about your specific history before
-                starting an application.
-              </p>
-              <button type="button" className={styles.reset} onClick={onReset}>
-                Start over
-              </button>
-            </>
-          ) : (
-            <>
-              <h3>
-                {status === "review" ? "Request a confidential review" : "Start your application"}
-              </h3>
-              <p>
-                {status === "review"
-                  ? "We'll connect you with a New York-licensed attorney. It's confidential."
-                  : brandKey === "fl"
-                    ? "Create your account to continue with the self-guided application system."
-                    : "Free to start. We reach out within one business day."}
-              </p>
-              <div className={styles.leadForm}>
-                <LeadForm
-                  source="eligibility_quiz"
-                  showBorough={false}
-                  showMessage={false}
-                  submitLabel={
-                    status === "review" ? "Request a confidential review" : "Start my application"
-                  }
-                  successTitle={status === "review" ? "Let's get started." : "You're all set."}
-                  successBody={
-                    brandKey === "fl"
-                      ? "Continue in your account whenever you're ready."
-                      : "we can reach out within one business day."
-                  }
-                  accountCta
-                  accountHref={
-                    brandKey === "fl" ? "/auth/sign-up?plan=self_guided" : "/auth/sign-up"
-                  }
-                  hidden={{ track, eligibility: eligibilityJson }}
-                  variant="light"
-                  onSuccess={handleLeadSuccess}
-                />
-                <p className={styles.finePrint}>
-                  No card needed. You can create your account next.
-                </p>
-              </div>
-              <button type="button" className={styles.reset} onClick={onReset}>
-                Start over
-              </button>
-            </>
-          )}
-        </aside>
-
-        {/* Below the form on a phone, so nothing stands between the result and the next step. */}
-        <div className={styles.resultMore}>
-          {/* Folded only when the form is the next step. */}
-          <details open={status !== "likely"}>
-            <summary>Your answers</summary>
-            <AnswersTable answers={answers} onChange={onChange} />
-          </details>
-          {status === "likely" ? (
-            <details>
-              <summary>What happens next</summary>
-              <NextSteps />
-            </details>
-          ) : null}
-        </div>
-      </div>
-      <p className={styles.disclaimer}>
-        This is a service-fit result, not legal advice or a prediction of any NYPD decision.
+    <div className={`${styles.view} ${status === "likely" ? styles.likely : ""}`}>
+      <h1 className={styles.status}>
+        {status === "likely" ? "The door’s open." : status === "review" ? "Speak with an attorney first." : "Not yet."}
+      </h1>
+      <h2 ref={heading} tabIndex={-1}>
+        {explain?.headline ?? "You likely qualify"}
+      </h2>
+      <p className={styles.note}>
+        {brandKey === "fl" && status === "review"
+          ? "This answer may affect eligibility. Only a New York-licensed attorney can advise you about your situation. Speak with one independently before you spend money or continue."
+          : (explain?.body ?? "Based on your answers. Now put your name on it.")}
       </p>
-    </div>
-  );
-}
 
-function NextSteps() {
-  const steps = [
-    [
-      "We map the requirements.",
-      "Your checklist is generated around your license track and answers.",
-    ],
-    [
-      "We organize the file.",
-      "Documents, references, training and disclosures stay in one case system.",
-    ],
-    ["You stay in control.", "You review and submit your own application."],
-  ];
-  return (
-    <ol className={styles.nextSteps}>
-      {steps.map(([title, copy], index) => (
-        <li key={title}>
-          <b>{String(index + 1).padStart(2, "0")}</b>
-          <div>
-            <strong>{title}</strong>
-            <span>{copy}</span>
-          </div>
-        </li>
-      ))}
-    </ol>
-  );
-}
+      {status === "review" && brandKey === "gln" ? (
+        <>
+          <p className={styles.note}>
+            Want to understand how this is treated in general? Read <Link href="/do-i-need-a-lawyer">Do I need a lawyer?</Link>
+          </p>
+          <h3 className={styles.formTitle}>Request a confidential review</h3>
+        </>
+      ) : null}
 
-function AnswersTable({
-  answers,
-  onChange,
-}: {
-  answers: Record<string, Answer>;
-  onChange: (step: number) => void;
-}) {
-  const answered = QUESTIONS.filter((question) => answers[question.key]);
-  return (
-    <div className={styles.answers}>
-      <header>
-        <span>Your answers</span>
-        <span>
-          {answered.length} of {QUESTIONS.length}
-        </span>
-      </header>
-      <dl>
-        {answered.map((question) => (
-          <div key={question.key}>
-            <dt>{question.rail}</dt>
-            <dd>{answers[question.key].label}</dd>
-            <dd>
-              <button type="button" onClick={() => onChange(QUESTIONS.indexOf(question))}>
-                Change
-              </button>
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  );
-}
-
-function ResultSeal({ status }: { status: QuizStatus }) {
-  if (status === "review") {
-    return (
-      <svg viewBox="0 0 84 84" aria-hidden="true">
-        <circle cx="42" cy="42" r="40" fill="#FBF0DC" />
-        <circle className={styles.sealRing} cx="42" cy="42" r="40" />
-        <circle cx="42" cy="42" r="31" fill="#14254A" />
-        <path
-          d="M42 27c-8 0-14 6-14 13v1h6v-1c0-4 3-7 8-7s8 3 8 6c0 5-9 6-9 13v2h6v-1c0-6 9-7 9-14 0-7-6-12-14-12zM39 59h6v6h-6z"
-          fill="#D9B25A"
+      {form ? (
+        <LicenseForm
+          name={name}
+          onName={onName}
+          onWriting={onWriting}
+          hidden={hidden}
+          submitLabel={status === "review" ? "Request a confidential review" : "Start my application"}
+          accountHref={brandKey === "fl" ? "/auth/sign-up?plan=self_guided" : "/auth/sign-up"}
+          onSuccess={onSuccess}
         />
-      </svg>
-    );
-  }
-  if (status === "ineligible") {
-    return (
-      <svg viewBox="0 0 84 84" aria-hidden="true">
-        <circle cx="42" cy="42" r="40" fill="#EEF1F6" />
-        <circle cx="42" cy="42" r="40" fill="none" stroke="#CFD5DF" strokeWidth="2" />
-        <circle cx="42" cy="42" r="31" fill="#14254A" />
-        <circle cx="42" cy="42" r="13" fill="none" stroke="#D9B25A" strokeWidth="3" />
-        <path d="M42 35v8l5 3" fill="none" stroke="#D9B25A" strokeWidth="3" strokeLinecap="round" />
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 84 84" aria-hidden="true">
-      <circle cx="42" cy="42" r="40" fill="#F5ECD8" />
-      <circle className={styles.sealRing} cx="42" cy="42" r="40" />
-      <circle cx="42" cy="42" r="31" fill="#14254A" />
-      <path className={styles.sealCheck} d="M29 43l9 9 18-20" />
-    </svg>
-  );
-}
+      ) : null}
+      {status === "likely" ? <p className={styles.fine}>Free to start, no card needed. We reach out within one business day.</p> : null}
+      {status === "ineligible" ? (
+        <Link className={styles.go} href="/">
+          Back to home
+        </Link>
+      ) : null}
 
-function TrustRow() {
-  return (
-    <div className={styles.trust}>
-      <span>
-        <ShieldCheck aria-hidden="true" /> Not affiliated with the NYPD
-      </span>
-      <span>
-        <BookOpenCheck aria-hidden="true" /> Based on published NY rules
-      </span>
-      <span>
-        <Info aria-hidden="true" /> Not legal advice
-      </span>
+      <div className={styles.more}>
+        {fact ? (
+          <details open>
+            <summary>Where this rule comes from</summary>
+            <p>{fact.claim}</p>
+            <p>
+              Set by {fact.authority}. We last checked {fact.verifiedOn}.{" "}
+              <a href={fact.href} target="_blank" rel="noopener noreferrer">
+                Read the source <ExternalLink aria-hidden="true" />
+              </a>
+            </p>
+          </details>
+        ) : null}
+        <details open={status !== "likely"}>
+          <summary>Your answers</summary>
+          <dl>
+            {QUESTIONS.map((question, index) =>
+              answers[question.key] ? (
+                <div key={question.key}>
+                  <dt>{question.rail}</dt>
+                  <dd>{answers[question.key].label}</dd>
+                  <dd>
+                    <button type="button" onClick={() => onChange(index)}>
+                      Change
+                    </button>
+                  </dd>
+                </div>
+              ) : null
+            )}
+          </dl>
+        </details>
+        {status === "likely" ? (
+          <details>
+            <summary>What happens next</summary>
+            <ol>
+              <li>We map the requirements for your license track into a checklist.</li>
+              <li>We keep your documents, references, training and disclosures in one place.</li>
+              <li>You review and submit your own application.</li>
+            </ol>
+          </details>
+        ) : null}
+      </div>
+      <button type="button" className={styles.quiet} onClick={onReset}>
+        Start over
+      </button>
+      <p className={styles.fine}>This is a service-fit result, not legal advice or a prediction of any NYPD decision.</p>
     </div>
-  );
+  )
 }

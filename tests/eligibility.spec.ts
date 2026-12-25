@@ -12,8 +12,10 @@ async function openFresh(page: Page, width = 1440) {
   await expect(page.getByRole("heading", { name: "Do you qualify?" })).toBeVisible()
 }
 
+/** Each answer draws a bolt back first, so wait for its question to be the one that takes clicks. */
 async function answer(page: Page, label: RegExp) {
   await page.getByRole("button", { name: label }).click()
+  await expect(page.getByRole("button", { name: label })).toHaveCount(0)
 }
 
 async function answerLikelyPath(page: Page) {
@@ -31,9 +33,9 @@ test.describe("eligibility experience", () => {
       await openFresh(page, width)
       await answerLikelyPath(page)
 
-      await expect(page.getByRole("heading", { name: "Here’s where you stand." })).toBeVisible()
+      await expect(page.getByRole("heading", { name: "The door’s open." })).toBeVisible()
       await expect(page.getByRole("heading", { name: "You likely qualify" })).toBeVisible()
-      await expect(page.getByRole("heading", { name: "Start your application" })).toBeVisible()
+      await expect(page.getByRole("button", { name: "Start my application" })).toBeVisible()
       await expect(page.locator('input[name="track"]')).toHaveValue("resident")
       await expect(page.locator('input[name="eligibility"]')).toHaveValue(
         JSON.stringify({
@@ -57,11 +59,66 @@ test.describe("eligibility experience", () => {
     })
   }
 
+  test("the license starts blank and only the name is written on it", async ({ page }) => {
+    await openFresh(page, 390)
+    await answerLikelyPath(page)
+    const license = page.locator("[data-license]")
+    const written = license.locator("[data-letter]")
+    await expect(license).toBeVisible()
+    await expect(written).toHaveCount(0)
+
+    await page.getByLabel("First name").pressSequentially("Dana")
+    await page.getByLabel("Last name").pressSequentially("Rivera-Cole")
+    await expect(written).toHaveText([..."DanaRivera-Cole"])
+    await expect(page.locator('input[name="name"]')).toHaveValue("Dana Rivera-Cole")
+
+    await page.getByLabel("Email").fill("dana@example.com")
+    await page.getByLabel("Phone number").fill("212 555 0100")
+    await expect(license).not.toContainText("example.com")
+    await expect(license).not.toContainText("555")
+    await expect(written).toHaveCount(15)
+
+    await page.getByLabel("First name").fill("Dan")
+    await expect(written).toHaveText([..."DanRivera-Cole"])
+  })
+
+  test("a phone number is required", async ({ page }) => {
+    await openFresh(page)
+    await answerLikelyPath(page)
+    const phone = page.getByLabel("Phone number")
+    const valid = () => phone.evaluate((input: HTMLInputElement) => input.checkValidity())
+    await expect(phone).toHaveAttribute("required", "")
+    expect(await valid()).toBe(false)
+    await phone.fill("555 0100")
+    expect(await valid()).toBe(false)
+    await phone.fill("(212) 555-0100")
+    expect(await valid()).toBe(true)
+  })
+
+  test("refreshing the result keeps the door open, with a blank license", async ({ page }) => {
+    await openFresh(page)
+    await answerLikelyPath(page)
+    await page.getByLabel("First name").fill("Dana")
+    await page.reload()
+    await expect(page.locator("[data-license]")).toBeVisible()
+    await expect(page.locator("[data-letter]")).toHaveCount(0)
+  })
+
+  test("less motion gets the same steps without the film", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await openFresh(page, 390)
+    await answerLikelyPath(page)
+    await expect(page.getByRole("heading", { name: "You likely qualify" })).toBeVisible()
+    await page.getByLabel("First name").fill("Dana")
+    await expect(page.locator("[data-letter]")).toHaveCount(4)
+  })
+
   test("age under 21 exits early without a form and can start over", async ({ page }) => {
     await openFresh(page)
     await answer(page, /No, I'm under 21/)
     await expect(page.getByRole("heading", { name: "You must be 21 to apply" })).toBeVisible()
     await expect(page.locator('form[data-lead-form="form"]')).toHaveCount(0)
+    await expect(page.locator("[data-license]")).toHaveCount(0)
     await page.locator("dl > div").getByRole("button", { name: "Change" }).click()
     await expect(page.getByRole("heading", { name: "Are you 21 years of age or older?" })).toBeVisible()
     await answer(page, /No, I'm under 21/)
