@@ -9,33 +9,26 @@ import { SectionEyebrow } from "@/components/shared/section-eyebrow"
 import { LeadForm } from "@/components/marketing/lead-form"
 import { StickyCta } from "@/components/marketing/sticky-cta"
 import { applicableFor, groupBySeverity, type RegistryItem } from "@/lib/requirements/preview"
+import { useBrand } from "@/components/brand/brand-provider"
+import { savedTrack, type Track } from "@/lib/eligibility/saved"
 import type { IntakeAnswers } from "@/lib/requirements/generate"
 
-type Track = "resident" | "business" | "non_resident"
 const TRACKS: { value: Track; label: string }[] = [
   { value: "resident", label: "I live in NYC" },
   { value: "business", label: "I run a business in NYC" },
   { value: "non_resident", label: "Outside NYC (Special Carry)" },
 ]
 
-const QUIZ_KEY = "carry_eligibility_quiz"
-
 export function ChecklistView({ registry }: { registry: RegistryItem[] }) {
+  const { key: brand } = useBrand()
   const [track, setTrack] = useState<Track>("resident")
 
   // Reuse the eligibility quiz's saved answers to pre-select the track.
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(QUIZ_KEY)
-      if (!raw) return
-      const saved = JSON.parse(raw) as { answers?: Record<string, { track?: string }> }
-      const t = saved.answers?.location?.track as Track | undefined
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from localStorage after hydration
-      if (t) setTrack(t)
-    } catch {
-      /* ignore */
-    }
-  }, [])
+    const saved = savedTrack(brand)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from localStorage after hydration
+    if (saved) setTrack(saved)
+  }, [brand])
 
   const jurisdiction = track === "non_resident" ? "special_carry" : "nyc"
   // The public preview is the baseline carry checklist for the track; intake

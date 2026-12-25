@@ -16,6 +16,7 @@ import { FACTS } from "@/content/facts";
 import { trackEvent } from "@/lib/analytics";
 import { useBrand } from "@/components/brand/brand-provider";
 import type { BrandKey } from "@/config/brands";
+import { eligibilityKey } from "@/lib/eligibility/saved";
 import { ELIGIBILITY_ART, type EligibilityArt } from "./eligibility/art";
 import { EligibilityStage, useEligibilityParticles } from "./eligibility/stage";
 import styles from "./eligibility/eligibility.module.css";
@@ -120,7 +121,7 @@ const QUESTIONS: Question[] = [
       {
         value: "not_yet",
         label: "Not yet, I’ll need a class",
-        desc: "We run a monthly class you can book here.",
+        desc: "We can help you book one.",
       },
     ],
   },
@@ -192,8 +193,6 @@ const QUESTIONS: Question[] = [
   },
 ];
 
-const STORAGE_KEY = "carry_eligibility_quiz";
-
 function normalizeAnswers(saved: Record<string, { value?: string }>): Record<string, Answer> {
   const normalized: Record<string, Answer> = {};
   for (const question of QUESTIONS) {
@@ -210,7 +209,7 @@ function getStatus(answers: Record<string, Answer>): QuizStatus {
 
 export function EligibilityExperience() {
   const { key: brandKey } = useBrand();
-  const storageKey = `${STORAGE_KEY}_${brandKey}`;
+  const storageKey = eligibilityKey(brandKey);
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [done, setDone] = useState(false);
