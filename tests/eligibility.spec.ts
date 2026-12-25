@@ -178,7 +178,7 @@ test.describe("eligibility experience", () => {
     await expect(page.getByRole("heading", { name: /Have you completed/ })).toBeVisible()
 
     await page.goto("/checklist")
-    await expect(page.getByRole("button", { name: "Outside NYC (Special Carry)" })).toHaveAttribute(
+    await expect(page.getByRole("button", { name: "I live outside NYC" })).toHaveAttribute(
       "aria-pressed",
       "true"
     )

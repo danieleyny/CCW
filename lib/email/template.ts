@@ -21,6 +21,8 @@ export interface RenderEmailOpts {
   heading: string
   /** Body copy — already-safe plain strings (escaped here regardless). */
   paragraphs: string[]
+  /** Titled lists, below the paragraphs. A checked item is marked as done. */
+  lists?: { title: string; items: { text: string; note?: string; checked?: boolean }[] }[]
   cta?: { label: string; url: string }
   /** e.g. "This secure link expires in 30 days." */
   footnote?: string
@@ -104,7 +106,7 @@ function button(label: string, url: string, colors: EmailColors): string {
 }
 
 export function renderEmail(opts: RenderEmailOpts): { html: string; text: string } {
-  const { preheader, eyebrow, heading, paragraphs, cta, footnote, recipientReason, unsubscribeUrl, mailingAddress } = opts
+  const { preheader, eyebrow, heading, paragraphs, lists = [], cta, footnote, recipientReason, unsubscribeUrl, mailingAddress } = opts
   const brand = BRANDS[opts.brand]
   const C = opts.brand === "fl" ? FL_COLORS : GLN_COLORS
 
@@ -116,6 +118,20 @@ export function renderEmail(opts: RenderEmailOpts): { html: string; text: string
     .map(
       (p) =>
         `<tr><td style="font-family:${FONT};font-size:15px;line-height:1.65;color:${C.body};padding:0 0 16px;">${esc(p)}</td></tr>`
+    )
+    .join("")
+
+  const listsHtml = lists
+    .map(
+      ({ title, items }) =>
+        `<tr><td style="font-family:${FONT};font-size:16px;font-weight:600;line-height:1.4;color:${C.heading};padding:8px 0 6px;">${esc(title)}</td></tr>` +
+        items
+          .map(
+            ({ text, note, checked }) =>
+              `<tr><td style="font-family:${FONT};font-size:15px;line-height:1.5;color:${C.body};padding:6px 0;border-top:1px solid ${C.hairline};"><span style="color:${checked ? C.brassDeep : C.faint};">${checked ? "&#9745;" : "&#9744;"}</span>&nbsp; ${esc(text)}${note ? `<br><span style="font-size:13px;color:${C.faint};padding-left:24px;">${esc(note)}</span>` : ""}</td></tr>`
+          )
+          .join("") +
+        `<tr><td style="font-size:0;line-height:0;height:12px;">&nbsp;</td></tr>`
     )
     .join("")
 
@@ -182,6 +198,7 @@ ${preheaderHtml}
           ${eyebrowHtml}
           <tr><td style="font-family:${FONT};font-size:22px;font-weight:600;line-height:1.3;color:${C.heading};padding:0 0 16px;">${esc(heading)}</td></tr>
           ${paragraphsHtml}
+          ${listsHtml}
           ${ctaHtml}
           ${footnoteHtml}
         </table>
@@ -208,6 +225,7 @@ ${preheaderHtml}
   if (eyebrow) textParts.push(eyebrow.toUpperCase())
   textParts.push(heading, "")
   for (const p of paragraphs) textParts.push(p, "")
+  for (const { title, items } of lists) textParts.push(title, ...items.map(({ text, note, checked }) => `[${checked ? "x" : " "}] ${text}${note ? ` (${note})` : ""}`), "")
   if (cta) textParts.push(`${cta.label}: ${cta.url}`, "")
   if (footnote) textParts.push(footnote, "")
   textParts.push("—", brand.name)

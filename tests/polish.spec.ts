@@ -116,7 +116,7 @@ test("P0 content wiring", async ({ page }) => {
   await expect(page.getByTestId("pricing-plan").filter({ hasText: /\$/ })).toHaveCount(2)
 
   await page.goto("/checklist", { waitUntil: "networkidle" })
-  for (const track of ["I live in NYC", "I run a business in NYC", "Outside NYC (Special Carry)"]) {
+  for (const track of ["I live in NYC", "I run a business in NYC", "I live outside NYC"]) {
     await page.getByRole("button", { name: track }).click()
     const count = await page.getByTestId("checklist-count").innerText()
     await expect(page.getByTestId("checklist-item")).toHaveCount(Number(count))
