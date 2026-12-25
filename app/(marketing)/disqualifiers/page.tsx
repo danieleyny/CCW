@@ -1,8 +1,8 @@
 import Link from "next/link"
 import { FACTS } from "@/content/facts"
 import { buildMetadata } from "@/lib/seo"
-import { DirectAnswer, FactList } from "@/components/marketing/page-blocks"
-import { ArticleTemplate } from "@/components/marketing/v2/article-template"
+import { FullAnswer, Note, Rules } from "@/components/marketing/guide/blocks"
+import { GuidePage } from "@/components/marketing/guide/GuidePage"
 
 export const metadata = buildMetadata({
   title: "NYC Gun License Disqualifiers",
@@ -17,10 +17,7 @@ export const metadata = buildMetadata({
  * the practice of law. So this page states the standards (all from the sourced,
  * attorney-approved fact base), never enumerates a case-by-case list, and routes
  * every specific question to the attorney-referral seam — top, middle, bottom.
- * Rendered through the v2 interior article template.
  */
-
-const linkStyle = { color: "var(--electric-deep)", textDecoration: "none" as const }
 
 const FAQS = [
   {
@@ -43,23 +40,29 @@ const FAQS = [
 
 export default function DisqualifiersPage() {
   return (
-    <ArticleTemplate
-      eyebrow="Eligibility"
+    <GuidePage
+      name="disqualifiers"
       title="What disqualifies you from a NYC gun license"
-      lede="The general legal criteria the NYPD weighs — stated plainly, sourced to the statute. What none of this can do is tell you how your own record will be treated."
-      breadcrumb={[
-        { name: "Home", path: "/" },
-        { name: "Disqualifiers", path: "/disqualifiers" },
-      ]}
-      meta={["Reviewed September 2026", "General information, not legal advice"]}
+      crumb={{ name: "Disqualifiers", path: "/disqualifiers" }}
+      answer={{
+        big: "Set by state law",
+        sub: "These are the main ones. What they mean for you is a question for an attorney.",
+        facts: [
+          ["Character", "Good moral character"],
+          ["Convictions", "No felony or “serious offense”"],
+          ["Drugs", "No unlawful use of controlled substances"],
+          ["Commitment", "No involuntary mental-health commitment"],
+        ],
+      }}
+      notes={["Reviewed September 2026", "General information, not legal advice"]}
       sections={[
         {
           id: "article-answer",
           heading: "The general standards",
-          navLabel: "The standards",
+          label: "The standards",
           body: (
             <>
-              <DirectAnswer>
+              <FullAnswer>
                 New York law sets out who may be licensed. Broadly, an applicant must be of{" "}
                 <strong>good moral character</strong>, must not have been convicted of a{" "}
                 <strong>felony or a &ldquo;serious offense,&rdquo;</strong> must not be an{" "}
@@ -70,32 +73,32 @@ export default function DisqualifiersPage() {
                   whether any specific history disqualifies a given person is a legal question, and we
                   don&apos;t answer it. A licensed attorney does.
                 </strong>
-              </DirectAnswer>
-              <div className="article-callout" style={{ marginTop: 24 }}>
+              </FullAnswer>
+              <Note>
                 <strong>This is general information, not legal advice.</strong>
                 <p>
                   Explaining a rule is one thing; advising on your specific arrest or conviction is the
                   practice of law. If your history raises any question,{" "}
-                  <Link href="/do-i-need-a-lawyer" style={linkStyle}>
+                  <Link href="/do-i-need-a-lawyer">
                     speak with a New York-licensed attorney
                   </Link>{" "}
                   before you file.
                 </p>
-              </div>
+              </Note>
             </>
           ),
         },
         {
           id: "article-criteria",
           heading: "The criteria New York sets",
-          navLabel: "The criteria",
+          label: "The criteria",
           body: (
             <>
               <p>
                 Each of these is set by New York State law, not by us. We link the primary source for
                 every one:
               </p>
-              <FactList
+              <Rules
                 facts={[
                   FACTS.characterStandard,
                   FACTS.disqualifyingConvictions,
