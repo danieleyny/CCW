@@ -1,6 +1,7 @@
 import crypto from "node:crypto"
 import { renderEmail } from "@/lib/email/template"
 import { BRANDS, type BrandKey } from "@/config/brands"
+import { itemsIn, type ChecklistGroup } from "@/lib/checklist"
 
 /**
  * V5b Workstream A — shared subscribe helpers. No `server-only` so the verify
@@ -57,7 +58,7 @@ const OFFER_COPY: Record<SubscribeOffer, { subject: string; line: string }> = {
     subject: "You're on Law Watch",
     line: "We'll email you when a NYC carry requirement actually changes — the authority, what changed, and where to read it. Nothing else.",
   },
-  checklist: { subject: "Your NYC carry checklist", line: "Here's your personalized document checklist." },
+  checklist: { subject: "Your NYC gun license checklist", line: "Here is everything you gather before you file." },
 }
 
 export function offerSubject(offer: SubscribeOffer, brand: BrandKey): string {
@@ -71,6 +72,30 @@ export function offerEmail(offer: SubscribeOffer, unsubUrl: string, brand: Brand
     preheader: line,
     heading: subject.replace("Gun License NYC", BRANDS[brand].name),
     paragraphs: [line],
+    recipientReason: `You received this because you requested it from ${BRANDS[brand].name}.`,
+    unsubscribeUrl: unsubUrl,
+  })
+}
+
+/** The checklist itself, with what they already have marked. */
+export function checklistEmail(groups: ChecklistGroup[], have: string[], pageUrl: string, unsubUrl: string, brand: BrandKey): { html: string; text: string } {
+  const items = itemsIn(groups)
+  const packed = items.filter((item) => have.includes(item.code)).length
+  const { line } = OFFER_COPY.checklist
+  return renderEmail({
+    brand,
+    preheader: line,
+    heading: offerSubject("checklist", brand),
+    paragraphs: [
+      packed === items.length
+        ? `You have all ${items.length} things on your list. You review and submit your own application.`
+        : packed
+          ? `You have ${packed} of the ${items.length} things on your list. The rest are still open below.`
+          : `There are ${items.length} things to gather. Check them off as you get them.`,
+    ],
+    lists: groups.map(({ title, items }) => ({ title, items: items.map(({ code, name, hint }) => ({ text: name, note: hint, checked: have.includes(code) })) })),
+    cta: { label: "Open my checklist", url: pageUrl },
+    footnote: "Some people need a few more records, for example after an arrest, an order of protection or a name change. The checklist page explains each one.",
     recipientReason: `You received this because you requested it from ${BRANDS[brand].name}.`,
     unsubscribeUrl: unsubUrl,
   })

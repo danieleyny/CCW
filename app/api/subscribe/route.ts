@@ -6,12 +6,15 @@ import { rateLimit, clientIpFrom } from "@/lib/rate-limit"
 import { notifyFormspree } from "@/lib/formspree"
 import { getRequestBrandKey } from "@/lib/brand/server"
 import { brandUrl } from "@/lib/brand/origin"
+import { checklistFor } from "@/lib/checklist"
+import { getPublicRegistry } from "@/lib/public-data"
 import {
   SUBSCRIBE_OFFERS,
   allowedOrigins,
   unsubToken,
   offerSubject,
   offerEmail,
+  checklistEmail,
 } from "@/lib/subscribe"
 
 export const runtime = "nodejs"
@@ -23,6 +26,13 @@ const schema = z.object({
   payload: z.record(z.string(), z.unknown()).optional(),
   jurisdiction: z.enum(["ny", "nj"]).optional(),
   company: z.string().optional(), // honeypot
+})
+
+/** What the checklist page sends along, so the email holds the same list. */
+const checklistSchema = z.object({
+  track: z.enum(["resident", "business", "non_resident"]),
+  adults: z.boolean().default(false),
+  have: z.array(z.string().max(12)).max(60).default([]),
 })
 
 function cors(origin: string | null): Record<string, string> {
@@ -97,8 +107,11 @@ export async function POST(req: NextRequest) {
 
   // Confirmation email — no-ops safely without RESEND_API_KEY (ships dark).
   const unsubUrl = brandUrl(requestBrand, `/api/unsubscribe?token=${encodeURIComponent(unsubToken(data.id))}`)
-  const { html, text } = offerEmail(v.offer, unsubUrl, requestBrand)
-  await sendEmail({ brand: requestBrand, to: v.email, subject: offerSubject(v.offer, requestBrand), html, text })
+  const you = v.offer === "checklist" ? checklistSchema.safeParse(v.payload) : null
+  const { html, text } = you?.success
+    ? checklistEmail(checklistFor(await getPublicRegistry(), you.data), you.data.have, brandUrl(requestBrand, "/checklist"), unsubUrl, requestBrand)
+    : offerEmail(v.offer, unsubUrl, requestBrand)
+  const sent = await sendEmail({ brand: requestBrand, to: v.email, subject: offerSubject(v.offer, requestBrand), html, text })
 
-  return NextResponse.json({ ok: true }, { headers })
+  return NextResponse.json({ ok: true, emailed: !sent.skipped && !("error" in sent && sent.error) }, { headers })
 }

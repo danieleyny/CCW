@@ -1,6 +1,6 @@
 import { getPublicRegistry } from "@/lib/public-data"
 import { buildMetadata } from "@/lib/seo"
-import { ChecklistView } from "@/components/marketing/checklist-view"
+import { Checklist } from "@/components/marketing/checklist/Checklist"
 import { JsonLd, checklistHowToSchema } from "@/components/marketing/json-ld"
 
 export const metadata = buildMetadata({
@@ -11,17 +11,16 @@ export const metadata = buildMetadata({
 })
 
 /**
- * V5b Workstream B — the anonymous lead magnet. Reads the active requirements
- * registry (a SELECT), then ChecklistView runs the PURE generator client-side.
- * Zero writes: no client row, no case, no case_requirements. The provenance is
- * the product; the account is optional.
+ * The free checklist. Reads the active requirements (a SELECT); which ones apply
+ * is worked out in the browser. Nothing is saved on our side: progress stays on
+ * the person's own device unless they ask us to email the list.
  */
 export default async function ChecklistPage() {
   const registry = await getPublicRegistry()
   return (
     <>
       <JsonLd data={checklistHowToSchema} />
-      <ChecklistView registry={registry} />
+      <Checklist registry={registry} />
     </>
   )
 }
