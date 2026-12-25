@@ -27,6 +27,13 @@ for (const [width, height] of [
     await page.locator("#password").fill("not-a-real-one-1")
     await expect(button(page, "Create my account")).toBeInViewport({ ratio: 0.9 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    // Drawn at the shape it is shown, so the wheel stays round.
+    const stretch = await page.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
+      const { paddingTop, paddingLeft } = getComputedStyle(canvas)
+      const shown = (canvas.clientWidth - 2 * parseFloat(paddingLeft)) / (canvas.clientHeight - 2 * parseFloat(paddingTop))
+      return canvas.width / canvas.height / shown
+    })
+    expect(Math.abs(stretch - 1)).toBeLessThan(0.01)
     expect(problems).toEqual([])
   })
 }

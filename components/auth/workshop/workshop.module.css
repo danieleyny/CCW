@@ -269,10 +269,10 @@
   }
   .scene {
     top: 0;
-    left: 0;
-    width: 60%;
+    left: 24px;
+    /* Sized without padding: the canvas is drawn to fill this box exactly. */
+    width: calc(60% - 48px);
     height: 100svh;
-    padding: 70px 24px 40px;
   }
   .panel {
     width: min(35vw, 460px);
