@@ -11,6 +11,8 @@ const main = (page: Page) => page.locator("main")
 const button = (page: Page, name: string) => main(page).getByRole("button", { name, exact: true })
 const inCase = (page: Page) => page.locator("[data-slot][data-in]")
 const boxes = (page: Page) => main(page).getByRole("checkbox")
+/** An item in the list. Its name also appears under "The rules behind this list". */
+const item = (page: Page, name: string) => page.getByTestId("checklist-item").getByText(name)
 
 for (const [width, height] of [
   [390, 844],
@@ -30,7 +32,7 @@ for (const [width, height] of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 
     // While they work down the list, the slots stay in sight and nothing is covered.
-    const row = main(page).getByText("Rules and law affidavit")
+    const row = item(page, "Rules and law affidavit")
     await button(page, "Start packing").click()
     await page.waitForTimeout(900)
     await row.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }))
@@ -45,13 +47,13 @@ for (const [width, height] of [
 test("the questions change the list", async ({ page }) => {
   await page.goto("/checklist")
   await expect(page.getByTestId("checklist-count")).toHaveText("19")
-  await expect(main(page).getByText("Statement that you live alone")).toBeVisible()
+  await expect(item(page, "Statement that you live alone")).toBeVisible()
   await button(page, "Yes").click()
-  await expect(main(page).getByText("Affidavit from each adult at home")).toBeVisible()
-  await expect(main(page).getByText("Statement that you live alone")).toHaveCount(0)
+  await expect(item(page, "Affidavit from each adult at home")).toBeVisible()
+  await expect(item(page, "Statement that you live alone")).toHaveCount(0)
   await button(page, "I live outside NYC").click()
   await expect(page.getByTestId("checklist-count")).toHaveText("21")
-  await main(page).getByText("Your county carry license").click()
+  await item(page, "Your county carry license").click()
   await expect(page.locator('[data-slot="county"][data-in]')).toHaveCount(1)
 })
 
