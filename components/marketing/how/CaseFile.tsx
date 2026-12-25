@@ -23,6 +23,27 @@ export function CaseFile({ children }: { children: ReactNode }) {
     const head = el.querySelector<HTMLElement>("[data-head]")!
     const say = (reached: number) => counts.forEach((count) => (count.textContent = `${reached} of ${steps.length} in your file`))
     let frame = 0
+    /** How many papers are in the folder, and the timer that adds the next. */
+    let filed = 0
+    let filing = 0
+    let goal = 0
+    // A fast scroll can pass several steps at once. The papers still land one by one.
+    const file = () => {
+      filing = 0
+      if (filed === goal) return
+      filed = filed < goal ? filed + 1 : goal
+      docs.forEach((doc, i) => doc.toggleAttribute("data-in", i < filed))
+      el.style.setProperty("--filled", String(filed / steps.length))
+      say(filed)
+      settle()
+      if (filed !== goal) filing = window.setTimeout(file, 260)
+    }
+    let ended = false
+    // The folder is only sealed once every paper is in it.
+    const settle = () => {
+      const sealed = ended && filed === steps.length
+      el.toggleAttribute("data-sealed", sealed)
+    }
 
     const update = () => {
       frame = 0
@@ -33,26 +54,28 @@ export function CaseFile({ children }: { children: ReactNode }) {
       steps.forEach((step, i) => {
         step.dataset.state = i + 1 < reached ? "done" : i + 1 === reached ? "now" : "next"
       })
-      docs.forEach((doc, i) => doc.toggleAttribute("data-in", i < reached))
-      const sealed = end.getBoundingClientRect().top < line
-      el.toggleAttribute("data-sealed", sealed)
+      goal = reached
+      if (!filing) file()
+      ended = end.getBoundingClientRect().top < line
+      settle()
       // On a phone the folder folds down to a strip once it is stuck to the top, so
       // the steps have the screen. It opens back up to be sealed.
       const stuck = Math.min(1, Math.max(0, -head.getBoundingClientRect().bottom / 190))
-      el.style.setProperty("--small", sealed ? "0" : stuck.toFixed(3))
+      el.style.setProperty("--small", ended ? "0" : stuck.toFixed(3))
       now.textContent = names[Math.max(0, reached - 1)]
-      el.style.setProperty("--filled", String(reached / steps.length))
-      say(reached)
     }
     const queue = () => {
       if (!frame) frame = requestAnimationFrame(update)
     }
     el.dataset.live = ""
+    el.style.setProperty("--filled", "0")
+    say(0)
     update()
     addEventListener("scroll", queue, { passive: true })
     addEventListener("resize", queue)
     return () => {
       cancelAnimationFrame(frame)
+      clearTimeout(filing)
       removeEventListener("scroll", queue)
       removeEventListener("resize", queue)
       delete el.dataset.live

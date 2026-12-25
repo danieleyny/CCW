@@ -452,7 +452,6 @@
   transform: none;
 }
 .engraving,
-.watermark,
 .licenseSeal {
   position: absolute;
   overflow: visible;
@@ -468,17 +467,24 @@
 .engraving rect {
   stroke-width: 1.6;
 }
-.page .watermark {
-  top: 5cqw;
-  left: 26cqw;
-  width: 58cqw;
+/* Our mark, once as a watermark in the paper and once as a medal. */
+.watermark {
+  position: absolute;
+  top: 9cqw;
+  left: 27cqw;
+  width: 51cqw;
+  color: #b5832a;
+  opacity: 0.13;
+}
+.page .license :is(.watermark, .medal) :is(svg, img) {
+  display: block;
+  width: 100%;
   max-width: none;
-  stroke-width: 0.35;
-  opacity: 0.32;
+  height: auto;
 }
 .licenseHead {
   position: absolute;
-  top: 8.6cqw;
+  top: 7.8cqw;
   left: 9cqw;
   display: grid;
   gap: 0.8cqw;
@@ -495,7 +501,7 @@
   position: absolute;
   top: 22.6cqw;
   left: 9cqw;
-  width: 57cqw;
+  width: 54cqw;
 }
 .licenseLine + .licenseLine {
   top: 39.4cqw;
@@ -558,6 +564,7 @@
 .licenseLine small {
   display: block;
   margin-top: 1.1cqw;
+  text-align: right;
   color: #5d4d2a;
   font: 500 max(10.5px, 2.5cqw) / 1.2 var(--font-sans);
 }
@@ -572,9 +579,9 @@
   left: 9cqw;
 }
 .page .license .track {
-  top: 43.6cqw;
-  right: 7.6cqw;
-  width: 22cqw;
+  top: 47.4cqw;
+  right: 7.1cqw;
+  width: 24cqw;
   text-align: center;
 }
 .track b {
@@ -586,21 +593,32 @@
   display: block;
 }
 .page .licenseSeal {
-  top: 21cqw;
-  right: 8.6cqw;
-  width: 20cqw;
+  top: 19.7cqw;
+  right: 6.3cqw;
+  width: 25.6cqw;
   max-width: none;
-  stroke-width: 0.8;
+  stroke-width: 0.7;
   transition: transform 1.6s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.licenseSeal circle:last-of-type {
-  fill: #14254a;
-  stroke: #d9a540;
-  stroke-width: 2;
-}
-.licenseSeal path:last-of-type {
-  fill: #f0c566;
-  stroke: none;
+.medal {
+  position: absolute;
+  top: 24.6cqw;
+  right: 11.2cqw;
+  width: 15.8cqw;
+  padding: 2.1cqw;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 24%, #2b437c, #14254a 58%, #0c1934);
+  box-shadow:
+    0 0 0 0.55cqw #d9a540,
+    0 0 0 0.85cqw #fbf3dd,
+    0 0 0 1.05cqw #b5832a,
+    0 0.8cqw 1.6cqw rgba(20, 37, 74, 0.35);
+  color: #fff8e8;
+  --logo-arc-1: #f3c763;
+  --logo-arc-2: #f3c763;
+  --logo-arc-3: #f3c763;
+  --logo-arc-4: #f3c763;
+  --logo-arc-5: #f3c763;
 }
 .foil {
   position: absolute;

@@ -2,6 +2,7 @@
 
 import { Pinyon_Script } from "next/font/google"
 import { useEffect, useRef, useState } from "react"
+import BrandMark from "@/components/brand/BrandMark"
 import styles from "./eligibility.module.css"
 
 const script = Pinyon_Script({ weight: "400", subsets: ["latin"], display: "swap", preload: false })
@@ -15,7 +16,7 @@ const rosette = (turns: number, inner: number, outer: number) => {
   })
   return `M${points.join("L")}Z`
 }
-const ROSETTES = [rosette(24, 27, 46), rosette(18, 24, 40), rosette(12, 20, 33)]
+const ROSETTES = [rosette(36, 34, 47), rosette(24, 32, 44)]
 
 /** Three interlaced waves around a 580 by 400 sheet. */
 const WAVES = [0, 1, 2].map((phase) => {
@@ -60,11 +61,9 @@ export function Certificate({
         <rect x="11" y="11" width="558" height="378" rx="9" />
         <rect x="33" y="33" width="514" height="334" rx="3" />
       </svg>
-      <svg viewBox="0 0 100 100" className={styles.watermark}>
-        {ROSETTES.map((d) => (
-          <path key={d.slice(0, 20)} d={d} />
-        ))}
-      </svg>
+      <span className={styles.watermark}>
+        <BrandMark size={100} />
+      </span>
       <div className={styles.licenseHead}>
         <b>Gun License</b>
         <span>New York City</span>
@@ -80,9 +79,10 @@ export function Certificate({
         {ROSETTES.map((d) => (
           <path key={d.slice(0, 20)} d={d} />
         ))}
-        <circle cx="50" cy="50" r="19" />
-        <path d="M50 39a7 7 0 0 0-3.6 13L44 62h12l-2.4-10A7 7 0 0 0 50 39Z" />
       </svg>
+      <span className={styles.medal}>
+        <BrandMark size={100} />
+      </span>
       <i className={styles.foil} />
     </div>
   )
