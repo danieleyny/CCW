@@ -1,8 +1,8 @@
 import Link from "next/link"
 import { FACTS } from "@/content/facts"
 import { buildMetadata } from "@/lib/seo"
-import { DirectAnswer, FactList } from "@/components/marketing/page-blocks"
-import { ArticleTemplate } from "@/components/marketing/v2/article-template"
+import { FullAnswer, Note, Rules } from "@/components/marketing/guide/blocks"
+import { GuidePage } from "@/components/marketing/guide/GuidePage"
 
 export const metadata = buildMetadata({
   title: "Premises vs Carry License in NYC",
@@ -15,11 +15,8 @@ export const metadata = buildMetadata({
  * License-types explainer. Every legal claim renders from the sourced,
  * attorney-approved fact base (content/facts.ts) — the distinction is stated at
  * the level NY Penal Law §400.00(2) supports; it does not enumerate NYC-specific
- * type names that could not be verified against a primary source. Rendered
- * through the v2 interior article template.
+ * type names that could not be verified against a primary source.
  */
-
-const linkStyle = { color: "var(--electric-deep)", textDecoration: "none" as const }
 
 const FAQS = [
   {
@@ -42,34 +39,39 @@ const FAQS = [
 
 export default function PremisesVsCarryPage() {
   return (
-    <ArticleTemplate
-      eyebrow="License types"
+    <GuidePage
+      name="premises"
       title="Premises vs carry: which NYC license is which"
-      lede="Two different licenses, two different things they let you do. Here's the distinction in plain terms — sourced to the statute that sets it."
-      breadcrumb={[
-        { name: "Home", path: "/" },
-        { name: "Premises vs carry", path: "/premises-vs-carry" },
-      ]}
-      meta={["Reviewed September 2026", "Primary sources linked"]}
+      crumb={{ name: "Premises vs carry", path: "/premises-vs-carry" }}
+      answer={{
+        big: "One stays, one goes with you",
+        sub: "They are two different licenses.",
+        facts: [
+          ["Premises", "Keep a handgun at one place, your home or your business. You can’t carry it in public."],
+          ["Carry", "Carry a handgun with you, concealed."],
+        ],
+        choice: true,
+      }}
+      notes={["Reviewed September 2026", "Primary sources linked"]}
       sections={[
         {
           id: "article-answer",
           heading: "The short answer",
-          navLabel: "The short answer",
+          label: "The short answer",
           body: (
-            <DirectAnswer>
+            <FullAnswer>
               In New York, a <strong>premises license</strong> lets you possess a handgun at a specific
               location — your home or your place of business — while a <strong>carry license</strong> lets
               you carry a handgun concealed. A premises license does <strong>not</strong> let you carry in
               public; a carry license does. Both go through the NYPD License Division, which sets the
               standards and keeps full discretion over the decision.
-            </DirectAnswer>
+            </FullAnswer>
           ),
         },
         {
           id: "article-difference",
           heading: "Same division, different license",
-          navLabel: "The difference",
+          label: "The difference",
           body: (
             <>
               <p>
@@ -82,17 +84,17 @@ export default function PremisesVsCarryPage() {
                 The rules below are set by New York State and the NYPD, not by us. Here are the primary
                 sources:
               </p>
-              <FactList facts={[FACTS.licenseTypes, FACTS.premisesScope, FACTS.discretion]} />
-              <div className="article-callout" style={{ marginTop: 24 }}>
-                <p style={{ margin: 0 }}>
+              <Rules facts={[FACTS.licenseTypes, FACTS.premisesScope, FACTS.discretion]} />
+              <Note>
+                <p>
                   This page explains the general distinction. It is not legal advice about your situation.
                   If you&apos;re weighing which license to pursue, or your circumstances are unusual,{" "}
-                  <Link href="/do-i-need-a-lawyer" style={linkStyle}>
+                  <Link href="/do-i-need-a-lawyer">
                     talk to a licensed attorney
                   </Link>
                   .
                 </p>
-              </div>
+              </Note>
             </>
           ),
         },

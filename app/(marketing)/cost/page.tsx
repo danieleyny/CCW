@@ -1,12 +1,10 @@
-import Link from "next/link"
 import { getPublicPackages, getPublicFees } from "@/lib/public-data"
 import { externalCostEstimates } from "@/config/brand"
 import { FACTS } from "@/content/facts"
 import { buildMetadata } from "@/lib/seo"
-import { PageHero } from "@/components/marketing/page-hero"
-import { Breadcrumbs } from "@/components/marketing/breadcrumbs"
-import { CostCalculator } from "@/components/marketing/cost-calculator"
-import { DirectAnswer, FactList, FaqBlock, RelatedLinks } from "@/components/marketing/page-blocks"
+import { FullAnswer, Rules } from "@/components/marketing/guide/blocks"
+import { CostTotal } from "@/components/marketing/guide/CostTotal"
+import { GuidePage } from "@/components/marketing/guide/GuidePage"
 
 export const metadata = buildMetadata({
   title: "How Much Does a NYC Gun License Cost?",
@@ -15,8 +13,6 @@ export const metadata = buildMetadata({
   path: "/cost",
   hreflang: "/cost",
 })
-
-const measure: React.CSSProperties = { width: "min(100% - 48px, 820px)", marginInline: "auto" }
 
 export default async function CostPage() {
   const [packages, fees] = await Promise.all([getPublicPackages(), getPublicFees()])
@@ -52,57 +48,60 @@ export default async function CostPage() {
   ]
 
   return (
-    <div className="guide-page">
-      <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: "Cost", path: "/cost" }]} />
-      <PageHero
-        eyebrow="What it costs"
-        title="How much does a NYC gun license cost?"
-        subtitle="No games with pricing. Here is every dollar, who it goes to, and which part is actually ours."
-      />
-
-      <div className="article-body" style={{ ...measure, padding: "56px 0 8px" }}>
-        <DirectAnswer>
-          A NYC gun license costs roughly <strong>{usd(low)} to {usd(high)} all-in</strong>. That
-          breaks down into the {fees.applicationFee} NYPD application fee and the{" "}
-          {fees.fingerprintFee} State fingerprint fee — both paid directly to the government — plus
-          your 18-hour safety course and notarization, which are billed by those providers. Only the
-          concierge fee is paid to Gun License NYC, and we never mark up anything else.
-        </DirectAnswer>
-      </div>
-
-      <section style={{ padding: "32px 0" }}>
-        <div className="shell">
-          <CostCalculator packages={packages} fees={fees} estimates={externalCostEstimates} />
-        </div>
-      </section>
-
-      <div className="article-body" style={{ ...measure, padding: "8px 0" }}>
-        <h3>Who sets these costs</h3>
-        <p>
-          We don&apos;t set any of the government amounts, and we can&apos;t refund them. Here&apos;s
-          who does, and where to check us:
-        </p>
-        <FactList facts={[FACTS.applicationFee, FACTS.fingerprintFee, FACTS.training]} />
-      </div>
-
-      <FaqBlock faqs={FAQS} />
-
-      <section style={{ padding: "24px 0 8px" }}>
-        <div style={{ ...measure, textAlign: "center" }}>
-          <Link className="button" href="/eligibility">
-            Check your eligibility <span className="button-arrow" aria-hidden="true">→</span>
-          </Link>
-        </div>
-      </section>
-
-      <RelatedLinks
-        links={[
-          { label: "The current government fees, in a table", href: "/fees" },
-          { label: "How long a NYC gun license takes", href: "/timeline" },
-          { label: "Everything a NYC gun license requires", href: "/requirements" },
-          { label: "Compare our packages", href: "/pricing" },
-        ]}
-      />
-    </div>
+    <GuidePage
+      name="cost"
+      title="How much does a NYC gun license cost?"
+      crumb={{ name: "Cost", path: "/cost" }}
+      answer={{
+        big: `${usd(low)} to ${usd(high)}`,
+        sub: "All in, with our fee included.",
+        facts: [
+          [fees.applicationFee, "NYPD application fee"],
+          [fees.fingerprintFee, "State fingerprint fee"],
+          ["The rest", "Training, notary and our fee"],
+        ],
+      }}
+      notes={["Prices from our live records", "Nothing marked up"]}
+      intro="Here is every dollar, who it goes to, and which part is actually ours."
+      sections={[
+        {
+          id: "answer",
+          heading: "What it comes to",
+          label: "The full answer",
+          body: (
+            <FullAnswer>
+              A NYC gun license costs roughly <strong>{usd(low)} to {usd(high)} all-in</strong>. That breaks down into the {fees.applicationFee} NYPD
+              application fee and the {fees.fingerprintFee} State fingerprint fee, both paid directly to the government, plus your 18-hour safety course
+              and notarization, which are billed by those providers. Only the concierge fee is paid to Gun License NYC, and we never mark up anything
+              else.
+            </FullAnswer>
+          ),
+        },
+        {
+          id: "total",
+          heading: "Add up yours",
+          body: <CostTotal packages={packages} fees={fees} estimates={externalCostEstimates} />,
+        },
+        {
+          id: "who",
+          heading: "Who sets these costs",
+          label: "Who sets the prices",
+          body: (
+            <>
+              <p>We don’t set any of the government amounts, and we can’t refund them. Here’s who does, and where to check us:</p>
+              <Rules facts={[FACTS.applicationFee, FACTS.fingerprintFee, FACTS.training]} />
+            </>
+          ),
+        },
+      ]}
+      faqs={FAQS}
+      cta={{ note: "Before you spend anything, find out where you stand.", label: "Check your eligibility", href: "/eligibility" }}
+      related={[
+        { label: "The current government fees, in a table", href: "/fees" },
+        { label: "How long a NYC gun license takes", href: "/timeline" },
+        { label: "Everything a NYC gun license requires", href: "/requirements" },
+        { label: "Compare our packages", href: "/pricing" },
+      ]}
+    />
   )
 }

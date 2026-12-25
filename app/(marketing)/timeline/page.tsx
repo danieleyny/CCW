@@ -1,7 +1,7 @@
 import { FACTS } from "@/content/facts"
 import { buildMetadata } from "@/lib/seo"
-import { DirectAnswer, FactList } from "@/components/marketing/page-blocks"
-import { ArticleTemplate } from "@/components/marketing/v2/article-template"
+import { FullAnswer, Cards, Rules, Stages } from "@/components/marketing/guide/blocks"
+import { GuidePage } from "@/components/marketing/guide/GuidePage"
 
 export const metadata = buildMetadata({
   title: "How Long Does a NYC Gun License Take?",
@@ -15,32 +15,32 @@ export const metadata = buildMetadata({
  * Timeline is the second-most-asked question after cost, and the one where a
  * marketing site is most tempted to lie. Every duration here traces to
  * FACTS.timeline; nothing on this page suggests the wait can be shortened,
- * because it can't be (FACTS.discretion). Rendered through the v2 article template.
+ * because it can't be (FACTS.discretion).
  */
 
 const STAGES = [
   {
-    stage: "Getting your file ready",
+    title: "Getting your file ready",
     when: "Weeks, and it's the part you control",
     body: "Nothing starts until your application is complete. This is where the 18 hours of training, four notarized references, statements from the adults in your home, and the rest of the paperwork come together. Most people lose more time here than anywhere else — and it's the only stretch where moving faster is up to you.",
   },
   {
-    stage: "It gets filed",
+    title: "It gets filed",
     when: "One day",
     body: "You file your own application with the NYPD and pay the fees directly. Full Concierge prepares, checks, organizes, and guides you through the portal, but you keep control of the account and submit. We don't represent you before the License Division.",
   },
   {
-    stage: "Interview and fingerprinting",
+    title: "Interview and fingerprinting",
     when: "Scheduled by the License Division",
     body: "The NYPD brings you in to go through your application in person and takes your prints. Your prints then go to New York State and the FBI.",
   },
   {
-    stage: "Background and character investigation",
+    title: "Background and character investigation",
     when: "The long middle",
     body: "This is the bulk of the six months. An investigator runs your criminal history, contacts your references, and looks at the picture your application paints. There's no queue you can see and no status bar. It takes what it takes.",
   },
   {
-    stage: "The decision letter",
+    title: "The decision letter",
     when: "The end of the road",
     body: "The License Division writes to you with its decision. If something is missing or unclear, expect a request for more information first — which pauses the clock until you answer.",
   },
@@ -92,118 +92,69 @@ const FAQS = [
   },
 ]
 
-function StageList() {
-  return (
-    <ol style={{ listStyle: "none", margin: "24px 0 0", padding: 0, display: "grid", gap: 10 }}>
-      {STAGES.map((s, i) => (
-        <li
-          key={s.stage}
-          style={{ border: "1px solid var(--rule)", background: "var(--ivory)", padding: "18px 20px" }}
-        >
-          <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
-            <span style={{ color: "var(--electric)", fontFamily: "var(--mono)", fontSize: 13 }}>
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <strong style={{ fontSize: 17 }}>{s.stage}</strong>
-          </div>
-          <p
-            style={{
-              margin: "6px 0 0",
-              paddingLeft: 36,
-              color: "var(--ink-muted)",
-              fontFamily: "var(--mono)",
-              fontSize: 11,
-              textTransform: "uppercase",
-              letterSpacing: "0.06em",
-            }}
-          >
-            {s.when}
-          </p>
-          <p style={{ margin: "8px 0 0", paddingLeft: 36, color: "var(--ink-soft)", fontSize: 15, lineHeight: 1.55 }}>
-            {s.body}
-          </p>
-        </li>
-      ))}
-    </ol>
-  )
-}
-
-function DelayCards() {
-  return (
-    <div style={{ display: "grid", gap: 10, margin: "24px 0 0" }}>
-      {DELAYS.map((d) => (
-        <div
-          key={d.title}
-          style={{ border: "1px solid var(--rule)", background: "var(--ivory)", padding: "18px 20px" }}
-        >
-          <strong style={{ display: "block", fontSize: 17, marginBottom: 6 }}>{d.title}</strong>
-          <p style={{ margin: 0, color: "var(--ink-soft)", fontSize: 15, lineHeight: 1.55 }}>{d.body}</p>
-        </div>
-      ))}
-    </div>
-  )
-}
-
 export default function TimelinePage() {
   return (
-    <ArticleTemplate
-      eyebrow="How long it takes"
+    <GuidePage
+      name="timeline"
       title="How long does a NYC gun license take?"
-      lede="About six months on the NYPD's side — plus however long you take to get ready. Here's where the time actually goes."
-      breadcrumb={[
-        { name: "Home", path: "/" },
-        { name: "Timeline", path: "/timeline" },
-      ]}
-      meta={["Reviewed September 2026", "Primary sources linked"]}
-      articleLede="Two clocks run here, not one. The first is yours and starts today. The second is the NYPD's, and it doesn't start until your file is complete."
+      crumb={{ name: "Timeline", path: "/timeline" }}
+      answer={{
+        big: "About six months",
+        sub: "With the NYPD, once your file is complete.",
+        facts: [
+          ["Your clock", "Getting ready. It starts today"],
+          ["Their clock", "Interview, fingerprints, background check"],
+        ],
+      }}
+      notes={["Reviewed September 2026", "Primary sources linked"]}
       sections={[
         {
           id: "article-answer",
           heading: "The short answer",
-          navLabel: "The short answer",
+          label: "The short answer",
           body: (
-            <DirectAnswer>
+            <FullAnswer>
               A NYC gun license takes <strong>roughly six months</strong> from a complete submission to
               the decision letter — covering the interview, fingerprinting, the FBI background check, and
               the character investigation. The clock starts when your application is complete, not when you
               decide to apply, so the time you spend getting your paperwork right comes on top of that.
               Nobody can make the NYPD move faster; the only half of the calendar anyone can control is your
               own.
-            </DirectAnswer>
+            </FullAnswer>
           ),
         },
         {
           id: "article-stages",
           heading: "Stage by stage",
-          navLabel: "Stage by stage",
+          label: "Stage by stage",
           body: (
             <>
               <p>
                 Two clocks run here, not one. The first is yours and starts today. The second is the
                 NYPD&apos;s and doesn&apos;t start until your file is complete.
               </p>
-              <StageList />
+              <Stages items={STAGES} />
             </>
           ),
         },
         {
           id: "article-delays",
           heading: "What actually causes delays",
-          navLabel: "What causes delays",
+          label: "What causes delays",
           body: (
             <>
               <p>
                 Almost every application that runs long runs long for one of these four reasons. All four
                 happen before you file — which means all four are fixable.
               </p>
-              <DelayCards />
+              <Cards items={DELAYS} />
             </>
           ),
         },
         {
           id: "article-honest",
           heading: "The honest part: the wait is the wait",
-          navLabel: "The wait is the wait",
+          label: "The wait is the wait",
           body: (
             <>
               <p>
@@ -212,7 +163,7 @@ export default function TimelinePage() {
                 months is six months — not six months plus three rounds of letters asking for the thing you
                 forgot. Here are the rules behind all of it, with sources:
               </p>
-              <FactList facts={[FACTS.timeline, FACTS.trainingClock, FACTS.discretion, FACTS.youFile]} />
+              <Rules facts={[FACTS.timeline, FACTS.trainingClock, FACTS.discretion, FACTS.youFile]} />
             </>
           ),
         },

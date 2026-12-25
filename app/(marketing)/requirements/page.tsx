@@ -2,8 +2,8 @@ import Link from "next/link";
 import { getPublicFees } from "@/lib/public-data";
 import { FACTS } from "@/content/facts";
 import { buildMetadata } from "@/lib/seo";
-import { DirectAnswer, FactList } from "@/components/marketing/page-blocks";
-import { ArticleTemplate } from "@/components/marketing/v2/article-template";
+import { Cards, FullAnswer, Rules } from "@/components/marketing/guide/blocks";
+import { GuidePage } from "@/components/marketing/guide/GuidePage";
 
 export const metadata = buildMetadata({
   title: "NYC Gun License Requirements",
@@ -18,10 +18,8 @@ export const metadata = buildMetadata({
  * 24-document list with citations lives on /how-it-works, and the personalized
  * version lives behind /checklist. This page's job is to make the shape of the
  * thing legible in five minutes, then hand off. Every rule renders from
- * content/facts.ts. Rendered through the v2 interior article template.
+ * content/facts.ts.
  */
-
-const linkStyle = { color: "var(--electric-deep)", textDecoration: "none" as const };
 
 const DOCS = [
   {
@@ -49,28 +47,6 @@ const DOCS = [
     body: "Proof of who you are and where you live, your training certificate, passport photos, the application itself, and the fees. Tedious, not hard.",
   },
 ];
-
-function DocCards() {
-  return (
-    <div style={{ display: "grid", gap: 10, margin: "24px 0" }}>
-      {DOCS.map((d) => (
-        <div
-          key={d.title}
-          style={{
-            border: "1px solid var(--rule)",
-            background: "var(--ivory)",
-            padding: "18px 20px",
-          }}
-        >
-          <strong style={{ display: "block", fontSize: 17, marginBottom: 6 }}>{d.title}</strong>
-          <p style={{ margin: 0, color: "var(--ink-soft)", fontSize: 15, lineHeight: 1.55 }}>
-            {d.body}
-          </p>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 export default async function RequirementsPage() {
   const fees = await getPublicFees();
@@ -103,23 +79,29 @@ export default async function RequirementsPage() {
   ];
 
   return (
-    <ArticleTemplate
-      eyebrow="What it takes"
+    <GuidePage
+      name="requirements"
       title="NYC gun license requirements"
-      lede="It's a long list, but it isn't a mystery. Here's the whole shape of it, in plain English."
-      breadcrumb={[
-        { name: "Home", path: "/" },
-        { name: "Requirements", path: "/requirements" },
-      ]}
-      meta={["Reviewed September 2026", "Primary sources linked"]}
-      articleLede="None of it is hard on its own. All of it together is why people stall."
+      crumb={{ name: "Requirements", path: "/requirements" }}
+      answer={{
+        big: "Four things",
+        sub: "It’s a long list, but it isn’t a mystery.",
+        facts: [
+          ["Your age", "21 or older"],
+          ["Training", "18 hours, with a state-approved instructor"],
+          ["Documents", "Your own list, from our free checklist"],
+          ["Filing", "You submit it yourself"],
+        ],
+      }}
+      notes={["Reviewed September 2026", "Primary sources linked"]}
+      intro="None of it is hard on its own. All of it together is why people stall."
       sections={[
         {
           id: "article-overview",
           heading: "What it comes down to",
-          navLabel: "Overview",
+          label: "Overview",
           body: (
-            <DirectAnswer>
+            <FullAnswer>
               A NYC gun license comes down to four things: you must be <strong>at least 21</strong>,
               you must complete <strong>18 hours of state-approved training</strong>, you must
               assemble <strong>about 24 documents</strong> — including four notarized character
@@ -127,13 +109,13 @@ export default async function RequirementsPage() {
               media list, and photos of your safe — and you must{" "}
               <strong>file the application yourself</strong> with the NYPD License Division. None of
               it is hard on its own. All of it together is why people stall.
-            </DirectAnswer>
+            </FullAnswer>
           ),
         },
         {
           id: "article-eligible",
           heading: "First: are you eligible?",
-          navLabel: "Eligibility",
+          label: "Eligibility",
           body: (
             <>
               <p>
@@ -141,8 +123,8 @@ export default async function RequirementsPage() {
                 age rule is absolute. Everything else — your history, your household, your address —
                 is worth understanding early, because it changes what your file looks like.
               </p>
-              <FactList facts={[FACTS.age, FACTS.disclosure]} />
-              <p style={{ marginTop: 18, color: "var(--ink-muted)", fontSize: 14 }}>
+              <Rules facts={[FACTS.age, FACTS.disclosure]} />
+              <p>
                 We can explain a rule. We can&apos;t tell you what your specific arrest means for
                 your specific application — that&apos;s legal advice, and it takes a lawyer. If your
                 history is complicated, we&apos;ll say so and point you to one.
@@ -153,41 +135,41 @@ export default async function RequirementsPage() {
         {
           id: "article-training",
           heading: "The training",
-          navLabel: "Training",
+          label: "Training",
           body: (
             <>
               <p>
                 18 hours, a state-approved instructor, and a test. The part people miss is the clock
                 on it: your certificate goes stale. Take the course too early and you take it twice.
               </p>
-              <FactList facts={[FACTS.training, FACTS.trainingClock]} />
+              <Rules facts={[FACTS.training, FACTS.trainingClock]} />
             </>
           ),
         },
         {
           id: "article-documents",
           heading: "The documents",
-          navLabel: "Documents",
+          label: "Documents",
           body: (
             <>
               <p>
                 Roughly two dozen of them. Here&apos;s what they actually are, without the form
                 numbers:
               </p>
-              <DocCards />
+              <Cards items={DOCS} />
               <p>
                 Not every item applies to everyone — the list changes depending on your track, your
                 household, and your history.{" "}
-                <Link href="/checklist" style={linkStyle}>
+                <Link href="/checklist">
                   Build your free personalized checklist
                 </Link>{" "}
                 to see just your list, or read{" "}
-                <Link href="/how-it-works" style={linkStyle}>
+                <Link href="/how-it-works">
                   how it works
                 </Link>{" "}
                 for the full document list with citations.
               </p>
-              <FactList
+              <Rules
                 facts={[FACTS.references, FACTS.cohabitants, FACTS.socialMedia, FACTS.safe]}
               />
             </>
@@ -196,7 +178,7 @@ export default async function RequirementsPage() {
         {
           id: "article-filing",
           heading: "And then you submit your completed application",
-          navLabel: "Filing",
+          label: "Filing",
           body: (
             <>
               <p>
@@ -205,7 +187,7 @@ export default async function RequirementsPage() {
                 application. Only a New York-licensed attorney can represent you at the License
                 Division; our role is to prepare and organize the file before you submit it.
               </p>
-              <FactList facts={[FACTS.youFile]} />
+              <Rules facts={[FACTS.youFile]} />
             </>
           ),
         },
