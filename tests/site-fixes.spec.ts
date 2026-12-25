@@ -10,11 +10,11 @@ test("someone who qualifies sees the form before anything else", async ({ page }
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/eligibility")
   for (let i = 0; i < 6; i++) {
-    await page.locator("main button:visible").filter({ hasText: /^\s*A/ }).first().click()
+    await page.locator("[data-eligibility-option]").first().click()
     await page.waitForTimeout(1_300)
   }
   await expect(page.getByRole("heading", { name: "You likely qualify" })).toBeVisible()
-  const form = await page.locator("#lead-name").evaluate((node) => node.getBoundingClientRect().top + scrollY)
+  const form = await page.getByLabel("First name").evaluate((node) => node.getBoundingClientRect().top + scrollY)
   expect(form).toBeLessThan(900)
   // Their answers are still one tap away, and can still be changed.
   await page.locator("summary", { hasText: "Your answers" }).click()

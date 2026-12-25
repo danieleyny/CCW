@@ -10,6 +10,7 @@ import { honeypotTripped } from "@/lib/honeypot"
 import { notifyFormspree } from "@/lib/formspree"
 import { BRANDS } from "@/config/brands"
 import { getRequestBrandKey } from "@/lib/brand/server"
+import { hasPhoneDigits, PHONE_MESSAGE } from "@/lib/eligibility/phone"
 import { sendEligibilityFollowup } from "@/lib/marketing/eligibility-followup"
 
 export type LeadState = { ok?: boolean; error?: string }
@@ -61,6 +62,7 @@ export async function captureLead(
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" }
   }
   const v = parsed.data
+  if (v.source === "eligibility_quiz" && !hasPhoneDigits(v.phone ?? "")) return { error: PHONE_MESSAGE }
   const admin = createAdminClient()
   const requestBrand = await getRequestBrandKey()
   const leadSource = requestBrand === "fl" ? `fl:${v.source}` : v.source
