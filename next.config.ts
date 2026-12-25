@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import type { NextConfig } from "next";
 
 /**
@@ -151,6 +153,11 @@ const nextConfig: NextConfig = {
       // both spellings resolve). Each new partner gets the same explicit pair.
       { source: "/partners/ethanbrecher", destination: "/ethanbrecher", permanent: true },
       { source: "/partners/yarivbenari", destination: "/yarivbenari", permanent: true },
+      // 1c. guides live under /blog; people and old links also use the bare name.
+      ...readdirSync(join(process.cwd(), "content/blog"))
+        .filter((file) => file.endsWith(".mdx"))
+        .map((file) => file.slice(0, -4))
+        .map((slug) => ({ source: `/${slug}`, destination: `/blog/${slug}`, permanent: true })),
       // 2. www → apex
       { source: "/:path*", has: [host(`www.${CANONICAL}`)], destination: `https://${CANONICAL}/:path*`, permanent: true },
       // 3a. brand aliases → canonical (path preserved)

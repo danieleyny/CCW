@@ -37,7 +37,7 @@ export type BrandConfig = {
   features: BrandFeatures
   legalLinks: {
     privacy: string
-    terms: string
+    terms: string | null
     refunds: string
     disclaimer: string
   }
@@ -89,7 +89,8 @@ export const BRANDS: Record<BrandKey, BrandConfig> = {
     },
     legalLinks: {
       privacy: `${gunLicenseNycBrand.url}/privacy`,
-      terms: `${gunLicenseNycBrand.url}/terms`,
+      // No terms page is published yet, so nothing links to one.
+      terms: null,
       refunds: `${gunLicenseNycBrand.url}/terms#refunds`,
       disclaimer: `${gunLicenseNycBrand.url}/terms#disclaimer`,
     },
