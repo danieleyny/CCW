@@ -19,7 +19,6 @@ export function LeadForm({
   source,
   showMessage = true,
   showBorough = true,
-  datetime = false,
   submitLabel = "Submit",
   successTitle = "Thank you.",
   successBody = "We'll reach out within one business day.",
@@ -32,7 +31,6 @@ export function LeadForm({
   source: string;
   showMessage?: boolean;
   showBorough?: boolean;
-  datetime?: boolean;
   submitLabel?: string;
   successTitle?: string;
   successBody?: string;
@@ -174,12 +172,6 @@ export function LeadForm({
           </div>
         )}
       </div>
-      {datetime && (
-        <div className="space-y-1.5">
-          <Label htmlFor="lead-consult">Preferred consult time</Label>
-          <Input id="lead-consult" name="consultAt" type="datetime-local" required />
-        </div>
-      )}
       {showMessage && (
         <div className="space-y-1.5">
           <Label htmlFor="lead-message">
