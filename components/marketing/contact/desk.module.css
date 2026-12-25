@@ -1,0 +1,692 @@
+/* The contact page: a telephone or a typewriter, with its form beside it. Phone first.
+ * Rules name .page first so the marketing frame's bare-tag rules don't win. */
+.page {
+  --navy: #14254a;
+  --head: 84px;
+  /* The picture is square. It gives way on short screens so the form still fits. */
+  --w: clamp(240px, (100svh - 596px) / 0.55, 470px);
+  --x: 50%;
+  --y: calc(var(--head) - var(--w) * 0.25);
+  /* How far down the picture the switch comes in. */
+  --foot: 0.81;
+  --fade: linear-gradient(transparent, #000 15%, #000 80%, transparent 95%), linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+
+  --ink: var(--navy);
+  --soft: #3f3019;
+  --main: var(--navy);
+  --lit: #ffd98a;
+  --track: rgba(20, 37, 74, 0.13);
+  /* The same wall and table as the pictures, so they have no edge. */
+  --desk-call: linear-gradient(
+    #d19246 calc(var(--y) + var(--w) * 0.03),
+    #cc893a calc(var(--y) + var(--w) * 0.12),
+    #c67f2c calc(var(--y) + var(--w) * 0.185),
+    #bf6e0e calc(var(--y) + var(--w) * 0.2),
+    #c67e27 calc(var(--y) + var(--w) * 0.25),
+    #d19853 calc(var(--y) + var(--w) * 0.34),
+    #ddb07a calc(var(--y) + var(--w) * 0.46),
+    #e9c499 calc(var(--y) + var(--w) * 0.6),
+    #eecda5 calc(var(--y) + var(--w) * 0.75),
+    #efd0ab calc(var(--y) + var(--w) * 0.88),
+    #efd3a6 max(100svh, calc(var(--y) + var(--w) * 1.05))
+  );
+  --desk-write: linear-gradient(
+    #d1a189 calc(var(--y) + var(--w) * 0.03),
+    #cf9980 calc(var(--y) + var(--w) * 0.12),
+    #cb8c6f calc(var(--y) + var(--w) * 0.21),
+    #c88667 calc(var(--y) + var(--w) * 0.235),
+    #c57c5b calc(var(--y) + var(--w) * 0.25),
+    #cc957c calc(var(--y) + var(--w) * 0.34),
+    #d6af9b calc(var(--y) + var(--w) * 0.46),
+    #dfc1af calc(var(--y) + var(--w) * 0.6),
+    #e7cfc0 calc(var(--y) + var(--w) * 0.75),
+    #f0dad1 max(100svh, calc(var(--y) + var(--w) * 1.05))
+  );
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  margin-top: calc(var(--head) * -1);
+  overflow: hidden;
+  overflow: clip;
+  background: #ecd2a8;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  transition: background-color 0.7s;
+}
+.page[data-way="write"] {
+  --w: clamp(230px, (100svh - 566px) / 0.74, 480px);
+  --y: calc(var(--head) - var(--w) * 0.14);
+  --foot: 0.88;
+  --ink: #142a35;
+  --soft: #47322c;
+  --main: #0e4a4d;
+  --lit: #ffe2a6;
+  --track: rgba(20, 37, 74, 0.1);
+  background-color: #ecd8cf;
+}
+/* Room for the handset to lift. */
+.page[data-booked]:not([data-way="write"]) {
+  --y: calc(var(--head) - var(--w) * 0.06);
+}
+.page::before,
+.page::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--desk-call);
+  content: "";
+  transition: opacity 0.7s;
+}
+.page::after {
+  background: var(--desk-write);
+  opacity: 0;
+}
+.page[data-way="write"]::after {
+  opacity: 1;
+}
+
+/* ── the picture ── */
+.art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.stage {
+  position: absolute;
+  top: var(--y);
+  left: calc(var(--x) - var(--w) / 2);
+  width: var(--w);
+  aspect-ratio: 1;
+  opacity: 0;
+  -webkit-mask: var(--fade);
+  mask: var(--fade);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  transition:
+    transform 0.75s cubic-bezier(0.6, 0, 0.2, 1),
+    top 0.6s cubic-bezier(0.6, 0, 0.2, 1),
+    opacity 0.5s,
+    visibility 0s 0.75s;
+  visibility: hidden;
+}
+.stage[data-stage="phone"] {
+  transform: translateX(-70%) rotate(-5deg);
+}
+.stage[data-stage="typewriter"] {
+  transform: translateX(70%) rotate(5deg);
+}
+.page .stage[data-on][data-ready] {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+  visibility: visible;
+}
+.square {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1000px;
+  height: 1000px;
+  transform-origin: 0 0;
+}
+.page .square img {
+  position: absolute;
+  max-width: none;
+}
+
+.phone {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 78%;
+}
+.phone[data-ringing] {
+  animation: shake 0.09s linear infinite;
+}
+.phone[data-ringing] .down {
+  animation: rattle 0.075s linear infinite;
+}
+@keyframes shake {
+  25% {
+    transform: translate(2.5px, -1px) rotate(0.35deg);
+  }
+  75% {
+    transform: translate(-2.5px, 0) rotate(-0.35deg);
+  }
+}
+@keyframes rattle {
+  25% {
+    transform: translateY(-7px) rotate(0.7deg);
+  }
+  75% {
+    transform: translateY(-2px) rotate(-0.7deg);
+  }
+}
+.page .phoneUp,
+.page .up,
+.page .film {
+  opacity: 0;
+}
+.page .phoneUp {
+  transition: opacity 0.5s;
+}
+.film {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.phone:not([data-hand="down"]) .phoneUp,
+.phone[data-hand="up"] .up,
+.phone[data-hand="lifting"] .film {
+  opacity: 1;
+}
+.phone:not([data-hand="down"]) .down {
+  visibility: hidden;
+}
+.dial {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.page .dial img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Light stays put while the wheel turns under it. */
+.dial i {
+  position: absolute;
+  inset: 2.6%;
+  border-radius: 50%;
+  background: conic-gradient(from 300deg, rgba(255, 240, 200, 0.3), transparent 14%, transparent 42%, rgba(255, 240, 200, 0.22) 52%, transparent 62%, transparent 90%, rgba(255, 240, 200, 0.3));
+  -webkit-mask: radial-gradient(closest-side, transparent 47%, #000 49%);
+  mask: radial-gradient(closest-side, transparent 47%, #000 49%);
+  mix-blend-mode: soft-light;
+}
+.dial span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #14254a;
+  font: 600 72px/1 var(--font-serif);
+  letter-spacing: -0.02em;
+  animation: arrive 0.3s both;
+}
+.waves {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  fill: none;
+  stroke: #fff3d6;
+  stroke-linecap: round;
+  stroke-width: 9;
+}
+.waves g {
+  opacity: 0;
+}
+.waves[data-ringing] g {
+  animation: wave 0.41s 2 both;
+}
+@keyframes wave {
+  40% {
+    opacity: 0.85;
+  }
+}
+
+.pressed {
+  position: absolute;
+  background-size: 100% 100%;
+  opacity: 0;
+}
+.pressed[data-down] {
+  opacity: 1;
+}
+.carriage {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.16s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.feed {
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* The platen hides whatever has not come up yet. */
+  clip-path: inset(-2000px -20px 0);
+  transform-origin: 0 0;
+}
+.paper {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  transform: translateY(104%);
+}
+.paper[data-in] {
+  transform: none;
+  transition: transform 0.75s steps(7, end) 0.2s;
+}
+.page .paper[data-sent] {
+  transform: translateY(-1500px);
+  transition: transform 0.85s cubic-bezier(0.6, 0, 0.75, 0.3) 0.15s;
+}
+.paper > div {
+  padding: 34px 50px 62px 56px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(#fffdf6, #f6f0e2);
+  box-shadow: 0 0 22px rgba(60, 30, 20, 0.2);
+  color: #23283a;
+  font-size: 32px;
+  line-height: 38px;
+  white-space: pre;
+}
+.page .paper b {
+  display: block;
+  margin-bottom: 14px;
+  color: #0e4a4d;
+  font: 600 45px/1.1 var(--font-serif);
+  letter-spacing: -0.02em;
+}
+.page .paper p {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+.strike {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+}
+.strike[data-down] {
+  opacity: 1;
+}
+
+/* ── the forms ── */
+.panel {
+  position: relative;
+  z-index: 2;
+  width: min(100% - 40px, 460px);
+  margin-inline: auto;
+  padding: calc(var(--y) + var(--w) * var(--foot)) 0 36px;
+  transition: padding-top 0.6s cubic-bezier(0.6, 0, 0.2, 1);
+}
+.ways {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 12px;
+  padding: 4px;
+  border-radius: 15px;
+  background: var(--track);
+}
+.ways::before {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 11px;
+  background: var(--main);
+  box-shadow: 0 5px 12px -6px rgba(0, 0, 0, 0.7);
+  content: "";
+  transition:
+    transform 0.45s cubic-bezier(0.6, 0, 0.2, 1),
+    background 0.45s;
+}
+.page[data-way="write"] .ways::before {
+  transform: translateX(100%);
+}
+.page .ways button {
+  position: relative;
+  min-height: 44px;
+  border-radius: 11px;
+  color: var(--ink);
+  cursor: pointer;
+  font: 600 16.5px var(--font-sans);
+  transition: color 0.3s;
+}
+.page .ways button[aria-pressed="true"] {
+  color: #fff;
+}
+.page .panel h1,
+.page .panel h2 {
+  margin: 0;
+  color: inherit;
+  font: 500 clamp(35px, 9.2vw, 42px) / 1.04 var(--font-serif);
+  letter-spacing: -0.024em;
+  outline: none;
+  text-wrap: balance;
+}
+.page .sub {
+  margin: 4px 0 12px;
+  color: var(--soft);
+  font-size: 16.5px;
+  line-height: 1.4;
+}
+.days,
+.times {
+  display: grid;
+  grid-auto-flow: column;
+  gap: 8px;
+  margin-inline: -20px;
+  padding: 4px 20px;
+  overflow-x: auto;
+  scroll-padding-inline: 20px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.days {
+  grid-auto-columns: calc((100% - 24px) / 4.32);
+}
+.times {
+  grid-auto-columns: calc((100% - 16px) / 3.36);
+  grid-template-rows: 46px 46px;
+  margin-top: 4px;
+}
+.days::-webkit-scrollbar,
+.times::-webkit-scrollbar {
+  display: none;
+}
+.page .days button,
+.page .times button,
+.days span,
+.times span {
+  border-radius: 12px;
+  background: #fffaf0;
+  color: var(--navy);
+  scroll-snap-align: start;
+}
+.page .days button,
+.page .times button {
+  cursor: pointer;
+  font: 600 16px/1.15 var(--font-sans);
+  transition:
+    background 0.2s,
+    color 0.2s;
+  white-space: nowrap;
+}
+.page .days button,
+.days span {
+  height: 58px;
+}
+.page .days small {
+  display: block;
+  margin-top: 2px;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 500;
+}
+.page .days button[aria-pressed="true"],
+.page .times button[aria-pressed="true"] {
+  background: var(--main);
+  color: var(--lit);
+}
+.days span,
+.times span {
+  animation: waiting 1.1s ease-in-out infinite alternate;
+  opacity: 0.45;
+}
+@keyframes waiting {
+  to {
+    opacity: 0.75;
+  }
+}
+.page .go {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 57px;
+  margin-top: 13px;
+  border-radius: 15px;
+  background: var(--main);
+  box-shadow: 0 14px 24px -14px rgba(0, 0, 0, 0.9);
+  color: #fff;
+  cursor: pointer;
+  font: 700 18px var(--font-sans);
+  transition:
+    background 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
+}
+.page .go:disabled {
+  background: rgba(20, 37, 74, 0.16);
+  box-shadow: none;
+  color: var(--soft);
+  cursor: default;
+}
+.page .note {
+  margin: 11px 0 0;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: center;
+}
+.page .panel a,
+.page .link {
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.page .link {
+  padding: 6px 2px;
+  font-size: inherit;
+}
+.field {
+  margin-top: 9px;
+}
+.field label {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.page .field small {
+  color: var(--soft);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.page .field input,
+.page .field textarea {
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--navy);
+  font: 500 17px/1.4 var(--font-sans);
+}
+.page .field textarea {
+  height: auto;
+  padding-block: 11px;
+  resize: vertical;
+}
+.page .field :is(input, textarea):focus {
+  box-shadow: 0 0 0 3px var(--main);
+  outline: none;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.page .panel button:focus-visible,
+.page .panel a:focus-visible {
+  outline: 3px solid var(--main);
+  outline-offset: 3px;
+}
+.page .error {
+  margin: 10px 0 0;
+  color: #8a1c12;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.done {
+  padding-top: 12px;
+}
+.done > div,
+.closed {
+  margin-top: 13px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--track);
+}
+.page .done p,
+.page .closed p {
+  margin: 0;
+  color: inherit;
+  font-size: 17.5px;
+  line-height: 1.5;
+}
+.page .done .link {
+  min-height: 44px;
+}
+.page .done .meanwhile,
+.page .closed p + p {
+  margin-top: 8px;
+}
+.done h2,
+.done > div,
+.form > * {
+  animation: arrive 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ── a phone's keyboard is up: the paper rides along above the field ── */
+:global(.mkt2):has(.page[data-typing]) :global(.site-header) {
+  visibility: hidden;
+}
+.page[data-typing] :is(.ways, h1, h2, .sub) {
+  display: none;
+}
+.page[data-typing] .panel {
+  transition: none;
+  padding-top: 14px;
+}
+.page[data-typing="call"] .art {
+  display: none;
+}
+.page[data-typing="call"] {
+  --y: -240px;
+}
+.page[data-typing="write"] {
+  --w: 430px;
+  --y: -50px;
+}
+.page[data-typing="write"] .art {
+  position: sticky;
+  z-index: 3;
+  top: var(--pan, 0px);
+  height: 152px;
+  overflow: hidden;
+  background: var(--desk-write);
+}
+.page[data-typing="write"] .stage {
+  --fade: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(#000, #000);
+  transition: none;
+}
+
+@media (min-width: 700px) {
+  .page {
+    --w: clamp(300px, (100svh - 700px) / 0.55, 820px);
+  }
+  .page[data-way="write"] {
+    --w: clamp(300px, (100svh - 640px) / 0.74, 660px);
+  }
+  .panel {
+    width: 520px;
+  }
+  .page .panel h1,
+  .page .panel h2 {
+    font-size: 52px;
+  }
+  .page .sub {
+    margin: 8px 0 14px;
+    font-size: 18px;
+  }
+  .days,
+  .times {
+    grid-auto-flow: row;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+  .days {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .times {
+    grid-template-rows: none;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 46px;
+    margin-top: 8px;
+  }
+}
+
+/* Beside each other. */
+@media (min-width: 1000px) {
+  .page,
+  .page[data-way="write"] {
+    --w: min(100svh + 90px, 77vw, 1080px);
+    --x: max(29%, 50% - 380px);
+    --y: calc(50svh + 26px - var(--w) * 0.54);
+    --fade: linear-gradient(90deg, transparent, #000 12%, #000 84%, transparent), linear-gradient(transparent, #000 5%, #000 86%, transparent);
+  }
+  .page[data-way="write"] {
+    --w: min(100svh, 68vw, 940px);
+    --y: calc(50svh + 40px - var(--w) * 0.52);
+  }
+  .page[data-booked]:not([data-way="write"]) {
+    --y: calc(50svh + 66px - var(--w) * 0.48);
+  }
+  .panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: min(38vw, 480px);
+    min-height: 100svh;
+    margin-left: calc(50% + 9vw);
+    padding: 108px 0 40px;
+  }
+  .ways {
+    margin-bottom: 20px;
+  }
+}
+@media (min-width: 1700px) {
+  .panel {
+    margin-left: calc(50% + 130px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page,
+  .page::before,
+  .page::after,
+  .page .stage,
+  .page .panel,
+  .page .paper,
+  .page .carriage,
+  .page .ways::before {
+    transition: none;
+  }
+  .page .stage:not([data-on]) {
+    transform: none;
+  }
+  .form > *,
+  .done h2,
+  .done > div,
+  .dial span,
+  .days span,
+  .times span {
+    animation: none;
+  }
+}

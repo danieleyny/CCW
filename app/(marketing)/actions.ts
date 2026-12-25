@@ -10,12 +10,22 @@ import { honeypotTripped } from "@/lib/honeypot"
 import { notifyFormspree } from "@/lib/formspree"
 import { BRANDS } from "@/config/brands"
 import { getRequestBrandKey } from "@/lib/brand/server"
+import { loadOpenDays } from "@/lib/consult-availability"
+import { isOpen } from "@/lib/consult-slots"
 import { newYorkTime } from "@/lib/consult-time"
+import { sendConsultConfirmation } from "@/lib/marketing/consult-confirmation"
 import { formatDateTime } from "@/lib/format"
 import { hasPhoneDigits, PHONE_MESSAGE } from "@/lib/eligibility/phone"
 import { sendEligibilityFollowup } from "@/lib/marketing/eligibility-followup"
 
-export type LeadState = { ok?: boolean; error?: string }
+export type LeadState = {
+  ok?: boolean
+  error?: string
+  /** The time they chose went to someone else while they were typing. */
+  taken?: boolean
+  /** A confirmation went to their email. */
+  emailed?: boolean
+}
 
 const leadSchema = z.object({
   name: z.string().min(2, "Please enter your name"),
@@ -66,7 +76,13 @@ export async function captureLead(
   const v = parsed.data
   const consultAt = v.consultAt ? newYorkTime(v.consultAt) : null
   if (v.consultAt && !consultAt) return { error: "Choose a date and time for your call." }
-  if (v.source === "eligibility_quiz" && !hasPhoneDigits(v.phone ?? "")) return { error: PHONE_MESSAGE }
+  if ((v.source === "eligibility_quiz" || v.source === "book") && !hasPhoneDigits(v.phone ?? "")) return { error: PHONE_MESSAGE }
+  if (v.source === "book") {
+    if (!consultAt) return { error: "Choose a date and time for your call." }
+    const open = await loadOpenDays().catch(() => null)
+    if (!open) return { error: "We can’t reach our calendar right now. Please call us, or send a message instead." }
+    if (!isOpen(open, v.consultAt!)) return { taken: true, error: "That time was just taken. Please pick another." }
+  }
   const admin = createAdminClient()
   const requestBrand = await getRequestBrandKey()
   const leadSource = requestBrand === "fl" ? `fl:${v.source}` : v.source
@@ -171,15 +187,23 @@ export async function captureLead(
     status: "open",
   }).select("id").maybeSingle()
 
+  let emailed = false
   if (consultAt) {
-    await admin.from("appointments").insert({
-      case_id: kase?.id ?? null,
-      client_id: client.id,
-      type: "consult",
-      scheduled_at: consultAt.toISOString(),
-      location: "Phone",
-      notes: v.message || null,
-    })
+    const { data: call, error } = await admin
+      .from("appointments")
+      .insert({
+        case_id: kase?.id ?? null,
+        client_id: client.id,
+        type: "consult",
+        scheduled_at: consultAt.toISOString(),
+        location: "Phone",
+        notes: v.message || null,
+      })
+      .select("id")
+      .single()
+    // Never tell someone a call is booked when it isn't on the calendar.
+    if (error || !call) return { error: "We couldn’t save that time. Please try again, or call us." }
+    emailed = await sendConsultConfirmation({ brand: requestBrand, id: call.id, name: v.name, email: v.email, phone: v.phone ?? "", local: v.consultAt!, at: consultAt }).catch(() => false)
   }
 
   await admin.from("activity_log").insert({
@@ -252,5 +276,5 @@ export async function captureLead(
     }
   }
 
-  return { ok: true }
+  return { ok: true, emailed }
 }

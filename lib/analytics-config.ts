@@ -105,7 +105,7 @@ export function analyticsPageGroup(pathname: string): string {
   if (pathname === "/eligibility") return "eligibility"
   if (pathname === "/pricing") return "pricing"
   if (pathname === "/checklist") return "checklist"
-  if (pathname === "/contact") return "contact"
+  if (pathname === "/contact" || pathname === "/book") return "contact"
   if (pathname.startsWith("/guides") || pathname.startsWith("/blog")) return "content"
   if (pathname.startsWith("/training")) return "training"
   if (pathname === "/auth/sign-up") return "sign_up"
