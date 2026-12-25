@@ -406,43 +406,88 @@
   line-height: 1.55;
 }
 
+/* Side by side, the folder holds still at full size from the first step to the
+ * seal, and the headline and steps scroll past it. */
 @media (min-width: 900px) {
+  /* The navy runs up behind the menu. */
+  .page {
+    margin-top: -82px;
+    padding-top: 82px;
+  }
+  .page .wrap {
+    width: min(100% - 64px, 1280px);
+  }
   .page .grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    grid-template-rows: auto 1fr;
     align-items: start;
-    gap: 56px;
-  }
-  .page .left {
-    display: block;
-    position: sticky;
-    top: 104px;
-    padding-bottom: 40px;
+    column-gap: clamp(36px, 4.4vw, 72px);
   }
   .page .head {
-    padding-top: 30px;
+    grid-area: 1 / 2;
+    padding-top: 5vh;
+  }
+  .page h1 {
+    font-size: clamp(38px, 4.1vw, 58px);
+  }
+  .page .grid > :last-child {
+    grid-area: 2 / 2;
   }
   .page .sticky {
-    position: static;
-    margin: 30px 0 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    grid-area: 1 / 1 / 3 / 2;
+    top: 86px;
+    /* As tall as the window allows, less the menu. */
+    height: calc(100vh - 100px);
+    min-height: 400px;
+    margin: -44px 0 0;
     padding: 0;
     background: none;
+    pointer-events: none;
   }
   .page .stage {
+    overflow: visible;
+    width: min(100%, (100vh - 210px) * 1.5);
+    margin-inline: auto;
     border-radius: 26px;
     box-shadow: 0 40px 80px -40px #000;
   }
+  .page .stage :is(.folder, .sealed) {
+    border-radius: 26px;
+  }
+  .page .front {
+    clip-path: inset(75.2% 0 0 0 round 0 0 26px 26px);
+  }
+  /* Each paper leaves its step on the right and lands in the folder. */
+  .page .doc {
+    transition:
+      transform 1.05s cubic-bezier(0.22, 0.85, 0.25, 1.04),
+      opacity 0.3s;
+  }
+  .page .file[data-live] .doc:not([data-in]) {
+    transform: translate(26vw, -34%) rotate(16deg) scale(1.45);
+  }
   .page .count {
-    padding: 16px 4px 0;
+    width: min(100%, (100vh - 210px) * 1.5);
+    margin-inline: auto;
+    padding: 18px 4px 0;
+    font-size: 17px;
+  }
+  .page .bar {
+    max-width: 260px;
   }
   .page .steps {
-    padding-top: 30vh;
+    padding-top: 9vh;
   }
   .page .step {
     grid-template-columns: 56px minmax(0, 1fr);
     gap: 20px;
-    margin: 0 0 16px;
-    padding: 26px 24px;
+    /* Room to watch one paper land before the next step arrives. */
+    margin: 0 0 26vh;
+    padding: 28px 26px;
   }
   .page .num {
     width: 56px;
@@ -453,23 +498,17 @@
     font-size: 31px;
   }
   .page .end {
-    padding: 30px 24px 22vh;
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    min-height: 74vh;
+    padding: 0 0 12vh;
   }
   .page .card {
     padding: 28px 30px;
   }
   .page .docs {
     grid-template-columns: repeat(3, 1fr);
-  }
-}
-/* A short, wide window: let the headline scroll and keep only the folder. */
-@media (min-width: 900px) and (max-height: 760px) {
-  .page .left {
-    position: static;
-  }
-  .page .sticky {
-    position: sticky;
-    top: 100px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

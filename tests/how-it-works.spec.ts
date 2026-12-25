@@ -43,6 +43,45 @@ for (const [width, height] of [[390, 844], [1180, 820]]) {
   })
 }
 
+for (const height of [640, 720, 900, 1080]) {
+  test(`on a computer the whole folder holds still while the papers land, ${height}px tall`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height })
+    await page.goto("/how-it-works")
+    const folder = page.locator("[class*=stage]").first()
+    const seen = async () => {
+      const box = (await folder.boundingBox())!
+      expect(box.y).toBeGreaterThanOrEqual(76)
+      expect(box.y + box.height).toBeLessThanOrEqual(height)
+      return Math.round(box.y)
+    }
+    await seen()
+    const places = new Set<number>()
+    for (let n = 1; n <= 5; n++) {
+      await page.locator("[data-step]").nth(n - 1).evaluate((step) => scrollBy({ top: Math.max(10 - scrollY, step.getBoundingClientRect().top - innerHeight * 0.5), behavior: "instant" }))
+      await expect(page.locator("[data-doc][data-in]")).toHaveCount(n)
+      places.add(await seen())
+    }
+    expect(places.size).toBeLessThanOrEqual(2)
+    await page.locator("[data-end]").evaluate((end) => scrollBy({ top: end.getBoundingClientRect().top - innerHeight * 0.55, behavior: "instant" }))
+    await expect(page.locator("[data-live]")).toHaveAttribute("data-sealed", "")
+    await seen()
+  })
+}
+
+test("papers land one by one when someone scrolls past several steps at once", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await page.goto("/how-it-works")
+  await expect(page.locator("[data-live]")).toBeVisible()
+  await page.evaluate(() => {
+    const seen: number[] = []
+    Object.assign(window, { seen })
+    new MutationObserver(() => seen.push(document.querySelectorAll("[data-doc][data-in]").length)).observe(document.querySelector("[data-live]")!, { subtree: true, attributeFilter: ["data-in"] })
+  })
+  await page.locator("[data-step]").nth(4).evaluate((step) => scrollBy({ top: step.getBoundingClientRect().top - 300, behavior: "instant" }))
+  await expect(page.locator("[data-doc][data-in]")).toHaveCount(5)
+  expect(await page.evaluate(() => [...new Set((window as unknown as { seen: number[] }).seen)])).toEqual([1, 2, 3, 4, 5])
+})
+
 test("the nav bar stays light, and the page is complete without motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.setViewportSize({ width: 390, height: 844 })

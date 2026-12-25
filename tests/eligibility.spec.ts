@@ -66,6 +66,8 @@ test.describe("eligibility experience", () => {
     const written = license.locator("[data-letter]")
     await expect(license).toBeVisible()
     await expect(written).toHaveCount(0)
+    // Our own mark, in the paper and on the medal.
+    await expect(license.locator('svg[viewBox="0 0 48 48"]')).toHaveCount(2)
 
     await page.getByLabel("First name").pressSequentially("Dana")
     await page.getByLabel("Last name").pressSequentially("Rivera-Cole")
