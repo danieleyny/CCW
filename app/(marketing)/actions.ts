@@ -10,6 +10,8 @@ import { honeypotTripped } from "@/lib/honeypot"
 import { notifyFormspree } from "@/lib/formspree"
 import { BRANDS } from "@/config/brands"
 import { getRequestBrandKey } from "@/lib/brand/server"
+import { newYorkTime } from "@/lib/consult-time"
+import { formatDateTime } from "@/lib/format"
 import { hasPhoneDigits, PHONE_MESSAGE } from "@/lib/eligibility/phone"
 import { sendEligibilityFollowup } from "@/lib/marketing/eligibility-followup"
 
@@ -24,7 +26,7 @@ const leadSchema = z.object({
   message: z.string().optional(),
   source: z.string().default("contact"),
   eligibility: z.string().optional(), // JSON string from the quiz
-  consultAt: z.string().optional(), // ISO datetime for the book flow
+  consultAt: z.string().optional(), // New York date and time, from the booking form
 })
 
 /**
@@ -62,6 +64,8 @@ export async function captureLead(
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" }
   }
   const v = parsed.data
+  const consultAt = v.consultAt ? newYorkTime(v.consultAt) : null
+  if (v.consultAt && !consultAt) return { error: "Choose a date and time for your call." }
   if (v.source === "eligibility_quiz" && !hasPhoneDigits(v.phone ?? "")) return { error: PHONE_MESSAGE }
   const admin = createAdminClient()
   const requestBrand = await getRequestBrandKey()
@@ -167,12 +171,12 @@ export async function captureLead(
     status: "open",
   }).select("id").maybeSingle()
 
-  if (v.consultAt) {
+  if (consultAt) {
     await admin.from("appointments").insert({
       case_id: kase?.id ?? null,
       client_id: client.id,
       type: "consult",
-      scheduled_at: v.consultAt,
+      scheduled_at: consultAt.toISOString(),
       location: "Phone",
       notes: v.message || null,
     })
@@ -196,7 +200,7 @@ export async function captureLead(
     borough: v.borough,
     track: v.track,
     message: v.message,
-    consult_time: v.consultAt,
+    consult_time: consultAt ? `${formatDateTime(consultAt)} (New York)` : undefined,
   })
   const { html, text } = renderEmail({
     brand: requestBrand,
@@ -205,6 +209,7 @@ export async function captureLead(
     paragraphs: [
       `${v.email}${v.phone ? ` · ${v.phone}` : ""}`,
       `Source: ${leadSource}`,
+      ...(consultAt ? [`Asked for a call: ${formatDateTime(consultAt)} (New York)`] : []),
       ...(v.message ? [v.message] : []),
     ],
     recipientReason: `Internal lead notification from the ${BRANDS[requestBrand].name} site.`,
