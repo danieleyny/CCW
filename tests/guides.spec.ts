@@ -82,8 +82,16 @@ test("the front door opens for carry and shuts for premises", async ({ page }) =
   const pick = (name: string) => main(page).getByRole("button", { name: new RegExp(`^${name}`) })
   await expect(pick("Carry")).toHaveAttribute("aria-pressed", "true")
   await expect(object(page, "end")).toBeAttached()
+  // It swings both ways, rather than jumping shut.
+  await page.evaluate(() => {
+    const door = document.querySelector<HTMLElement>("[data-object]")!
+    const seen: string[] = []
+    new MutationObserver(() => seen.push(door.dataset.state!)).observe(door, { attributes: true, attributeFilter: ["data-state"] })
+    Object.assign(window, { seen })
+  })
   await pick("Premises").click()
   await expect(object(page, "start")).toBeAttached()
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(["moving", "start"])
   await expect(pick("Premises")).toHaveAttribute("aria-pressed", "true")
   await pick("Carry").click()
   await expect(object(page, "end")).toBeAttached()
