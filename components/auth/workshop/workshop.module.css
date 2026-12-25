@@ -1,0 +1,311 @@
+/* The account pages: a key being cut, or a lock, beside the form. Phone first. */
+.page {
+  --cream: #fff8e8;
+  --soft: #c3d8cf;
+  --gold: #f3cf85;
+  /* The picture gives way on short screens so the form still fits. */
+  --scene: clamp(196px, 100svh - 512px, 336px);
+  position: relative;
+  min-height: 100svh;
+  overflow: hidden;
+  overflow: clip;
+  background: radial-gradient(110% 520px at 50% 170px, #1d5346, #0c2a24 82%) #0c2a24;
+  color: var(--cream);
+  font-family: var(--font-sans);
+}
+.logo {
+  position: absolute;
+  z-index: 3;
+  top: 16px;
+  left: 20px;
+}
+.scene {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(var(--scene) + 26px);
+  font-family: var(--font-serif);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s;
+}
+.scene[data-ready] {
+  opacity: 1;
+}
+.panel {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: min(100% - 40px, 460px);
+  min-height: 100svh;
+  margin-inline: auto;
+  padding: calc(var(--scene) + 34px) 0 20px;
+}
+.form {
+  flex: 1;
+}
+
+.heading h1 {
+  margin: 0;
+  color: inherit;
+  font: 500 clamp(33px, 9.2vw, 42px) / 1.03 var(--font-serif);
+  letter-spacing: -0.024em;
+  text-wrap: balance;
+}
+.heading p {
+  margin: 6px 0 0;
+  color: var(--soft);
+  font-size: 16.5px;
+  line-height: 1.4;
+}
+.form form {
+  display: grid;
+  gap: 10px;
+  margin-top: 13px;
+}
+.field input {
+  width: 100%;
+  height: 50px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 13px;
+  background: #fff;
+  color: #14254a;
+  font: 500 17px var(--font-sans);
+}
+.field input:focus {
+  box-shadow: 0 0 0 3px var(--gold);
+  outline: none;
+}
+.field input::placeholder {
+  color: #7a8296;
+}
+.field input[aria-invalid="true"]:not(:focus) {
+  box-shadow: 0 0 0 2.5px #ff9d86;
+}
+.label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.password {
+  position: relative;
+}
+.password input {
+  padding-right: 74px;
+}
+.show {
+  position: absolute;
+  top: 24px;
+  right: 0;
+  width: 70px;
+  height: 50px;
+  border-radius: 13px;
+  color: #4a587a;
+  cursor: pointer;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.meter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.meter span {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.meter i {
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.2);
+  transition: background 0.3s;
+}
+.meter[data-score="1"] i:nth-child(-n + 1),
+.meter[data-score="2"] i:nth-child(-n + 2) {
+  background: #f0a35c;
+}
+.meter[data-score="3"] i:nth-child(-n + 3) {
+  background: var(--gold);
+}
+.meter[data-score="4"] i {
+  background: #7fd6a4;
+}
+.meter small {
+  color: var(--soft);
+  font-size: 13.5px;
+}
+.submit {
+  width: 100%;
+  min-height: 58px;
+  margin-top: 6px;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #f9e6b4, #dcb35c 62%, #c6993f);
+  box-shadow:
+    0 14px 26px -12px #000,
+    inset 0 1px 0 #fff3cd;
+  color: #14254a;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 700;
+  transition: filter 0.2s;
+}
+.submit:hover {
+  filter: brightness(1.05);
+}
+.submit:disabled {
+  cursor: default;
+  filter: saturate(0.7);
+}
+.aside {
+  margin: 12px 0 0;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: center;
+}
+.link {
+  color: var(--gold);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.page :is(button, a, summary):focus-visible {
+  border-radius: 8px;
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.submit:focus-visible {
+  border-radius: 15px;
+}
+.note {
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: 13px;
+  background: #ffe3dc;
+  color: #7e1f12;
+  font-size: 15.5px;
+  line-height: 1.4;
+}
+.note[data-tone="ok"] {
+  background: #d8f3e2;
+  color: #14502f;
+}
+.note[data-tone="neutral"] {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--cream);
+}
+.note a {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer {
+  margin-top: 26px;
+  color: #9dbbb0;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.footer a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footer details {
+  margin-top: 8px;
+}
+.footer summary {
+  cursor: pointer;
+}
+.footer p {
+  margin: 6px 0 0;
+}
+
+/* A phone's keyboard is up: the picture shrinks to sit right above the fields. */
+.page[data-typing] {
+  --scene: 158px;
+}
+.page[data-typing] .logo,
+.page[data-typing] .heading {
+  display: none;
+}
+.page[data-typing] .panel {
+  padding-top: calc(var(--scene) + 26px);
+}
+.page[data-typing] .form form {
+  gap: 7px;
+  margin-top: 0;
+}
+
+/* ── iPad upright ── */
+@media (min-width: 600px) and (max-width: 899px) {
+  .page {
+    --scene: clamp(220px, 100svh - 600px, 500px);
+  }
+}
+
+/* ── iPad across and larger ─────────────────────────── */
+@media (min-width: 900px) {
+  .page {
+    background: radial-gradient(62vw 82vh at 29% 48%, #1d5346, #0c2a24 88%) #0c2a24;
+  }
+  .logo {
+    top: 32px;
+    left: 40px;
+  }
+  .scene {
+    top: 0;
+    left: 0;
+    width: 60%;
+    height: 100svh;
+    padding: 70px 24px 40px;
+  }
+  .panel {
+    width: min(35vw, 460px);
+    margin: 0 max(5vw, 50vw - 660px) 0 auto;
+    padding: 48px 0 28px;
+  }
+  .form {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .heading h1 {
+    font-size: clamp(44px, 4.6vw, 60px);
+  }
+  .heading p {
+    margin-top: 12px;
+    font-size: 18.5px;
+  }
+  .form form {
+    gap: 15px;
+    margin-top: 24px;
+  }
+  .field input,
+  .show {
+    height: 56px;
+  }
+  .submit {
+    min-height: 62px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page * {
+    transition: none !important;
+  }
+}

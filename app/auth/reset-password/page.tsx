@@ -1,10 +1,10 @@
 "use client"
 
-import Link from "next/link"
-import { useActionState } from "react"
+import { useActionState, useEffect, useState } from "react"
 import { updatePassword, type AuthFormState } from "@/app/auth/actions"
-import { PasswordField } from "@/components/auth/password-field"
-import { AuthAlert, AuthHeading, AuthPrivateLine, AuthSubmitButton } from "@/components/auth/auth-form-ui"
+import { Aside, Heading, Note, Password, Submit, TextLink, useFormProgress } from "@/components/auth/workshop/fields"
+import { useWorkshop } from "@/components/auth/workshop/Workshop"
+import { resetTeeth } from "@/lib/auth-progress"
 
 /**
  * Landing for the recovery link. The callback route (type=recovery) establishes
@@ -13,28 +13,29 @@ import { AuthAlert, AuthHeading, AuthPrivateLine, AuthSubmitButton } from "@/com
  * error and we point the user back to request a fresh link.
  */
 export default function ResetPasswordPage() {
-  const [state, formAction, pending] = useActionState<AuthFormState, FormData>(
-    updatePassword,
-    {}
-  )
+  const [state, formAction, pending] = useActionState<AuthFormState, FormData>(updatePassword, {})
+  const [password, setPassword] = useState("")
+  const [confirm, setConfirm] = useState("")
+  const { cut } = useWorkshop()
+  useFormProgress(pending, state)
+
+  const teeth = resetTeeth(password, confirm)
+  useEffect(() => cut(teeth), [cut, teeth])
 
   return (
-    <div>
-      <AuthHeading title="Set a new password" description="Choose a new password for your account." />
-      <form action={formAction} className="mt-7 space-y-5">
-          {state.error && <AuthAlert>{state.error}</AuthAlert>}
-          <PasswordField id="password" name="password" label="New password" autoComplete="new-password" required showStrength invalid={Boolean(state.error)} variant="auth" />
-          <PasswordField id="confirm" name="confirm" label="Confirm new password" autoComplete="new-password" required invalid={Boolean(state.error)} variant="auth" />
-          <div className="space-y-[18px] pt-1">
-            <AuthSubmitButton pending={pending} pendingText="Saving…">Save new password</AuthSubmitButton>
-            <p className="text-center text-[15px] text-[#46526D]">
-            <Link href="/auth/forgot-password" className="font-bold text-[#14254A] underline decoration-[#D3B36B] decoration-2 underline-offset-4">
-              Request a new reset link
-            </Link>
-            </p>
-            <AuthPrivateLine />
-          </div>
+    <>
+      <Heading title="Cut a new key.">Choose a new password for your account.</Heading>
+      <form action={formAction}>
+        {state.error ? <Note>{state.error}</Note> : null}
+        <Password name="password" label="New password" autoComplete="new-password" meter aria-invalid={Boolean(state.error)} value={password} onValue={setPassword} />
+        <Password name="confirm" label="Confirm new password" autoComplete="new-password" aria-invalid={Boolean(state.error)} value={confirm} onValue={setConfirm} />
+        <Submit pending={pending} waiting="Saving…">
+          Save new password
+        </Submit>
       </form>
-    </div>
+      <Aside>
+        <TextLink href="/auth/forgot-password">Request a new reset link</TextLink>
+      </Aside>
+    </>
   )
 }

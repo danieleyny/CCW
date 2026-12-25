@@ -1,23 +1,12 @@
 "use client"
 
 import Link from "next/link"
-import { Suspense, useActionState } from "react"
+import { Suspense, useActionState, useEffect, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { login, type AuthFormState } from "@/app/auth/actions"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { PasswordField } from "@/components/auth/password-field"
-import {
-  AuthAccountPrompt,
-  AuthAlert,
-  AuthHeading,
-  AuthPrivateLine,
-  AuthSubmitButton,
-  authInputClass,
-  authInvalidInputClass,
-  authLabelClass,
-} from "@/components/auth/auth-form-ui"
-import { cn } from "@/lib/utils"
+import { Aside, Field, Heading, Note, Password, Submit, TextLink, useFormProgress } from "@/components/auth/workshop/fields"
+import { useWorkshop } from "@/components/auth/workshop/Workshop"
+import { keyDepth } from "@/lib/auth-progress"
 
 export default function LoginPage() {
   return (
@@ -28,74 +17,61 @@ export default function LoginPage() {
 }
 
 function LoginForm() {
-  const [state, formAction, pending] = useActionState<AuthFormState, FormData>(
-    login,
-    {}
-  )
+  const [state, formAction, pending] = useActionState<AuthFormState, FormData>(login, {})
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
   const params = useSearchParams()
-  const redirect = params.get("redirect") ?? "/dashboard"
-  const loggedOut = params.get("loggedout") === "1"
-  const switching = params.get("switch") === "1"
+  const { insert } = useWorkshop()
+  useFormProgress(pending, state)
+
+  // The picture hears that a password is being typed, never what it is.
+  const passwordLength = password.length
+  useEffect(() => insert(keyDepth({ email, passwordLength })), [insert, email, passwordLength])
+  // The wrong key slides back out, until they type again.
+  useEffect(() => {
+    if (state.error) insert(1)
+  }, [state, insert])
 
   return (
-    <div>
-      <AuthHeading
-        title="Welcome back"
-        description="Sign in to see your next step, documents and messages."
-      />
-      <form action={formAction} className="mt-7 space-y-5">
-          <input type="hidden" name="redirect" value={redirect} />
-          {loggedOut && (
-            <AuthAlert tone="ok">
-              You&apos;ve been signed out.
-            </AuthAlert>
-          )}
-          {switching && (
-            <AuthAlert tone="neutral">
-              Sign in with a different account.
-            </AuthAlert>
-          )}
-          {state.error && (
-            <AuthAlert>
-              {state.error} Try again, or{" "}
-              <Link href="/auth/forgot-password" className="font-bold underline underline-offset-2">
-                reset your password
-              </Link>.
-            </AuthAlert>
-          )}
-          <div className="space-y-2">
-            <Label htmlFor="email" className={authLabelClass}>Email</Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              inputMode="email"
-              autoCapitalize="none"
-              autoComplete="email"
-              placeholder="you@example.com"
-              required
-              aria-invalid={Boolean(state.error)}
-              className={cn(authInputClass, state.error && authInvalidInputClass)}
-            />
-          </div>
-          <PasswordField
-            name="password"
-            autoComplete="current-password"
-            required
-            invalid={Boolean(state.error)}
-            variant="auth"
-            labelAction={(
-            <Link href="/auth/forgot-password" className="font-medium text-primary underline-offset-4 hover:underline">
-              Forgot password?
-            </Link>
-            )}
-          />
-          <div className="space-y-[18px] pt-1">
-            <AuthSubmitButton pending={pending} pendingText="Signing in…">Sign in</AuthSubmitButton>
-            <AuthAccountPrompt />
-            <AuthPrivateLine />
-          </div>
+    <>
+      <Heading title="Welcome back.">Your key still fits. Sign in to see your next step.</Heading>
+      <form action={formAction}>
+        <input type="hidden" name="redirect" value={params.get("redirect") ?? "/dashboard"} />
+        {params.get("loggedout") === "1" && !state.error ? <Note tone="ok">You’ve been signed out.</Note> : null}
+        {params.get("switch") === "1" && !state.error ? <Note tone="neutral">Sign in with a different account.</Note> : null}
+        {state.error ? (
+          <Note>
+            {state.error} Try again, or <Link href="/auth/forgot-password">reset your password</Link>.
+          </Note>
+        ) : null}
+        <Field
+          name="email"
+          label="Email"
+          type="email"
+          inputMode="email"
+          autoCapitalize="none"
+          autoComplete="email"
+          required
+          aria-invalid={Boolean(state.error)}
+          value={email}
+          onValue={setEmail}
+        />
+        <Password
+          name="password"
+          label="Password"
+          autoComplete="current-password"
+          aria-invalid={Boolean(state.error)}
+          value={password}
+          onValue={setPassword}
+          aside={<TextLink href="/auth/forgot-password">Forgot password?</TextLink>}
+        />
+        <Submit pending={pending} waiting="Signing in…">
+          Sign in
+        </Submit>
       </form>
-    </div>
+      <Aside>
+        New here? <TextLink href="/auth/sign-up">Create an account</TextLink>
+      </Aside>
+    </>
   )
 }
