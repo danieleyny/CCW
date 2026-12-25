@@ -45,7 +45,7 @@ export function GuideObject({ name, open, onTap, children }: { name: GuideKey; o
         const began = performance.now()
         const draw = (now: number) => {
           const frame = from + (forward ? 1 : -1) * Math.max(0, Math.floor((now - began) / pace))
-          if (frame >= last || frame < 0) return settle()
+          if (forward ? frame >= last : frame <= 0) return settle()
           at.current = frame
           ctx.drawImage(film.current!, (frame % 4) * WIDE, Math.floor(frame / 4) * TALL, WIDE, TALL, 0, 0, WIDE, TALL)
           setState("moving")
