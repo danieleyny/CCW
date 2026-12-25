@@ -1,0 +1,613 @@
+/* The agreements: sheets of paper on a leather desk. Phone first.
+ * Everything fits one screen, and a long sheet scrolls inside itself, so the
+ * answer is always under the thumb. */
+.desk {
+  --paper: linear-gradient(135deg, #fffefa, #f6f1e5);
+  --ink: #14254a;
+  --sheet-w: min(100% - 40px, 560px);
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  /* Clear of the tab bar too, for someone signing again who has one. */
+  height: max(540px, calc(100svh - 61px - var(--shell-bottom, 0px)));
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  background: #0c1a38 url("/portal/desk/desk-tall.webp") 50% 34% / max(122%, 900px) auto;
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+/* Fill the page: the portal normally insets its pages. */
+main:has(.desk) {
+  max-width: none;
+  padding: 0;
+}
+.top {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  animation: lamp 1.2s ease-out both;
+}
+@keyframes lamp {
+  from {
+    background: rgba(4, 8, 20, 0.85);
+  }
+}
+/* Daylight through a window, drifting slowly over the leather. */
+.light {
+  position: absolute;
+  inset: -30% -40%;
+  background:
+    linear-gradient(90deg, transparent 0 14%, rgba(255, 233, 190, 0.32) 16% 29%, transparent 31% 34%, rgba(255, 233, 190, 0.32) 36% 49%, transparent 51%),
+    radial-gradient(60% 50% at 30% 30%, rgba(255, 224, 170, 0.2), transparent);
+  mix-blend-mode: soft-light;
+  filter: blur(9px);
+  transform: rotate(24deg);
+  animation: daylight 22s ease-in-out infinite alternate;
+}
+@keyframes daylight {
+  to {
+    transform: translateX(16%) rotate(27deg);
+  }
+}
+
+.desk .headline {
+  position: relative;
+  width: var(--sheet-w);
+  margin: 0;
+  padding: 20px 4px 26px;
+  color: #fff;
+  font: 500 clamp(26px, 7.4vw, 40px) / 1.08 var(--font-serif);
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 12px #0a1429;
+  text-wrap: balance;
+}
+
+/* ── Sheets ───────────────────────────────────────────────────────────────── */
+.sheet {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  overflow: hidden;
+  width: var(--sheet-w);
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  grid-area: 2 / 1;
+  border-radius: 3px;
+  background: var(--paper);
+  box-shadow: 0 1px 0 #fff inset, 0 22px 34px -12px rgba(0, 0, 0, 0.65), 0 2px 5px rgba(0, 0, 0, 0.35);
+  animation: deal 0.52s cubic-bezier(0.2, 0.8, 0.25, 1) backwards;
+}
+@keyframes deal {
+  from {
+    transform: translate(105%, 5%) rotate(7deg);
+  }
+}
+.sheet[data-first] {
+  animation: drop 0.75s 0.25s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-46px) rotate(-3deg) scale(1.05);
+  }
+}
+.sheet[data-back] {
+  animation-name: return;
+}
+@keyframes return {
+  from {
+    transform: translateY(-40px) rotate(-2deg) scale(0.96);
+  }
+}
+.sheet.leaving {
+  z-index: 2;
+  animation: file 0.62s cubic-bezier(0.5, 0, 0.3, 1) forwards;
+}
+@keyframes file {
+  to {
+    transform: translateY(-17px) rotate(-1.5deg) scale(0.955);
+  }
+}
+.meta {
+  display: flex;
+  min-height: 50px;
+  flex: none;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 22px 4px;
+  color: #7a5714;
+  font-size: 15.5px;
+  font-weight: 600;
+}
+.meta button {
+  min-height: 44px;
+  margin: 0 -12px -10px 0;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.scroll {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 22px 74px;
+  overscroll-behavior: contain;
+  /* Fades out the lines that carry on below. */
+  mask-image: linear-gradient(#000 calc(100% - 84px), rgba(0, 0, 0, 0.1) calc(100% - 30px), transparent);
+}
+.scroll:focus-visible {
+  outline: 3px solid #c08a25;
+  outline-offset: -4px;
+}
+.desk .scroll h2 {
+  margin: 0;
+  color: inherit;
+  font: 500 clamp(25px, 6.8vw, 33px) / 1.1 var(--font-serif);
+  letter-spacing: -0.02em;
+  outline: none;
+  text-wrap: balance;
+}
+.scroll p {
+  margin: 13px 0 0;
+  color: #2f3d5f;
+  font-size: 16.5px;
+  line-height: 1.52;
+}
+.scroll .summary {
+  margin-top: 7px;
+  color: inherit;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.check {
+  position: absolute;
+  right: 34px;
+  bottom: 18px;
+  width: 54px;
+  fill: none;
+  stroke: #1b2f66;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 4;
+}
+.check path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.check[data-check=""] {
+  visibility: hidden;
+}
+.leaving .check path,
+.pile .check path {
+  stroke-dashoffset: 0;
+}
+
+/* ── The pile ─────────────────────────────────────────────────────────────── */
+.pile {
+  position: relative;
+  z-index: 1;
+  width: var(--sheet-w);
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  grid-area: 2 / 1;
+  list-style: none;
+}
+.pile li {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background: var(--paper);
+  box-shadow: 0 10px 20px -8px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.3);
+  transform: translateY(calc(min(var(--deep), 3) * -5px - 5px)) rotate(calc((mod(var(--i), 3) - 1) * 1.3deg)) scale(0.955);
+}
+/* On a phone only the edges show; the titles are still read out. */
+.pile li > * {
+  opacity: 0;
+}
+
+/* ── The pen ──────────────────────────────────────────────────────────────── */
+.pen {
+  position: absolute;
+  z-index: 6;
+  top: 0;
+  left: 0;
+  width: clamp(230px, 68vw, 300px);
+  max-width: none;
+  height: auto;
+  pointer-events: none;
+  transform-origin: 0 50%;
+  will-change: transform;
+}
+
+/* ── Answers ──────────────────────────────────────────────────────────────── */
+.actions {
+  position: relative;
+  z-index: 7;
+  display: flex;
+  width: var(--sheet-w);
+  flex-flow: row-reverse wrap;
+  gap: 10px;
+  padding: 24px 0 calc(18px + env(safe-area-inset-bottom));
+}
+.yes,
+.no {
+  min-height: 58px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 15px;
+  color: var(--ink);
+  cursor: pointer;
+  font: 700 18.5px / 1.2 var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+.yes {
+  flex: 1.5;
+  background: linear-gradient(180deg, #f7e0a3, #dcb35c 62%, #c6993f);
+  box-shadow: 0 14px 24px -14px rgba(0, 0, 0, 0.8), inset 0 1px 0 #fff3cd;
+  transition: transform 0.16s, filter 0.16s;
+}
+.yes:active {
+  transform: scale(0.98);
+}
+.no {
+  flex: 1;
+  background: #fff;
+  font-size: 16.5px;
+  font-weight: 600;
+}
+.yes:disabled,
+.no:disabled {
+  cursor: progress;
+}
+@media (hover: hover) {
+  .yes:hover {
+    filter: brightness(1.05);
+  }
+}
+.yes:focus-visible,
+.no:focus-visible,
+.meta button:focus-visible,
+.how button:focus-visible {
+  outline: 3px solid #c08a25;
+  outline-offset: 3px;
+}
+.error {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: #fdecec;
+  color: #8f1414;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+/* ── The signature ────────────────────────────────────────────────────────── */
+.signature {
+  margin-top: 12px;
+}
+.how {
+  display: flex;
+  gap: 8px;
+}
+.how button {
+  min-height: 44px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px #b9ae92;
+  color: var(--ink);
+  cursor: pointer;
+  font: 600 15.5px / 1 var(--font-sans);
+}
+.how button[aria-pressed="true"] {
+  background: var(--ink);
+  box-shadow: none;
+  color: #fff;
+}
+.how .plain {
+  margin-left: auto;
+  padding: 0 4px;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.line {
+  position: relative;
+  margin-top: 8px;
+}
+.line::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 26%;
+  left: 0;
+  border-bottom: 2px solid var(--ink);
+  pointer-events: none;
+}
+.line canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1040 / 300;
+  cursor: crosshair;
+  touch-action: none;
+}
+.line canvas[data-typing] {
+  cursor: default;
+  touch-action: auto;
+}
+.line span {
+  position: absolute;
+  right: 0;
+  bottom: 32%;
+  left: 0;
+  color: #6a6149;
+  font-size: 15.5px;
+  text-align: center;
+  pointer-events: none;
+}
+.name {
+  display: block;
+  color: var(--ink);
+  font-size: 15.5px;
+  font-weight: 600;
+}
+.name input {
+  display: block;
+  width: 100%;
+  height: 50px;
+  margin-top: 6px;
+  padding: 0 14px;
+  border: 1.5px solid #a99f86;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  /* 16px or more, or iPhones zoom in when it is tapped. */
+  font: 500 17px / 1 var(--font-sans);
+}
+.name input:focus-visible {
+  border-color: var(--ink);
+  outline: 3px solid #e3bd6c;
+}
+.scroll .consent {
+  margin-top: 16px;
+  font-size: 15.5px;
+}
+.agreed {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.agreed li {
+  position: relative;
+  padding: 9px 0 9px 28px;
+  border-top: 1px solid #e3dac4;
+  font-size: 15.5px;
+  line-height: 1.3;
+}
+.agreed li::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: 4px;
+  width: 7px;
+  height: 12px;
+  border: solid #a9781e;
+  border-width: 0 2.4px 2.4px 0;
+  transform: rotate(42deg);
+}
+/* Signed: the sheets square up and are put away. */
+.desk[data-desk="closing"] .sheet,
+.desk[data-desk="closing"] .pile li {
+  transform: translateY(0) rotate(0) scale(0.94);
+  transition: transform 0.7s cubic-bezier(0.5, 0, 0.2, 1);
+}
+
+/* ── Talking to us ────────────────────────────────────────────────────────── */
+.ask {
+  width: min(100% - 32px, 480px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 26px 24px 22px;
+  border: 0;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #fffefa, #f6f1e5);
+  box-shadow: 0 34px 70px -18px rgba(0, 0, 0, 0.75);
+  color: #14254a;
+  font-family: var(--font-sans);
+}
+.ask[open] {
+  animation: drop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.ask::backdrop {
+  background: rgba(8, 15, 34, 0.62);
+}
+.ask h2 {
+  margin: 0;
+  color: inherit;
+  font: 500 30px / 1.1 var(--font-serif);
+  letter-spacing: -0.02em;
+}
+.ask p {
+  margin: 10px 0 0;
+  color: #2f3d5f;
+  font-size: 16.5px;
+  line-height: 1.5;
+}
+.ask p a {
+  color: #14254a;
+  font-weight: 600;
+  text-decoration: underline;
+}
+.ask .error {
+  color: #8f1414;
+}
+.ask textarea {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1.5px solid #a99f86;
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+  font: 400 17px / 1.45 var(--font-sans);
+  resize: vertical;
+}
+.ask textarea:focus-visible {
+  outline: 3px solid #e3bd6c;
+}
+.ask .yes,
+.ask .no {
+  --ink: #14254a;
+  width: 100%;
+  margin-top: 12px;
+}
+.ask .yes:disabled {
+  cursor: not-allowed;
+  filter: saturate(0.35) opacity(0.65);
+}
+.ask .no {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (min-width: 700px) {
+  .desk {
+    height: max(600px, calc(100svh - 61px));
+    background: #0c1a38 url("/portal/desk/desk-wide.webp") 50% 50% / cover;
+    grid-template-rows: auto minmax(0, 720px) auto;
+    align-content: center;
+  }
+  .desk .headline {
+    padding-top: 0;
+  }
+  .meta {
+    min-height: 62px;
+    padding-inline: 38px;
+  }
+  .scroll {
+    padding-inline: 38px;
+  }
+}
+
+/* Room for everything at once: pile, sheet, answers. */
+@media (min-width: 1000px) {
+  .desk {
+    --sheet-w: 100%;
+    --gap: clamp(28px, 3.4vw, 64px);
+    height: max(620px, calc(100svh - 61px));
+    grid-template-columns: minmax(230px, 1fr) minmax(0, 500px) minmax(200px, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    align-content: stretch;
+    justify-items: stretch;
+    column-gap: var(--gap);
+    padding: 44px clamp(48px, 9.5vw, 190px) 40px;
+  }
+  .desk .headline {
+    align-self: start;
+    padding: 34px 0 0;
+    font-size: clamp(34px, 3.3vw, 46px);
+    grid-area: 1 / 1;
+  }
+  .sheet {
+    animation-name: deal-up;
+    grid-area: 1 / 2 / 3 / 3;
+  }
+  @keyframes deal-up {
+    from {
+      transform: translate(5%, 112%) rotate(6deg);
+    }
+  }
+  .pile {
+    grid-area: 2 / 1;
+  }
+  .pile li {
+    inset: auto;
+    top: calc(30px + var(--i) * min(48px, (100% - 230px) / 5));
+    left: calc(var(--i) * 6px);
+    width: 196px;
+    height: 190px;
+    padding: 13px 15px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.25;
+    transform: rotate(calc((mod(var(--i), 3) - 1) * 3deg));
+    animation: land 0.3s backwards;
+  }
+  .pile li > * {
+    opacity: 1;
+  }
+  .pile .check {
+    right: 15px;
+    bottom: 14px;
+    width: 38px;
+  }
+  @keyframes land {
+    from {
+      opacity: 0;
+    }
+  }
+  .sheet.leaving {
+    animation-name: file-wide;
+    transform-origin: 50% 40%;
+  }
+  @keyframes file-wide {
+    80% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      transform: translate(-82%, 10%) rotate(-5deg) scale(0.36);
+    }
+  }
+  .actions {
+    flex-direction: column;
+    align-self: center;
+    padding: 0;
+    grid-area: 1 / 3 / 3 / 4;
+  }
+  .yes,
+  .no,
+  .error {
+    width: 100%;
+    max-width: 250px;
+    flex: none;
+  }
+  .ask .yes,
+  .ask .no {
+    max-width: none;
+  }
+  .pen {
+    width: 320px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top,
+  .light,
+  .sheet,
+  .sheet[data-first],
+  .pile li,
+  .ask[open] {
+    animation: none;
+  }
+  .yes,
+  .desk[data-desk="closing"] .sheet,
+  .desk[data-desk="closing"] .pile li {
+    transition: none;
+  }
+}

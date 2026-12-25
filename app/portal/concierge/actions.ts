@@ -9,18 +9,9 @@ import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { isReasonableSignature } from "@/lib/signatures"
 import { logActivity } from "@/lib/activity"
-import { REQUIRED_AGREEMENT_KINDS, currentAgreementVersion } from "@/config/agreements"
+import { AGREEMENTS_CONSENT, REQUIRED_AGREEMENT_KINDS, currentAgreementVersion } from "@/config/agreements"
 
 export type ConciergeResult = { error?: string; ok?: boolean }
-
-/**
- * The consent affirmed when adopting a signature for the concierge engagement.
- * The applicant reads all five agreements above the pad; this records that the
- * captured signature is theirs and is being applied to that set. The applicant
- * files their own NYPD application — this signature never authorizes us to file.
- */
-const AGREEMENTS_CONSENT =
-  "I have read the engagement agreements above and I sign them electronically. I adopt this signature as my own; it has the same legal effect as a handwritten one. I understand I file my own NYPD application and that Gun License NYC prepares and organizes it but does not file for me or represent me."
 
 const signSchema = z.object({
   signerName: z.string().trim().min(2, "Enter your full legal name.").max(120),
@@ -109,7 +100,8 @@ export async function signAgreements(
     detail: { kinds: REQUIRED_AGREEMENT_KINDS, agreed: agreedKinds, signer_name: signerName },
   })
 
-  revalidatePath("/portal/concierge")
+  // The whole portal: its menu appears with the first signature.
+  revalidatePath("/portal", "layout")
   return { ok: true }
 }
 
