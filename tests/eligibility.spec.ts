@@ -1,7 +1,8 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test, type Page } from "@playwright/test"
+import { eligibilityKey } from "../lib/eligibility/saved"
 
-const quizKey = "carry_eligibility_quiz"
+const quizKey = eligibilityKey("gln")
 
 async function openFresh(page: Page, width = 1440) {
   await page.setViewportSize({ width, height: width < 600 ? 844 : 1000 })
