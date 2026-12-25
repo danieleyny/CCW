@@ -52,8 +52,8 @@
 .page .object > :is(img[data-end], canvas) {
   opacity: 0;
 }
-.object[data-state="end"] > img[data-end],
-.object[data-state="moving"] > canvas {
+.page .object[data-state="end"] > img[data-end],
+.page .object[data-state="moving"] > canvas {
   opacity: 1;
 }
 .object[data-state="start"] > img[data-end] {

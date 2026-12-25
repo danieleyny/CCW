@@ -50,6 +50,26 @@ for (const guide of GUIDES) {
   })
 }
 
+test("people can see each object move, not just its first and last picture", async ({ page }) => {
+  await page.addInitScript(() => {
+    const shown = new Set<number>()
+    Object.assign(window, { shown })
+    const draw = CanvasRenderingContext2D.prototype.drawImage
+    CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, ...args: unknown[]) {
+      Reflect.apply(draw, this, args)
+      const { canvas } = this
+      requestAnimationFrame(() => {
+        if (canvas.closest("[data-object]") && getComputedStyle(canvas).opacity === "1") shown.add(Number(args[1]) * 10_000 + Number(args[2]))
+      })
+    }
+  })
+  for (const { path } of GUIDES) {
+    await page.goto(path)
+    await expect(object(page, "end")).toBeAttached()
+    expect(await page.evaluate(() => (window as unknown as { shown: Set<number> }).shown.size), path).toBeGreaterThan(12)
+  }
+})
+
 test("every link at the top leads to its part of the guide", async ({ page }) => {
   for (const { path } of GUIDES) {
     await page.goto(path)
