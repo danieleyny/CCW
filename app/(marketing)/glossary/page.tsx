@@ -52,13 +52,13 @@ const TERMS: Term[] = [
     term: "Character reference",
     definition:
       "A person who attests to your character as part of the application. Four character references are required, and each must be notarized.",
-    path: "/nyc-gun-license-character-references",
+    path: "/blog/nyc-gun-license-character-references",
   },
   {
     term: "Cohabitant affidavit",
     definition:
       "A notarized statement required from every adult who lives in your home, submitted as part of your application.",
-    path: "/cohabitant-affidavit-nyc-gun-license",
+    path: "/blog/cohabitant-affidavit-nyc-gun-license",
   },
   {
     term: "DCJS",
@@ -76,7 +76,7 @@ const TERMS: Term[] = [
     term: "Dismissed arrest",
     definition:
       "An arrest whose charges were dismissed. It is still disclosed on a New York firearms application — a dismissal does not remove the disclosure obligation.",
-    path: "/sealed-dismissed-arrest-nyc-gun-license",
+    path: "/blog/sealed-dismissed-arrest-nyc-gun-license",
   },
   {
     term: "Fingerprinting",
@@ -112,13 +112,13 @@ const TERMS: Term[] = [
     term: "Notarization",
     definition:
       "Signing a document in front of a commissioned notary who verifies identity and witnesses the signature. New York permits remote online notarization over a live audio-video session.",
-    path: "/cohabitant-affidavit-nyc-gun-license",
+    path: "/blog/cohabitant-affidavit-nyc-gun-license",
   },
   {
     term: "NYPD License Division interview",
     definition:
       "A scheduled meeting, part of the investigation, where the License Division reviews your submitted application with you and asks about what's in it.",
-    path: "/nyc-license-division-interview",
+    path: "/blog/nyc-license-division-interview",
   },
   {
     term: "Premises license",
@@ -148,13 +148,13 @@ const TERMS: Term[] = [
     term: "Safe storage",
     definition:
       "New York's statutory rules for securing a handgun once you are licensed — a continuing legal obligation, not a one-time application step.",
-    path: "/nyc-safe-storage-rules",
+    path: "/blog/nyc-safe-storage-rules",
   },
   {
     term: "Sealed arrest",
     definition:
       "An arrest record sealed under New York law (CPL Article 160). It is still disclosed on a New York firearms application; sealing does not remove the disclosure obligation.",
-    path: "/sealed-dismissed-arrest-nyc-gun-license",
+    path: "/blog/sealed-dismissed-arrest-nyc-gun-license",
   },
   {
     term: "Serious offense",

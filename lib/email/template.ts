@@ -159,7 +159,7 @@ export function renderEmail(opts: RenderEmailOpts): { html: string; text: string
     opts.brand === "gln"
       ? `<img src="${brand.url}/brand/logo-mark-ink-512.png?v=frame1" width="18" height="18" alt="${escAttr(brand.name)}" style="vertical-align:middle;display:inline-block;border:0;" />`
       : `<img src="${brand.marketingOrigin}/logo-mark.png?v=route-grid-1" width="18" height="18" alt="" style="vertical-align:middle;display:inline-block;border:0;" />`
-  const legalLinks = `<a href="${escAttr(brand.legalLinks.privacy)}" style="color:${C.link};text-decoration:underline;">Privacy</a> &nbsp;·&nbsp; <a href="${escAttr(brand.legalLinks.terms)}" style="color:${C.link};text-decoration:underline;">Terms</a>`
+  const legalLinks = `<a href="${escAttr(brand.legalLinks.privacy)}" style="color:${C.link};text-decoration:underline;">Privacy</a>${brand.legalLinks.terms ? ` &nbsp;·&nbsp; <a href="${escAttr(brand.legalLinks.terms)}" style="color:${C.link};text-decoration:underline;">Terms</a>` : ""}`
 
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"></head>
 <body style="margin:0;padding:0;background-color:${C.page};">

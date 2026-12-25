@@ -30,7 +30,7 @@ export function FlPublicFrame({ children }: { children: React.ReactNode }) {
           </div>
           <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
             <a href={brand.legalLinks.privacy}>Privacy</a>
-            <a href={brand.legalLinks.terms}>Terms</a>
+            <a href={brand.legalLinks.terms ?? undefined}>Terms</a>
             <a href={brand.legalLinks.refunds}>Refunds</a>
             <a href={brand.legalLinks.disclaimer}>Disclaimer</a>
           </nav>

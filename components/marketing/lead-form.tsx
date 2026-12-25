@@ -169,7 +169,7 @@ export function LeadForm({
                   {b}
                 </option>
               ))}
-              <option value="">Outside NYC</option>
+              <option value="Outside NYC">Outside NYC</option>
             </select>
           </div>
         )}

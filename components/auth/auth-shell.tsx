@@ -69,7 +69,9 @@ export async function AuthShell({ children }: { children: React.ReactNode }) {
           <span>© {year} {brand.displayName}</span>
           <nav aria-label="Legal" className="flex gap-[18px] text-[#46526D]">
             <a className="border-b border-[#14254A]/15 outline-none hover:text-[#14254A] focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-[#14254A]/35" href={brand.legalLinks.privacy}>Privacy</a>
-            <a className="border-b border-[#14254A]/15 outline-none hover:text-[#14254A] focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-[#14254A]/35" href={brand.legalLinks.terms}>Terms</a>
+            {brand.legalLinks.terms ? (
+              <a className="border-b border-[#14254A]/15 outline-none hover:text-[#14254A] focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-[#14254A]/35" href={brand.legalLinks.terms}>Terms</a>
+            ) : null}
           </nav>
           <details className="group w-full border-t border-[#14254A]/15 pt-3.5 min-[761px]:hidden">
             <summary className="flex cursor-pointer list-none justify-between font-mono text-[12.5px] font-semibold uppercase tracking-[.08em] text-[#46526D] outline-none marker:hidden focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-[#14254A]/35 [&::-webkit-details-marker]:hidden [&>span:first-child]:hidden group-open:[&>span:first-child]:inline group-open:[&>span:last-child]:hidden">
