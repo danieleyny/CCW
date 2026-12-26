@@ -31,7 +31,7 @@ const FAQS = [
   },
   {
     q: "Can I do the whole thing without ever going in person?",
-    a: "No, and be skeptical of anyone who says otherwise. Two hours of live-fire cannot happen over a laptop, notarization requires the signer to appear before a notary, and the License Division brings you in for an interview and takes your fingerprints. What you can do from your kitchen table is the assembly — the forms, the disclosures, the social media list, the safe photographs, and the chasing.",
+    a: "No, and be skeptical of anyone who says otherwise. Two hours of live-fire cannot happen over a laptop, notarization requires the signer to appear before a notary, and the License Division brings you in for an interview and takes your fingerprints. What you can do from your kitchen table is the assembly — the forms, the disclosures, the safe photographs, and the chasing.",
   },
 ]
 
@@ -84,13 +84,13 @@ export default function StatenIslandGunLicensePage() {
           and whenever they say, and there is nothing on this page or any other that changes it.
         </p>
         <p className="mt-3 text-text-mid">
-          Everything else — the forms, the disclosures, the three-year social media list, the safe
+          Everything else — the forms, the disclosures, the safe
           photographs, the endless polite chasing of people who said they&apos;d get to it — is desk
           work you do from home. That&apos;s the bulk of the effort, and geography has no opinion about
           it. The rules, with sources:
         </p>
         <FactList
-          facts={[FACTS.training, FACTS.references, FACTS.socialMedia, FACTS.timeline, FACTS.youFile]}
+          facts={[FACTS.training, FACTS.references, FACTS.timeline, FACTS.youFile]}
         />
       </section>
 

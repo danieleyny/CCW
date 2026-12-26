@@ -1,4 +1,4 @@
-/** The 24 documents a NYC carry application asks for, grouped the way a case moves, each with its citation. */
+/** The documents a NYC carry application asks for, grouped the way a case moves, each with its citation. */
 export const REQUIREMENT_GROUPS: { phase: string; items: { label: string; cite: string }[] }[] = [
   {
     phase: "Identity & residence",
@@ -6,14 +6,13 @@ export const REQUIREMENT_GROUPS: { phase: string; items: { label: string; cite: 
       { label: "Government photo ID", cite: "38 RCNY §5-03" },
       { label: "Proof of NYC residence", cite: "38 RCNY §5-03" },
       { label: "Passport-style application photo", cite: "38 RCNY §5-05(b)" },
-      { label: "3-year social media history", cite: "38 RCNY §5-03" },
     ],
   },
   {
     phase: "Household & references",
     items: [
-      { label: "Four notarized character references", cite: "38 RCNY §5-03(a)(1)" },
-      { label: "Cohabitant affidavit — every adult", cite: "38 RCNY §5-02" },
+      { label: "Four notarized character references, at least two not family", cite: "38 RCNY §5-03(a)(1)" },
+      { label: "Cohabitant affidavit — everyone 18 or older", cite: "38 RCNY §5-02" },
       { label: "Spousal / partner notice", cite: "38 RCNY §5-02" },
     ],
   },

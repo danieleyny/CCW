@@ -124,7 +124,7 @@ export default function AboutPage() {
             },
             {
               t: "We collect and check every document",
-              d: "References, cohabitant affidavits, training certificate, safe photos, the social-media list. We chase the pieces so you don't have to, and we check them before they matter.",
+              d: "References, cohabitant affidavits, training certificate, safe photos. We chase the pieces so you don't have to, and we check them before they matter.",
             },
             {
               t: "Nothing goes out until it passes review",

@@ -55,7 +55,7 @@ export const CASE_STAGES = [
     label: "Document Collection",
     short: "Documents",
     description:
-      "References, cohabitant affidavits, social media list, safe photos, ID, proof of residence.",
+      "References, cohabitant affidavits, safe photos, ID, proof of residence.",
     clientHint: "Upload your required documents from your checklist.",
   },
   {

@@ -15,7 +15,7 @@ export interface NextQuestion {
 const READ = "Read the guide"
 
 export const NEXT_QUESTIONS: Record<string, NextQuestion> = {
-  "/requirements": { ask: "What do I need?", short: "Four things, start to finish.", answer: "Be at least 21, take 18 hours of training, gather about 24 documents, and file the application yourself.", cta: "See the full list" },
+  "/requirements": { ask: "What do I need?", short: "Four things, start to finish.", answer: "Be at least 21, take 18 hours of training, gather about 19 things, and file the application yourself.", cta: "See the full list" },
   "/cost": { ask: "What does it cost?", short: `About ${ALL_IN}, all in.`, answer: "Our fee, two government fees, your class and a notary. You pay the others directly, and we never mark anything up.", cta: "See every cost" },
   "/timeline": { ask: "How long does it take?", short: "Roughly six months.", answer: "That’s from a complete application to the decision letter. Getting your paperwork ready comes first, and it’s the part you control.", cta: "See the timeline" },
   "/how-it-works": { ask: "How does it all work?", short: "Five steps.", answer: "Qualify, train, assemble, review, then you submit. See what we do at each step and what’s left for you.", cta: "See the five steps" },
@@ -42,7 +42,7 @@ export const NEXT_QUESTIONS: Record<string, NextQuestion> = {
   "/gun-license/bronx": { ask: "What about the Bronx?", short: "Same rules, more signatures.", answer: "The slow part is other people’s time. Here’s a practical way to line up your references and a notary.", cta: READ },
 
   "/es": { ask: "¿Por dónde empiezo?", short: "Lo esencial, en una página.", answer: "Qué es la licencia de armas de NYC, cómo funciona el proceso y cómo le ayudamos.", cta: "Ver la guía" },
-  "/es/requirements": { ask: "¿Qué necesito?", short: "Cuatro cosas, de principio a fin.", answer: "Tener al menos 21 años, tomar 18 horas de capacitación, reunir unos 24 documentos y presentar usted mismo la solicitud.", cta: "Ver la lista completa" },
+  "/es/requirements": { ask: "¿Qué necesito?", short: "Cuatro cosas, de principio a fin.", answer: "Tener al menos 21 años, tomar 18 horas de capacitación, reunir unas 19 cosas y presentar usted mismo la solicitud.", cta: "Ver la lista completa" },
   "/es/cost": { ask: "¿Cuánto cuesta?", short: `Unos ${ALL_IN} en total.`, answer: "Nuestra tarifa, dos tarifas del gobierno, su clase y un notario. Lo demás lo paga directamente, sin recargos nuestros.", cta: "Ver cada costo" },
   "/es/timeline": { ask: "¿Cuánto tiempo toma?", short: "Unos seis meses.", answer: "Desde una solicitud completa hasta la carta de decisión. Preparar sus documentos va antes, y es la parte que usted controla.", cta: "Ver los plazos" },
   "/es/how-it-works": { ask: "¿Cómo funciona?", short: "Paso a paso.", answer: "Vea qué hacemos nosotros en cada etapa y qué le toca a usted, desde la elegibilidad hasta la decisión.", cta: "Ver el proceso" },

@@ -191,7 +191,7 @@ export async function ArticlePresentation({
             <div className="rounded-[14px] border border-[rgba(20,37,74,.13)] p-5">
               <p className="mb-3.5 font-mono text-[11.5px] font-semibold uppercase tracking-[.12em] text-[#5F687B]">At a glance</p>
               <dl className="text-[14px] text-[#14254A]">
-                {[["Topic", tag], ["Reading time", `${readingMinutes} min`], ["Sources", String(structure.sources.length)], ["Updated", displayedDate]].map(([label, value]) => (
+                {[["Topic", tag], ["Reading time", `${readingMinutes} min`], ...(structure.sources.length ? [["Sources", String(structure.sources.length)]] : []), ["Updated", displayedDate]].map(([label, value]) => (
                   <div key={label} className="flex justify-between gap-3 border-t border-[rgba(20,37,74,.13)] py-2 first:border-t-0">
                     <dt>{label}</dt><dd className="text-right font-mono text-[12px] text-[#5F687B]">{value}</dd>
                   </div>
