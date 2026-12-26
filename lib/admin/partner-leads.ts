@@ -15,11 +15,18 @@ export interface AdminPartnerLead extends PartnerLeadSummary {
   status: PartnerLeadStatus
   notes: string
   isTest: boolean
+  /** How they found us, when we know. */
+  foundThrough: string | null
   createdAt: string
   introduction: { subject: string; body: string }
 }
 
 type DB = SupabaseClient<Database>
+
+function foundLabel(utm: unknown): string | null {
+  const { found, utm_source, referrer } = (utm ?? {}) as { found?: { through?: string }; utm_source?: string; referrer?: string }
+  return found?.through ?? utm_source ?? referrer ?? null
+}
 
 /** Null when the list can't be read, so the page can say so instead of showing "none". */
 export async function loadPartnerLeads(db: DB): Promise<AdminPartnerLead[] | null> {
@@ -41,6 +48,7 @@ export async function loadPartnerLeads(db: DB): Promise<AdminPartnerLead[] | nul
     status: row.status as PartnerLeadStatus,
     notes: row.staff_notes,
     isTest: row.is_test,
+    foundThrough: foundLabel(row.utm),
     createdAt: row.created_at,
     introduction: partnerIntroduction(row),
   }))

@@ -8,6 +8,8 @@ import { getRequestBrandKey } from "@/lib/brand/server"
 import { brandUrl } from "@/lib/brand/origin"
 import { checklistFor } from "@/lib/checklist"
 import { getPublicRegistry } from "@/lib/public-data"
+import { credited } from "@/lib/lead-source"
+import { readFound } from "@/lib/lead-source-server"
 import {
   SUBSCRIBE_OFFERS,
   allowedOrigins,
@@ -88,11 +90,13 @@ export async function POST(req: NextRequest) {
   }
 
   const admin = createAdminClient()
+  const found = await readFound()
+  const payload = { ...v.payload, ...(found ? { found: credited(found) } : {}) }
   // Upsert on (email, offer): a repeat submit is idempotent, not a duplicate.
   const { data, error } = await admin
     .from("subscribers")
     .upsert(
-      { email: v.email, offer: v.offer, source: v.from, payload: (v.payload ?? {}) as never, jurisdiction: v.jurisdiction ?? null },
+      { email: v.email, offer: v.offer, source: v.from, payload: payload as never, jurisdiction: v.jurisdiction ?? null },
       { onConflict: "email,offer" }
     )
     .select("id")

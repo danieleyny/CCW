@@ -2,14 +2,16 @@ import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 import { flBrandEnabled } from "@/config/brands"
 import { resolveBrandFromHost } from "@/lib/brand/resolve"
+import { canStartOn, FOUND_COOKIE, FOUND_MAX_AGE, nextFound, readTouch } from "@/lib/lead-source"
 
 /**
- * Proxy (Next 16's renamed Middleware). Two jobs:
+ * Proxy (Next 16's renamed Middleware). Three jobs:
  *   1. Refresh the Supabase auth session cookie on every request.
  *   2. Optimistic redirects only — bounce signed-out users away from gated
  *      areas. Real role authorization lives in the route layouts/server
  *      actions (see lib/auth.ts requireRole), per Next's guidance that Proxy
  *      must not be the sole authorization layer.
+ *   3. Remember how a visitor found us, for when they get in touch.
  *
  * NOTE ON SATELLITE SITES. The FL apex (firearmlicensenyc.com) and
  * nycgunlaws.com remain separate deployments and must never be attached here.
@@ -149,7 +151,25 @@ export async function proxy(request: NextRequest) {
     return applyPreviewCookie(NextResponse.redirect(url))
   }
 
+  // Set here rather than in the page because Safari drops a page's own cookies
+  // after seven days, and people take longer than that to decide.
+  if (opensAPage(request) && canStartOn(path)) {
+    const found = nextFound(request.cookies.get(FOUND_COOKIE)?.value, readTouch(request.nextUrl, request.headers.get("referer")))
+    if (found) {
+      response.cookies.set(FOUND_COOKIE, found, { httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", path: "/", maxAge: FOUND_MAX_AGE })
+    }
+  }
+
   return response
+}
+
+/** Someone opening a page: not a data request, an image or a page fetched ahead of time. */
+function opensAPage(request: NextRequest): boolean {
+  const { headers, method } = request
+  if (method !== "GET" || headers.has("rsc") || headers.has("next-router-prefetch")) return false
+  if (/prefetch/i.test(`${headers.get("sec-purpose")} ${headers.get("purpose")}`)) return false
+  const destination = headers.get("sec-fetch-dest")
+  return destination ? destination === "document" : !!headers.get("accept")?.includes("text/html")
 }
 
 export const config = {

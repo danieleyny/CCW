@@ -511,6 +511,19 @@ export default async function CaseFilePage({
         : requestedPayment
           ? `${money(requestedPayment.amount_cents)} requested`
           : "Not paid";
+  const { data: sourceRow } = await supabase
+    .from("activity_log")
+    .select("detail")
+    .eq("case_id", id)
+    .eq("action", "lead.source")
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  const source = sourceRow?.detail as { through?: string; campaign?: string; page?: string; returning?: boolean } | undefined;
+  const foundThrough = source?.through && !source.returning
+    ? `${source.through}${source.campaign ? ` (${source.campaign})` : ""}, first page ${source.page ?? "/"}`
+    : null;
+
   const filedActivity = (activityRes.data ?? []).find((activity) => {
     const detail = activity.detail as { to?: string } | null;
     return activity.action === "case.stage_advanced" && detail?.to === "filed";
@@ -602,6 +615,7 @@ export default async function CaseFilePage({
             nypdRef={kase.nypd_app_ref}
             licenseIssuedOn={kase.license_issued_on}
             licenseExpiresOn={kase.license_expires_on}
+            foundThrough={foundThrough}
             concierge={
               kase.service_mode === "concierge" ? (
                 <ConciergeCockpit caseId={id} clientName={client.full_name} stage={stage} />

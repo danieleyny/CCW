@@ -86,6 +86,8 @@ export interface OverviewReportData extends ReportContext {
   brands: Array<{ key: BrandKey; label: string; leads: number; paid: number; collectedCents: number; stageCounts: number }>
   upgrades: { count: number; collectedCents: number }
   leadSources: Array<{ label: string; count: number }>
+  /** What brought them, and what it turned into. */
+  channels: Array<{ label: string; leads: number; paid: number; collectedCents: number }>
   rawLeadSources: Array<{ value: string; count: number }>
   stages: StageMetric[]
   tooLittleData: boolean
@@ -182,6 +184,8 @@ interface BaseData extends ReportContext {
   paidIds: Set<string>
   visits: StageVisit[]
   transfers: RawBrandTransfer[]
+  /** Case id to how that person found us. */
+  foundThrough: Map<string, string>
   range: ReturnType<typeof reportRange>
 }
 
@@ -271,6 +275,7 @@ async function loadBase(db: DB, filters: ReportFilters, now = new Date()): Promi
       paidIds: new Set(),
       visits: [],
       transfers: [],
+      foundThrough: new Map(),
       range,
     }
   }
@@ -281,6 +286,21 @@ async function loadBase(db: DB, filters: ReportFilters, now = new Date()): Promi
     paidCaseIds(db, caseIds).catch(() => null),
     db.from("brand_transfers").select("case_id, payment_id, created_at").in("case_id", caseIds).eq("reason", "upgrade_to_concierge"),
   ])
+  // Its own query, so a long case history can never crowd these rows out.
+  const foundResult = await db
+    .from("activity_log")
+    .select("case_id, detail")
+    .in("case_id", caseIds)
+    .eq("action", "lead.source")
+    .order("created_at", { ascending: true })
+  if (foundResult.error) errors.push("how people found us")
+  const foundThrough = new Map<string, string>()
+  for (const row of foundResult.data ?? []) {
+    const detail = detailObject(row.detail)
+    // The first record wins. A return visit says nothing about what came first.
+    if (!row.case_id || detail.returning === true || typeof detail.through !== "string" || foundThrough.has(row.case_id)) continue
+    foundThrough.set(row.case_id, detail.through)
+  }
   if (paymentResult.error) errors.push("payments")
   if (activityResult.error) errors.push("activity history")
   if (!paidResult) errors.push("paid status")
@@ -333,6 +353,7 @@ async function loadBase(db: DB, filters: ReportFilters, now = new Date()): Promi
     paidIds: paidResult ?? new Set(),
     visits,
     transfers,
+    foundThrough,
     range,
   }
 }
@@ -509,6 +530,18 @@ export async function loadOverviewReport(db: DB, filters: ReportFilters, now = n
     sourceCounts.set(label, (sourceCounts.get(label) ?? 0) + 1)
   }
   const leadSources = [...sourceCounts].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+  const byChannel = new Map<string, RawCase[]>()
+  for (const kase of leads) {
+    const label = base.foundThrough.get(kase.id) ?? (kase.leadSource === "admin_manual" ? "Added by staff" : "Not recorded")
+    byChannel.set(label, [...(byChannel.get(label) ?? []), kase])
+  }
+  const channels = [...byChannel].map(([label, rows]) => ({
+    label,
+    leads: rows.length,
+    paid: rows.filter((kase) => base.paidIds.has(kase.id)).length,
+    // Everything these clients have paid so far, whenever they paid it.
+    collectedCents: collectedFor(base.payments, null, base.range.end, new Set(rows.map((kase) => kase.id))).collected,
+  })).sort((a, b) => Number(a.label === "Not recorded") - Number(b.label === "Not recorded") || b.leads - a.leads || a.label.localeCompare(b.label))
   const stages = stageMetrics(base)
   return {
     tab: "overview",
@@ -523,6 +556,7 @@ export async function loadOverviewReport(db: DB, filters: ReportFilters, now = n
     brands,
     upgrades,
     leadSources,
+    channels,
     rawLeadSources: rawSources(leads),
     stages,
     tooLittleData: current.leads < 5,
@@ -533,6 +567,11 @@ export async function loadOverviewReport(db: DB, filters: ReportFilters, now = n
         [`${brand.label} became paid`, brand.paid] as [string, string | number],
         [`${brand.label} collected`, brand.collectedCents / 100] as [string, string | number],
         [`${brand.label} active cases`, brand.stageCounts] as [string, string | number],
+      ]),
+      ...channels.flatMap((channel) => [
+        [`Found us: ${channel.label}, leads`, channel.leads] as [string, string | number],
+        [`Found us: ${channel.label}, became paid`, channel.paid] as [string, string | number],
+        [`Found us: ${channel.label}, collected`, channel.collectedCents / 100] as [string, string | number],
       ]),
       ["FL → GLN upgrades", upgrades.count],
       ["FL → GLN upgrade revenue", upgrades.collectedCents / 100],

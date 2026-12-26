@@ -48,7 +48,7 @@ function Request({ lead }: { lead: AdminPartnerLead }) {
         </p>
         <a className="mt-1 flex min-h-8 items-center gap-2 text-xs text-[#475467] underline underline-offset-4" href={`tel:${lead.mobile.replace(/[^\d+]/g, "")}`}><Phone className="size-3.5" aria-hidden />{lead.mobile}</a>
         <a className="flex min-h-8 items-center gap-2 break-all text-xs text-[#475467] underline underline-offset-4" href={`mailto:${lead.email}`}><Mail className="size-3.5 shrink-0" aria-hidden />{lead.email}</a>
-        <p className="mt-1 text-[10.5px] text-[#667085]">{day(lead.createdAt)}</p>
+        <p className="mt-1 text-[10.5px] text-[#667085]">{day(lead.createdAt)}{lead.foundThrough ? `. Found us through ${lead.foundThrough}` : ""}</p>
       </div>
       <div className="min-w-0 text-xs leading-5 text-[#475467]">
         <p className="text-sm font-semibold text-[#101828]">{lead.className}</p>
