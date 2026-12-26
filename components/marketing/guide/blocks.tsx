@@ -1,6 +1,7 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 import type { Fact } from "@/content/facts"
+import type { FeeTableRow } from "@/lib/fees"
 import styles from "./guide.module.css"
 
 const date = (day: string) => new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(Date.parse(`${day}T12:00Z`))
@@ -46,6 +47,57 @@ export function Cards({ items }: { items: { title: string; body: string; href?: 
           <p>{body}</p>
         </li>
       ))}
+    </ul>
+  )
+}
+
+/** What each government fee is, in our words. The amount beside it comes from the database. */
+const FEE_WORDS: Record<string, { name: string; pay: string; by: string; note: string }> = {
+  nypd_application: {
+    name: "Application fee",
+    pay: "The NYPD, when you file online",
+    by: "NYPD License Division",
+    note: "The same for a new application and a renewal. The NYPD doesn’t take cash or personal checks.",
+  },
+  dcjs_fingerprint: {
+    name: "Fingerprint fee",
+    pay: "At your fingerprint appointment with the NYPD",
+    by: "New York State",
+    note: "This one has been changing. Confirm the amount when the NYPD schedules you.",
+  },
+}
+
+/**
+ * Government fees with today's amounts. It never prints a record's own notes,
+ * payee or authority: staff write those for each other.
+ */
+export function FeeList({ rows }: { rows: FeeTableRow[] }) {
+  return (
+    <ul className={styles.fees}>
+      {rows.map(({ key, label, amount }) => {
+        const words = FEE_WORDS[key]
+        return (
+          <li key={key}>
+            <p className={styles.amount}>{amount}</p>
+            <h3>{words?.name ?? label}</h3>
+            {words && (
+              <>
+                <dl>
+                  <div>
+                    <dt>You pay</dt>
+                    <dd>{words.pay}</dd>
+                  </div>
+                  <div>
+                    <dt>Set by</dt>
+                    <dd>{words.by}</dd>
+                  </div>
+                </dl>
+                <p>{words.note}</p>
+              </>
+            )}
+          </li>
+        )
+      })}
     </ul>
   )
 }

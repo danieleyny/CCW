@@ -1,6 +1,6 @@
 /* Colors and places measured from the pictures of the objects, so the page around them matches. */
 
-export type GuideKey = "cost" | "timeline" | "requirements" | "disqualifiers" | "premises" | "boroughs" | "manhattan" | "brooklyn" | "queens" | "bronx" | "staten"
+export type GuideKey = "cost" | "timeline" | "requirements" | "disqualifiers" | "premises" | "boroughs" | "manhattan" | "brooklyn" | "queens" | "bronx" | "staten" | "fees" | "renewal" | "reciprocity" | "retired" | "business" | "denied"
 
 type Look = {
   /** The color under the object, where the words sit. */
@@ -61,5 +61,29 @@ export const LOOKS: Record<GuideKey, Look> = {
   staten: {
     floor: "#e2d1bb",
     wall: "linear-gradient(#b59b77 calc(var(--top) + var(--h) * 0.02), #b69b77 calc(var(--top) + var(--h) * 0.12), #b89c79 calc(var(--top) + var(--h) * 0.22), #bca17e calc(var(--top) + var(--h) * 0.32), #c6ad8e calc(var(--top) + var(--h) * 0.42), #d8c4ab calc(var(--top) + var(--h) * 0.54), #e0ceb8 calc(var(--top) + var(--h) * 0.68), #e2d0ba calc(var(--top) + var(--h) * 0.82), #e2d1bb calc(var(--top) + var(--h) * 0.96))",
+  },
+  fees: {
+    floor: "#e2cdbd",
+    wall: "linear-gradient(#b18e72 calc(var(--top) + var(--h) * 0.02), #b29074 calc(var(--top) + var(--h) * 0.12), #b29175 calc(var(--top) + var(--h) * 0.22), #b39276 calc(var(--top) + var(--h) * 0.32), #b49377 calc(var(--top) + var(--h) * 0.42), #b8967b calc(var(--top) + var(--h) * 0.54), #ccb19b calc(var(--top) + var(--h) * 0.68), #dfc9b7 calc(var(--top) + var(--h) * 0.82), #e2cdbd calc(var(--top) + var(--h) * 0.96))",
+  },
+  renewal: {
+    floor: "#d6c7cb",
+    wall: "linear-gradient(#9a828b calc(var(--top) + var(--h) * 0.02), #9c848d calc(var(--top) + var(--h) * 0.12), #9d868e calc(var(--top) + var(--h) * 0.22), #9e878f calc(var(--top) + var(--h) * 0.32), #9e8790 calc(var(--top) + var(--h) * 0.42), #a08a92 calc(var(--top) + var(--h) * 0.54), #af9aa2 calc(var(--top) + var(--h) * 0.68), #cdbdc2 calc(var(--top) + var(--h) * 0.82), #d6c7cb calc(var(--top) + var(--h) * 0.96))",
+  },
+  reciprocity: {
+    floor: "#c7cdd5",
+    wall: "linear-gradient(#8692a1 calc(var(--top) + var(--h) * 0.02), #8793a1 calc(var(--top) + var(--h) * 0.12), #8893a2 calc(var(--top) + var(--h) * 0.22), #8a95a4 calc(var(--top) + var(--h) * 0.32), #909caa calc(var(--top) + var(--h) * 0.42), #a8b1bd calc(var(--top) + var(--h) * 0.54), #c2c9d1 calc(var(--top) + var(--h) * 0.68), #c7cdd5 calc(var(--top) + var(--h) * 0.82), #c7cdd5 calc(var(--top) + var(--h) * 0.96))",
+  },
+  retired: {
+    floor: "#cfafab",
+    wall: "linear-gradient(#8f6360 calc(var(--top) + var(--h) * 0.02), #906561 calc(var(--top) + var(--h) * 0.12), #916662 calc(var(--top) + var(--h) * 0.22), #926663 calc(var(--top) + var(--h) * 0.32), #936764 calc(var(--top) + var(--h) * 0.42), #996e6a calc(var(--top) + var(--h) * 0.54), #b99390 calc(var(--top) + var(--h) * 0.68), #ccaba7 calc(var(--top) + var(--h) * 0.82), #cfafab calc(var(--top) + var(--h) * 0.96))",
+  },
+  business: {
+    floor: "#dabfaf",
+    wall: "linear-gradient(#a47b62 calc(var(--top) + var(--h) * 0.02), #a57d65 calc(var(--top) + var(--h) * 0.12), #a67f67 calc(var(--top) + var(--h) * 0.22), #a78068 calc(var(--top) + var(--h) * 0.32), #a78068 calc(var(--top) + var(--h) * 0.42), #a98169 calc(var(--top) + var(--h) * 0.54), #c29f8b calc(var(--top) + var(--h) * 0.68), #d7baa9 calc(var(--top) + var(--h) * 0.82), #dabfaf calc(var(--top) + var(--h) * 0.96))",
+  },
+  denied: {
+    floor: "#ccb8be",
+    wall: "linear-gradient(#90747f calc(var(--top) + var(--h) * 0.02), #917480 calc(var(--top) + var(--h) * 0.12), #927581 calc(var(--top) + var(--h) * 0.22), #987b87 calc(var(--top) + var(--h) * 0.32), #a78d98 calc(var(--top) + var(--h) * 0.42), #bfaab2 calc(var(--top) + var(--h) * 0.54), #cbb7be calc(var(--top) + var(--h) * 0.68), #cdb9bf calc(var(--top) + var(--h) * 0.82), #ccb8be calc(var(--top) + var(--h) * 0.96))",
   },
 }

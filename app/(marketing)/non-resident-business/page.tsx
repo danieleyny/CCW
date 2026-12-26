@@ -1,194 +1,155 @@
 import Link from "next/link"
-import { brand } from "@/config/brand"
 import { FACTS } from "@/content/facts"
 import { buildMetadata } from "@/lib/seo"
-import { Button } from "@/components/ui/button"
-import { PageHero } from "@/components/marketing/page-hero"
-import { Breadcrumbs } from "@/components/marketing/breadcrumbs"
-import { DirectAnswer, FactList, FaqBlock, RelatedLinks } from "@/components/marketing/page-blocks"
+import { Cards, FullAnswer, Rules } from "@/components/marketing/guide/blocks"
+import { GuidePage } from "@/components/marketing/guide/GuidePage"
 
-/**
- * NOTE ON THE TITLE: the brief's phrasing was "NYC Gun License: Non-Residents &
- * Business Owners" (47 chars), which busts both the <=42 title budget and the
- * <=60 rendered budget once the ` · Gun License NYC` template lands. Trimmed to
- * keep the head keyword; "business owners" carries in the H1 and description.
- *
- * NOTE ON FACTS: we have NO attorney-verified source for the non-resident or
- * Special Carry rules — so this page describes only what WE do and routes every
- * rule question to /resources and /contact. Do not add a specific non-resident
- * requirement here without a primary source in content/facts.ts.
- */
 export const metadata = buildMetadata({
   title: "NYC Gun License for Non-Residents",
   description:
     "Don't live in NYC but work or run a business here? There's a separate track for non-residents and business owners — how it differs, and how we scope it.",
   path: "/non-resident-business",
-  ogTitle: `NYC Gun License: Non-Residents & Business Owners · ${brand.name}`,
+  ogTitle: "NYC Gun License: Non-Residents & Business Owners · Gun License NYC",
 })
+
+/** There is no attorney-verified source for the Special Carry rules, so this page says what we do and sends rule questions to /resources and /contact. Don't add a requirement without a source in content/facts.ts. */
 
 const FAQS = [
   {
     q: "Can I get a NYC gun license if I don't live in New York City?",
-    a: "There's a separate track for people who don't live in the five boroughs but have a real, ongoing connection here — a business, a job, property, or a regular commute. It works differently from a resident application, and the specifics depend on your situation, so it's worth a conversation before you start gathering paperwork.",
+    a: "There's a separate track for people who live outside the five boroughs and have a real connection here, like a business, a job or property. It works differently from a resident's application, so talk it through before you gather paperwork.",
   },
   {
     q: "What's the difference between a premises license and a carry license?",
-    a: "In plain terms: a premises license is tied to a place — you keep the handgun at that home or business address, with limited transport. A carry license lets you carry it. They ask for different things and they're not interchangeable, so pick the one that matches what you actually need before you file.",
+    a: "A premises license is tied to one place, and the handgun stays at that home or business. A carry license lets you carry it with you. They ask for different things and you can't swap one for the other.",
   },
   {
     q: "What is the Special Carry license?",
-    a: "It's the NYC track that comes up for people whose connection to the city is a business or work rather than a residence. The rules are set by the NYPD License Division and New York State, not by us — we won't paraphrase them here. Read the official pages on our resources page, or call us and we'll walk through your setup.",
+    a: "It's the track that comes up for people whose connection to the city is a business or work and not a home. The NYPD License Division and New York State set the rules. Read the official pages, or call us and we'll go through your setup.",
   },
   {
     q: "Do the training rules change if I'm not a NYC resident?",
-    a: "New York's 18-hour training requirement is a state rule, and the certificate has to be dated within 6 months of when you file. Where you live doesn't change the clock on that.",
+    a: "For a carry license, the 18-hour course is a State rule, and your certificate has to be dated within six months of when you file. Where you live doesn't change that.",
   },
   {
     q: "Can you file the application for my business?",
-    a: "No. You control the NYPD portal account and submit your own application. Full Concierge prepares the documents, checks the sequence, manages the case, and guides you screen by screen. A consulting firm can't represent you before the License Division.",
+    a: "No. You control the NYPD account and submit your own application. We prepare the documents, check them and guide you through each screen. We can't represent you before the License Division.",
   },
   {
     q: "How much does the non-resident track cost?",
-    a: "It's scoped case by case, because these files vary a lot more than a standard resident application. Tell us your situation and we'll quote a flat fee before you commit to anything.",
+    a: "We quote each one, because these cases vary more than a resident's. Tell us your situation and you'll get a flat price before you commit to anything.",
   },
 ]
 
 export default function NonResidentBusinessPage() {
   return (
-    <>
-      <Breadcrumbs
-        items={[
-          { name: "Home", path: "/" },
-          { name: "Non-residents & business owners", path: "/non-resident-business" },
-        ]}
-      />
-      <PageHero
-        eyebrow="Non-residents & business owners"
-        title="NYC gun license for non-residents and business owners"
-        subtitle="You don't live in the five boroughs, but your work is here. That's a different track — here's the plain version."
-      />
-
-      <section className="mx-auto max-w-3xl px-4 pb-4 sm:px-6">
-        <DirectAnswer>
-          If you don&apos;t live in New York City but you work here, run a business here, or own
-          property here, you aren&apos;t stuck — there&apos;s a{" "}
-          <strong>separate track for non-residents and business owners</strong>, and it works
-          differently from a resident application. The two things to sort out first are which license
-          you actually need (premises, tied to an address, versus carry) and how you document your
-          connection to the city. The rules are set by the NYPD License Division and New York State,
-          and they turn on your specific setup — so this page tells you how the tracks differ and
-          then hands you to the official sources or to us.
-        </DirectAnswer>
-      </section>
-
-      <section className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <h2 className="font-display text-2xl font-semibold tracking-tight">
-          Premises versus carry, in plain English
-        </h2>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-lg border border-hairline bg-card p-5">
-            <p className="engraved text-brass">Premises</p>
-            <p className="mt-1 font-display text-lg font-semibold">Tied to a place</p>
-            <p className="mt-2 text-sm text-text-mid">
-              A premises license attaches the handgun to an address — a home or a business location.
-              You keep it there, and transporting it is limited. For a lot of business owners,
-              that&apos;s the honest fit: the gun stays at the shop.
-            </p>
-          </div>
-          <div className="rounded-lg border border-hairline bg-card p-5">
-            <p className="engraved text-brass">Carry</p>
-            <p className="mt-1 font-display text-lg font-semibold">Tied to you</p>
-            <p className="mt-2 text-sm text-text-mid">
-              A carry license is about carrying the handgun with you rather than storing it at one
-              address. It asks for more, and it takes longer. If your reason for wanting this is
-              movement — cash runs, site visits, a commute — this is the conversation to have.
-            </p>
-          </div>
-        </div>
-        <p className="mt-4 text-text-mid">
-          The <strong>Special Carry</strong> track is the one that usually comes up when your tie to
-          the city is a business rather than an address. What it asks of you is set by the License
-          Division and the State — we&apos;re not going to paraphrase those rules from memory and
-          have you plan around our paraphrase. The official pages are collected on our{" "}
-          <Link href="/resources" className="text-signal hover:underline">
-            resources page
-          </Link>
-          , and if you&apos;d rather just describe your situation out loud,{" "}
-          <Link href="/contact" className="text-signal hover:underline">
-            talk to us
-          </Link>
-          .
-        </p>
-      </section>
-
-      <section className="mx-auto max-w-3xl px-4 pb-6 sm:px-6">
-        <h2 className="font-display text-2xl font-semibold tracking-tight">What we actually do</h2>
-        <p className="mt-3 text-text-mid">
-          These files vary more than a standard resident application, so we scope them one at a time
-          rather than dropping you into a package that doesn&apos;t fit.
-        </p>
-        <ul className="mt-5 space-y-3 text-text-mid">
-          <li className="rounded-lg border border-hairline bg-card p-4">
-            <strong className="text-text-hi">A dedicated track.</strong> We build the checklist
-            around your setup — where you live, where the business is, what you need the license to
-            let you do — instead of the generic one.
-          </li>
-          <li className="rounded-lg border border-hairline bg-card p-4">
-            <strong className="text-text-hi">Custom-scoped, flat fee.</strong> We look at your
-            situation, tell you what it takes, and quote you before you commit. See{" "}
-            <Link href="/pricing" className="text-signal hover:underline">
-              pricing
-            </Link>{" "}
-            for the standard tracks.
-          </li>
-          <li className="rounded-lg border border-hairline bg-card p-4">
-            <strong className="text-text-hi">Documents and deadlines handled.</strong> Business
-            records, references, affidavits, the training certificate&apos;s 6-month clock — we keep
-            the sequence straight so nothing goes stale while you&apos;re chasing something else.
-          </li>
-          <li className="rounded-lg border border-hairline bg-card p-4">
-            <strong className="text-text-hi">You control the filing.</strong> On every plan you keep
-            control of the NYPD account and submit your own application. Full Concierge adds preparation,
-            review, organization, and screen-by-screen guidance.
-          </li>
-        </ul>
-      </section>
-
-      <section className="mx-auto max-w-3xl px-4 pb-4 sm:px-6">
-        <h2 className="font-display text-2xl font-semibold tracking-tight">
-          What holds true no matter where you live
-        </h2>
-        <p className="mt-3 text-text-mid">
-          A few things don&apos;t bend for non-residents. These are sourced — check them yourself:
-        </p>
-        <FactList facts={[FACTS.age, FACTS.training, FACTS.trainingClock, FACTS.youFile]} />
-      </section>
-
-      <FaqBlock faqs={FAQS} />
-
-      <section className="border-t border-hairline">
-        <div className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6">
-          <p className="mb-5 text-text-mid">
-            Every non-resident case is a little different. Start with the basics, or just call{" "}
-            <a href={`tel:${brand.contact.phone.replace(/\D/g, "")}`} className="text-signal hover:underline">
-              {brand.contact.phone}
-            </a>
-            .
-          </p>
-          <Button asChild size="lg">
-            <Link href="/eligibility">Check your eligibility</Link>
-          </Button>
-        </div>
-      </section>
-
-      <RelatedLinks
-        links={[
-          { label: "What we charge", href: "/pricing" },
-          { label: "What a NYC gun license requires", href: "/requirements" },
-          { label: "Talk to us about your case", href: "/contact" },
-          { label: "Official sources and forms", href: "/resources" },
-        ]}
-      />
-    </>
+    <GuidePage
+      name="business"
+      title="Gun licenses if you don’t live in the city"
+      crumb={{ name: "Non-residents and business owners", path: "/non-resident-business" }}
+      answer={{
+        big: "There’s a path for you",
+        sub: "For people who work, own property or run a business here.",
+        facts: [
+          ["Keep it at your business", "A premises license"],
+          ["Carry it with you", "A carry license"],
+          ["What it costs", "A flat quote before you commit"],
+        ],
+      }}
+      notes={["Reviewed December 2026", "Primary sources linked"]}
+      intro="It works differently from a resident’s application, so start with what you need it for."
+      sections={[
+        {
+          id: "article-answer",
+          heading: "The full answer",
+          label: "The full answer",
+          body: (
+            <>
+              <FullAnswer>If you don&apos;t live in New York City but you work here, run a business here or own property here, there&apos;s a <strong>separate track for non-residents and business owners</strong>. Sort out two things first: which license you need, and how you&apos;ll show your connection to the city. The NYPD License Division and New York State set the rules, and they depend on your situation.</FullAnswer>
+            </>
+          ),
+        },
+        {
+          id: "article-choose",
+          heading: "Which one fits you",
+          label: "Which one",
+          body: (
+            <>
+              <Cards
+                items={[
+                  {
+                    title: "The gun stays at the shop",
+                    body: "A premises license is tied to one address, like your business. You keep it there, and you can only transport it in limited ways. For a lot of owners, that's enough.",
+                  },
+                  {
+                    title: "The gun goes with you",
+                    body: "A carry license is for carrying it on you. It asks for more. If your reason is moving around the city for work, this is the one to talk about.",
+                  },
+                  {
+                    title: "Special Carry",
+                    body: "This track usually comes up when your tie to the city is a business and not a home. The License Division and the State set what it asks for.",
+                  },
+                  {
+                    title: "Not sure?",
+                    body: "Tell us where you live, where the business is and what you need. We'll tell you which track to look at.",
+                  },
+                ]}
+              />
+              <p>
+                We won&apos;t paraphrase the Special Carry rules for you to plan around. Read them on the{" "}
+                <Link href="/resources">official sources</Link>, or <Link href="/contact">tell us about your situation</Link>.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: "article-us",
+          heading: "How we help",
+          label: "How we help",
+          body: (
+            <>
+              <Cards
+                items={[
+                  {
+                    title: "A checklist built around you",
+                    body: "Where you live, where the business is, and what you need the license for.",
+                  },
+                  {
+                    title: "One flat price, up front",
+                    body: "These cases vary more than most, so we look at yours and quote it before you commit.",
+                  },
+                  {
+                    title: "The papers and the dates",
+                    body: "Business records, references, household statements and your training certificate, kept in the right order.",
+                  },
+                  {
+                    title: "You stay in control",
+                    body: "You keep your own NYPD account and submit your own application. We prepare it and guide you.",
+                  },
+                ]}
+              />
+            </>
+          ),
+        },
+        {
+          id: "article-rules",
+          heading: "What's the same for everyone",
+          label: "The rules",
+          body: (
+            <>
+              <Rules facts={[FACTS.age, FACTS.training, FACTS.trainingClock, FACTS.youFile]} />
+            </>
+          ),
+        },
+      ]}
+      faqs={FAQS}
+      cta={{ note: "Every one of these is a little different. Tell us about yours.", label: "Book a call", href: "/book" }}
+      related={[
+        { label: "Premises or carry?", href: "/premises-vs-carry" },
+        { label: "What a NYC gun license requires", href: "/requirements" },
+        { label: "What we charge", href: "/pricing" },
+        { label: "Official sources and forms", href: "/resources" },
+      ]}
+    />
   )
 }

@@ -19,6 +19,12 @@ const HOW: Record<GuideKey, { pace: number; again: "back" | "fade" | "straight" 
   queens: { pace: 72, again: "fade" },
   bronx: { pace: 62, again: "fade" },
   staten: { pace: 92, again: "fade" },
+  fees: { pace: 92, again: "fade" },
+  renewal: { pace: 84, again: "fade" },
+  reciprocity: { pace: 84, again: "fade" },
+  retired: { pace: 66, again: "fade" },
+  business: { pace: 78, again: "back" },
+  denied: { pace: 100, again: "fade" },
 }
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 

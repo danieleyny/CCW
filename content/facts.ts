@@ -144,6 +144,11 @@ export const FACTS = {
     "NYPD License Division",
     "https://www.nyc.gov/site/nypd/services/law-enforcement/pistol-license.page"
   ),
+  renewalPapers: fR(
+    "A renewal doesn't ask for new character references. Renewing a carry license takes a certificate for two hours of live fire, dated within six months.",
+    "38 RCNY §5-03(a) and §5-05(c)",
+    RCNY_ADOPTED_2024
+  ),
   recertification: f(
     "New York requires firearms recertification on the State's schedule to keep your license from lapsing.",
     "NY State Police",

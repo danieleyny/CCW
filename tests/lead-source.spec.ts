@@ -88,7 +88,7 @@ test.describe("what is saved", () => {
     await page.getByLabel("Email").fill("test@example.test")
     await page.locator("#password").fill("not-a-real-one-1")
     await page.locator("main").getByRole("button", { name: "Sign in", exact: true }).click()
-    await page.waitForURL(/\/(admin|dashboard|portal)/)
+    await page.waitForURL((url) => !url.pathname.startsWith("/auth"))
     await page.goto("/admin/reports")
     const rows = page.getByRole("region", { name: "How people found us" }).getByRole("row")
     await expect(rows).toHaveText([/Leads/, /Google search\s*1\s*1\s*\$1,499/, /Not recorded\s*1\s*0\s*\$0/])
