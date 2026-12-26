@@ -45,19 +45,19 @@ const TERMS: Term[] = [
   {
     term: "CCIA (Concealed Carry Improvement Act)",
     definition:
-      "The 2022 New York State law that sets the current concealed-carry licensing requirements, including the 18-hour training and the social-media disclosure.",
+      "The 2022 New York State law that sets the current concealed-carry licensing requirements, including the 18-hour training.",
     path: "/requirements",
   },
   {
     term: "Character reference",
     definition:
-      "A person who attests to your character as part of the application. Four character references are required, and each must be notarized.",
+      "A person who attests to your character as part of the application. A carry license takes four, at least two from outside your family. Each must be notarized.",
     path: "/blog/nyc-gun-license-character-references",
   },
   {
     term: "Cohabitant affidavit",
     definition:
-      "A notarized statement required from every adult who lives in your home, submitted as part of your application.",
+      "A notarized statement required from everyone 18 or older who lives in your home, submitted as part of your application.",
     path: "/blog/cohabitant-affidavit-nyc-gun-license",
   },
   {
@@ -165,7 +165,7 @@ const TERMS: Term[] = [
   {
     term: "Social-media disclosure",
     definition:
-      "A three-year list of your social media accounts, which the application asks you to compile and submit.",
+      "A three-year list of your social media accounts that State law asks carry applicants for. A federal court order has the rule on hold, so the list is optional.",
     path: "/blog/nyc-gun-license-social-media-disclosure",
   },
   {

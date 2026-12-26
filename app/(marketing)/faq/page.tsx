@@ -53,12 +53,12 @@ const buildFaqs = (fees: Fees, ourFee: string | undefined): Question[] => [
   {
     q: "What documents do I need?",
     also: "papers paperwork checklist photos safe id proof social media files",
-    a: "A government photo ID, four notarized character references, a notarized cohabitant affidavit for every adult in your home, a 3-year social media account list, proof of training, two photos of your gun safe (door open and closed), and proof of residence or business.",
+    a: "A government photo ID, four notarized character references, a notarized cohabitant affidavit for everyone 18 or older in your home, proof of training, two photos of your gun safe (door open and closed), and proof of residence or business. You may see a social media list mentioned too. A federal court order has that rule on hold, so it's optional.",
   },
   {
     q: "How many character references do I need, and do they need to be notarized?",
     also: "documents letters friends notary people",
-    a: "Four character references are required, and they must be notarized. We send each of your references a secure link so they can complete and notarize their statement without you having to chase them.",
+    a: "A carry license takes four, and at least two can't be family. A premises license takes two, and neither can be family. All of them must be notarized. We send each of your references a secure link so they can complete and notarize their statement without you having to chase them.",
   },
   {
     q: "Does the process differ by borough?",

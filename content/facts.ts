@@ -47,6 +47,21 @@ const f = (claim: string, authority: string, href: string): Fact => ({
   verifiedOn: FACTS_VERIFIED,
 })
 
+/**
+ * References, household statements and the social media list were re-checked and
+ * corrected on this date, on the owner's instruction, against the City's adopted
+ * rule and the federal court decision. They now match the requirements registry.
+ */
+export const FACTS_VERIFIED_RULES = "2026-12-25"
+
+/** Same, but stamped with the date those three were re-checked. */
+const fR = (claim: string, authority: string, href: string): Fact => ({
+  claim,
+  authority,
+  href,
+  verifiedOn: FACTS_VERIFIED_RULES,
+})
+
 /** Same, but stamped with the legal-review approval date. */
 const fL = (claim: string, authority: string, href: string): Fact => ({
   claim,
@@ -57,6 +72,9 @@ const fL = (claim: string, authority: string, href: string): Fact => ({
 
 // Primary-source URLs used by the attorney-approved cluster facts below.
 const PEN_40000 = "https://www.nysenate.gov/legislation/laws/PEN/400.00"
+const RCNY_ADOPTED_2024 =
+  "https://a856-cityrecord.nyc.gov/Search/GetFile?sectionId=4&requestId=20241203038&requestStatus=Archived&documentId=39100"
+const ANTONYUK_2024 = "https://law.justia.com/cases/federal/appellate-courts/ca2/22-2908/22-2908-2024-10-24.html"
 const PEN_26520 = "https://www.nysenate.gov/legislation/laws/PEN/265.20"
 const LEOSA_926C = "https://www.law.cornell.edu/uscode/text/18/926C"
 
@@ -91,20 +109,20 @@ export const FACTS = {
     "NYS DCJS",
     "https://www.criminaljustice.ny.gov/ojis/fingerprinting.htm"
   ),
-  references: f(
-    "Four character references are required, and they must be notarized.",
+  references: fR(
+    "A carry license takes four notarized character references, and at least two can't be family. A premises license takes two, and neither can be family.",
+    "38 RCNY §5-03 and §5-05",
+    RCNY_ADOPTED_2024
+  ),
+  cohabitants: fR(
+    "A notarized affidavit is required from every adult, 18 or older, living in your home.",
     "38 RCNY Chapter 5",
     "https://www.nyc.gov/site/nypd/about/about-nypd/rules.page"
   ),
-  cohabitants: f(
-    "A notarized affidavit is required from every adult living in your home.",
-    "38 RCNY Chapter 5",
-    "https://www.nyc.gov/site/nypd/about/about-nypd/rules.page"
-  ),
-  socialMedia: f(
-    "A three-year list of your social media accounts is part of the application.",
-    "New York State (CCIA)",
-    "https://www.criminaljustice.ny.gov/"
+  socialMedia: fR(
+    "A list of your social media accounts is optional. State law asks carry applicants for one, but a federal court order has that rule on hold.",
+    "Antonyuk v. James, 2nd Circuit",
+    ANTONYUK_2024
   ),
   safe: f(
     "Photographs of your gun safe — door open and door closed — are part of the application.",

@@ -131,11 +131,11 @@ export const ES_REQUIREMENTS: EsPage = {
   title: "Requisitos de la licencia de armas de NYC",
   subtitle: "Es una lista larga, pero no es un misterio. Aquí está toda su forma, en lenguaje claro.",
   directAnswer:
-    "Para una licencia de armas de NYC debe tener al menos 21 años y no tener antecedentes que lo descalifiquen, completar el curso de seguridad de 18 horas (16 horas de aula más 2 horas de tiro real), y reunir cuatro referencias de carácter notarizadas, un afidávit notarizado de cada adulto que viva en su hogar, comprobante de residencia, fotos, una lista de tres años de sus redes sociales y la divulgación honesta de su historial. Usted presenta su propia solicitud.",
+    "Para una licencia de armas de NYC debe tener al menos 21 años y no tener antecedentes que lo descalifiquen, completar el curso de seguridad de 18 horas (16 horas de aula más 2 horas de tiro real), y reunir cuatro referencias de carácter notarizadas, un afidávit notarizado de cada adulto que viva en su hogar, comprobante de residencia, fotos y la divulgación honesta de su historial. Usted presenta su propia solicitud.",
   faqs: [
     {
       q: "¿Cuáles son los requisitos para una licencia de armas de NYC?",
-      a: "Tener 21 años o más y no tener descalificaciones; completar el curso de 18 horas; reunir cuatro referencias notarizadas, los afidávits de convivientes, comprobante de residencia, fotos, la lista de redes sociales de tres años y divulgar su historial con plena honestidad. Usted presenta su propia solicitud.",
+      a: "Tener 21 años o más y no tener descalificaciones; completar el curso de 18 horas; reunir cuatro referencias notarizadas, los afidávits de convivientes, comprobante de residencia y fotos, y divulgar su historial con plena honestidad. Usted presenta su propia solicitud.",
     },
     {
       q: "¿Debo declarar un arresto que fue sellado o desestimado?",
@@ -197,7 +197,7 @@ export const ES_HOW: EsPage = {
   subtitle:
     "El proceso de Nueva York es difícil — por eso importa tenerlo manejado. Aquí está todo el camino y lo que hacemos en cada punto para que usted no tenga que hacerlo solo.",
   directAnswer:
-    "El proceso tiene casi la misma forma para todos: primero confirmamos dónde está usted realmente y si es elegible; construimos su lista de requisitos a partir de las reglas publicadas; reunimos y verificamos cada documento —referencias, afidávits de convivientes, certificado de capacitación, fotos del caja fuerte, la lista de redes sociales—; nada avanza a la etapa de presentación hasta que pasa nuestra revisión; y luego usted presenta su propia solicitud mientras nosotros seguimos con el caso hasta la entrevista y después.",
+    "El proceso tiene casi la misma forma para todos: primero confirmamos dónde está usted realmente y si es elegible; construimos su lista de requisitos a partir de las reglas publicadas; reunimos y verificamos cada documento —referencias, afidávits de convivientes, certificado de capacitación, fotos de la caja fuerte—; nada avanza a la etapa de presentación hasta que pasa nuestra revisión; y luego usted presenta su propia solicitud mientras nosotros seguimos con el caso hasta la entrevista y después.",
   faqs: [
     {
       q: "¿Ustedes presentan la solicitud?",

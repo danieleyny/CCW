@@ -1851,10 +1851,10 @@ function StepHistory({
           Premise Residence path limited to its own relevant information. */}
       {!premisesApplication && !guardTrack && (
       <div className="space-y-2">
-        <Label className="text-xs">Social-media accounts (last 3 years)</Label>
+        <Label className="text-xs">Social media accounts (optional)</Label>
         <Hint>
-          The NYPD License Division reviews applicants&apos; public social media. Listing your accounts up front shows
-          good faith and avoids questions later. Add each account with its platform and username.
+          You can skip this. State law asks for three years of accounts, but a federal court order has that rule on
+          hold. If you choose to list them, add each one with its platform and username.
         </Hint>
         {(social.length ? social : [{ platform: "", handle: "" }]).map((s, i) => (
           <div key={i} className="flex gap-2">

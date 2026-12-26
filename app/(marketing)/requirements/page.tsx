@@ -8,14 +8,14 @@ import { GuidePage } from "@/components/marketing/guide/GuidePage";
 export const metadata = buildMetadata({
   title: "NYC Gun License Requirements",
   description:
-    "NYC gun license requirements: age 21, 18 hours of training, about 24 documents, and applicant-controlled filing — in plain English, with sources.",
+    "NYC gun license requirements: age 21, 18 hours of training, about 19 things to gather, and applicant-controlled filing — in plain English, with sources.",
   path: "/requirements",
   hreflang: "/requirements",
 });
 
 /**
  * The requirements OVERVIEW. Deliberately not the citation wall — the full
- * 24-document list with citations lives on /how-it-works, and the personalized
+ * document list with citations lives on /how-it-works, and the personalized
  * version lives behind /checklist. This page's job is to make the shape of the
  * thing legible in five minutes, then hand off. Every rule renders from
  * content/facts.ts.
@@ -24,15 +24,11 @@ export const metadata = buildMetadata({
 const DOCS = [
   {
     title: "Four character references",
-    body: "Four people who'll vouch for you, each on a form they have to sign in front of a notary. They can't be relatives. This is the piece that depends most on other people, so it's the piece to start first.",
+    body: "Four people who'll vouch for you, each on a form they have to sign in front of a notary. At least two can't be family. This is the piece that depends most on other people, so it's the piece to start first.",
   },
   {
     title: "A statement from every adult at home",
-    body: "Everybody 21 or older living in your home signs a notarized statement about you having a handgun there. Roommates count. Adult kids count. In-laws visiting for six months count.",
-  },
-  {
-    title: "Three years of social media",
-    body: "A list of the accounts you've had over the past three years. Not your passwords, not your posts — the accounts.",
+    body: "Everybody 18 or older living in your home signs a notarized statement about you having a handgun there. Roommates count. Adult kids count. In-laws visiting for six months count.",
   },
   {
     title: "Photos of your safe",
@@ -46,6 +42,10 @@ const DOCS = [
     title: "The ordinary paperwork",
     body: "Proof of who you are and where you live, your training certificate, passport photos, the application itself, and the fees. Tedious, not hard.",
   },
+  {
+    title: "Optional: your social media accounts",
+    body: "State law asks carry applicants for a list of accounts from the past three years. A federal court order has that rule on hold, so you can skip it.",
+  },
 ];
 
 export default async function RequirementsPage() {
@@ -54,7 +54,7 @@ export default async function RequirementsPage() {
   const FAQS = [
     {
       q: "What are the requirements for a NYC gun license?",
-      a: "Four things, at the top level: you must be at least 21, you must complete 18 hours of state-approved training, you must assemble roughly 24 documents — including four notarized character references, a notarized statement from every adult in your home, a three-year social media list, and photos of your safe — and you must file the application yourself with the NYPD License Division.",
+      a: "Four things, at the top level: you must be at least 21, you must complete 18 hours of state-approved training, you must gather about 19 things — including four notarized character references, a notarized statement from every adult in your home, and photos of your safe — and you must file the application yourself with the NYPD License Division.",
     },
     {
       q: "How old do I have to be?",
@@ -70,7 +70,7 @@ export default async function RequirementsPage() {
     },
     {
       q: "Do my roommates really have to sign something?",
-      a: "Yes. Every adult living in your home signs a notarized statement. It surprises people, and it's a common reason applications stall — so find out who needs to sign before you start collecting anything else.",
+      a: "Yes. Everyone 18 or older living in your home signs a notarized statement. It surprises people, and it's a common reason applications stall — so find out who needs to sign before you start collecting anything else.",
     },
     {
       q: "What does all of this cost?",
@@ -104,9 +104,8 @@ export default async function RequirementsPage() {
             <FullAnswer>
               A NYC gun license comes down to four things: you must be <strong>at least 21</strong>,
               you must complete <strong>18 hours of state-approved training</strong>, you must
-              assemble <strong>about 24 documents</strong> — including four notarized character
-              references, a notarized statement from every adult in your home, a three-year social
-              media list, and photos of your safe — and you must{" "}
+              gather <strong>about 19 things</strong> — including four notarized character references, a
+              notarized statement from every adult in your home, and photos of your safe — and you must{" "}
               <strong>file the application yourself</strong> with the NYPD License Division. None of
               it is hard on its own. All of it together is why people stall.
             </FullAnswer>
@@ -153,7 +152,7 @@ export default async function RequirementsPage() {
           body: (
             <>
               <p>
-                Roughly two dozen of them. Here&apos;s what they actually are, without the form
+                About 19 things for most people. Here&apos;s what they actually are, without the form
                 numbers:
               </p>
               <Cards items={DOCS} />

@@ -56,7 +56,7 @@ export function buildPortalForms(
     {
       key: "social-media",
       reqCode: "SOC-01",
-      title: "3-Year Social-Media Disclosure",
+      title: "Social media list (optional)",
       desc: "Your accounts from the last three years (from intake).",
       notarize: false,
       fileable: true,
