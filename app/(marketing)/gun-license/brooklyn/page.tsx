@@ -1,37 +1,34 @@
-import Link from "next/link"
 import { FACTS } from "@/content/facts"
 import { buildMetadata } from "@/lib/seo"
-import { Button } from "@/components/ui/button"
-import { PageHero } from "@/components/marketing/page-hero"
-import { Breadcrumbs } from "@/components/marketing/breadcrumbs"
-import { DirectAnswer, FactList, FaqBlock, RelatedLinks } from "@/components/marketing/page-blocks"
+import { Cards, FullAnswer, Rules, Stages } from "@/components/marketing/guide/blocks"
+import { GuidePage } from "@/components/marketing/guide/GuidePage"
 import { JsonLd, boroughServiceSchema } from "@/components/marketing/json-ld"
 
 export const metadata = buildMetadata({
   title: "Gun License in Brooklyn",
   description:
-    "Applying for a gun license from Brooklyn: the citywide NYPD rules, plus the household affidavits that trip up shared and multi-family homes.",
+    "Applying for a gun license from Brooklyn: the citywide NYPD rules, plus the household statements that trip up shared and multi-family homes.",
   path: "/gun-license/brooklyn",
 })
 
-/** Brooklyn's angle: proving where you live, and the adults who live there with you. */
+/** Brooklyn's angle: full homes, and getting every adult in them to a notary. */
 
 const FAQS = [
   {
     q: "Are the gun license rules different in Brooklyn?",
-    a: "No. Handgun licensing in New York City is centralized at the NYPD License Division, and the rules are identical in all five boroughs. Brooklyn applicants complete the same 18 hours of training, the same four notarized references, the same disclosures, and face the same investigation as everyone else. There is no Brooklyn form and no Brooklyn standard.",
+    a: "No. The NYPD License Division handles the whole city, and the rules are identical in all five boroughs. There is no Brooklyn form and no Brooklyn standard.",
   },
   {
     q: "Who counts as an adult living in my home?",
-    a: "A notarized affidavit is required from every adult living in your home — and 'home' means the residence you live in, not the building. A roommate in your apartment signs. A partner who lives with you signs. Your parents downstairs in a separate unit are a separate household. When it's genuinely unclear where the line falls, ask before you file rather than guessing on the form.",
+    a: "Everyone 18 or older who lives in your residence, not your whole building. A roommate signs. A partner who lives with you signs. Parents in a separate unit downstairs are usually a separate household. If it isn't clear, ask before you file.",
   },
   {
     q: "I live in a Brooklyn apartment with three roommates. Is that a problem?",
-    a: "It isn't a disqualifier — it's a scheduling problem. Each adult in your home signs a notarized affidavit, so four adults means four people who each have to sit down with a notary. That's the single most common reason a Brooklyn application sits unfinished. Ask everyone early and make the notary step easy for them.",
+    a: "It doesn't disqualify you. It means three people who each need to sign in front of a notary. Ask them early and make the notary step easy, because your application waits for the last one.",
   },
   {
     q: "Does my landlord have to know I'm applying?",
-    a: "Nothing in the rules requires you to notify a landlord, and we won't tell you what to do about your lease — that's between you and your agreement. What the rules do require is the household affidavits from the adults who live with you, the safe photographs, and compliance with New York's safe-storage rules once you're licensed.",
+    a: "Nothing in the licensing rules requires you to tell a landlord. Your lease is a separate matter between you and them. What the rules do require is a statement from each adult you live with, photos of your safe, and following New York's storage rules.",
   },
 ]
 
@@ -39,83 +36,111 @@ export default function BrooklynGunLicensePage() {
   return (
     <>
       <JsonLd data={boroughServiceSchema("Brooklyn")} />
-      <Breadcrumbs
-        items={[
-          { name: "Home", path: "/" },
-          { name: "Gun license by borough", path: "/gun-license" },
-          { name: "Brooklyn", path: "/gun-license/brooklyn" },
-        ]}
-      />
-      <PageHero
-        eyebrow="Brooklyn"
-        title="Gun license in Brooklyn"
-        subtitle="The rules are citywide. The hard part in Brooklyn is usually the people you live with — and getting them to a notary."
-      />
-
-      <section className="mx-auto max-w-3xl px-4 pb-4 sm:px-6">
-        <DirectAnswer>
-          A Brooklyn gun license application is governed by the same citywide NYPD rules as one filed
-          from any other borough — <strong>the borough you live in changes nothing about the process</strong>.
-          What tends to be harder in Brooklyn is the household paperwork: a notarized affidavit is
-          required from every adult living in your home, and Brooklyn has a lot of homes with a lot
-          of adults in them — shared apartments, multi-family houses, families under one roof. Every
-          one of those signatures is a person with their own schedule, and collecting them is the
-          most common reason a Brooklyn file stalls before it is ever filed.
-        </DirectAnswer>
-      </section>
-
-      <section className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <h2 className="font-display text-2xl font-semibold tracking-tight">
-          Where you live, and who lives there with you
-        </h2>
-        <p className="mt-3 text-text-mid">
-          Brooklyn housing is not one thing. A brownstone floor-through, a four-person share off the
-          L, a two-family house where the same family occupies both units — the NYPD rule is the same
-          in all of them, but the amount of work it creates is not. Every adult living in your home
-          signs a notarized affidavit. Four adults means four separate trips to a notary, four
-          people remembering to bring ID, and four chances for the whole package to wait on one
-          person who keeps meaning to get to it.
-        </p>
-        <p className="mt-3 text-text-mid">
-          Add the four character references — also notarized, also other people&apos;s calendars — and
-          a Brooklyn applicant is frequently chasing eight signatures from eight humans. That is the
-          real work, and it is entirely front-loaded. It is also the part where your training
-          certificate quietly ages out: the certificate has to be dated within six months of when you
-          file, so if you take the 18 hours first and then spend five months collecting affidavits,
-          you can end up taking the course twice.
-        </p>
-        <p className="mt-3 text-text-mid">
-          The order that works: find out who has to sign before you do anything else, ask them, then
-          book the training so the certificate is fresh when the file is done. The rules driving all
-          of this, with sources:
-        </p>
-        <FactList
-          facts={[FACTS.cohabitants, FACTS.references, FACTS.trainingClock, FACTS.storage]}
-        />
-      </section>
-
-      <FaqBlock faqs={FAQS} />
-
-      <section className="border-t border-hairline">
-        <div className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6">
-          <p className="mb-5 text-text-mid">
-            Find out who needs to sign before you spend a dollar on training.
-          </p>
-          <Button asChild size="lg">
-            <Link href="/eligibility">Check your eligibility</Link>
-          </Button>
-        </div>
-      </section>
-
-      <RelatedLinks
-        links={[
-          { label: "What a NYC gun license costs", href: "/cost" },
-          { label: "Everything a NYC gun license requires", href: "/requirements" },
-          { label: "How long a NYC gun license takes", href: "/timeline" },
-          { label: "Gun license in Queens", href: "/gun-license/queens" },
-          { label: "Gun license in Manhattan", href: "/gun-license/manhattan" },
-        ]}
-      />
+    <GuidePage
+      name="brooklyn"
+      title="Gun license in Brooklyn"
+      crumb={{ name: "Brooklyn", path: "/gun-license/brooklyn" }}
+      under={{ name: "Gun license by borough", path: "/gun-license" }}
+      answer={{
+        big: "Everyone at home signs",
+        sub: "Everyone 18 or older, each in front of a notary.",
+        facts: [
+          ["Rules", "The same citywide"],
+          ["Roommates and family", "They sign if they live with you"],
+          ["A separate unit downstairs", "A different household"],
+        ],
+      }}
+      notes={["Reviewed December 2026", "Primary sources linked"]}
+      intro="In a full house, the paperwork is mostly other people’s calendars."
+      sections={[
+        {
+          id: "article-answer",
+          heading: "The full answer",
+          label: "The full answer",
+          body: (
+            <>
+              <FullAnswer>A Brooklyn gun license follows the same citywide NYPD rules as any other. <strong>Your borough changes nothing about the process.</strong> What tends to be harder here is the household paperwork. Everyone 18 or older living in your home signs a notarized statement, and Brooklyn has plenty of homes with several adults in them. Collecting those signatures is where a file usually gets stuck.</FullAnswer>
+            </>
+          ),
+        },
+        {
+          id: "article-who",
+          heading: "Who has to sign",
+          label: "Who signs",
+          body: (
+            <>
+              <Cards
+                items={[
+                  {
+                    title: "Roommates",
+                    body: "Yes, if they're 18 or older and live in your apartment. It doesn't matter who's on the lease.",
+                  },
+                  {
+                    title: "Your partner",
+                    body: "Yes, if they live with you.",
+                  },
+                  {
+                    title: "Grown children and parents",
+                    body: "Yes, if they share your home. In a two-family house, a separate unit is usually a separate household.",
+                  },
+                  {
+                    title: "Not sure about someone?",
+                    body: "Ask before you file. Don't guess on the form.",
+                  },
+                ]}
+              />
+            </>
+          ),
+        },
+        {
+          id: "article-order",
+          heading: "The order that works",
+          label: "What order",
+          body: (
+            <>
+              <Stages
+                items={[
+                  {
+                    title: "List everyone who has to sign",
+                    when: "First",
+                    body: "The adults at home, plus your references. Three roommates and four references is seven people.",
+                  },
+                  {
+                    title: "Ask them all at once",
+                    when: "The same week",
+                    body: "Tell each person what it is, that it needs a notary, and when you need it back. Online notaries work for people with odd hours.",
+                  },
+                  {
+                    title: "Book your training",
+                    when: "Once the papers are moving",
+                    body: "Your certificate has to be dated within six months of filing. Take the class first, spend months chasing signatures, and you could have to take it again.",
+                  },
+                ]}
+              />
+            </>
+          ),
+        },
+        {
+          id: "article-rules",
+          heading: "The rules, with sources",
+          label: "The rules",
+          body: (
+            <>
+              <Rules facts={[FACTS.cohabitants, FACTS.references, FACTS.trainingClock, FACTS.storage]} />
+            </>
+          ),
+        },
+      ]}
+      faqs={FAQS}
+      cta={{ note: "See where you stand before you ask everyone to sign.", label: "Check your eligibility", href: "/eligibility" }}
+      related={[
+        { label: "Everything a NYC gun license requires", href: "/requirements" },
+        { label: "What a NYC gun license costs", href: "/cost" },
+        { label: "How long a NYC gun license takes", href: "/timeline" },
+        { label: "Gun license in Queens", href: "/gun-license/queens" },
+        { label: "Gun license in Manhattan", href: "/gun-license/manhattan" },
+      ]}
+    />
     </>
   )
 }

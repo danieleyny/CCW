@@ -13,6 +13,12 @@ const HOW: Record<GuideKey, { pace: number; again: "back" | "fade" | "straight" 
   requirements: { pace: 66, again: "fade" },
   disqualifiers: { pace: 42, again: "straight" },
   premises: { pace: 44, again: "back" },
+  boroughs: { pace: 74, again: "back" },
+  manhattan: { pace: 88, again: "fade" },
+  brooklyn: { pace: 92, again: "fade" },
+  queens: { pace: 72, again: "fade" },
+  bronx: { pace: 62, again: "fade" },
+  staten: { pace: 92, again: "fade" },
 }
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 

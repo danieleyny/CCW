@@ -1,37 +1,34 @@
-import Link from "next/link"
 import { FACTS } from "@/content/facts"
 import { buildMetadata } from "@/lib/seo"
-import { Button } from "@/components/ui/button"
-import { PageHero } from "@/components/marketing/page-hero"
-import { Breadcrumbs } from "@/components/marketing/breadcrumbs"
-import { DirectAnswer, FactList, FaqBlock, RelatedLinks } from "@/components/marketing/page-blocks"
+import { Cards, FullAnswer, Rules, Stages } from "@/components/marketing/guide/blocks"
+import { GuidePage } from "@/components/marketing/guide/GuidePage"
 import { JsonLd, boroughServiceSchema } from "@/components/marketing/json-ld"
 
 export const metadata = buildMetadata({
   title: "Gun License in The Bronx",
   description:
-    "Applying for a gun license from the Bronx: the identical citywide NYPD rules, and a practical way to coordinate the notarized reference signatures.",
+    "Applying for a gun license from the Bronx: the identical citywide NYPD rules, and a practical way to line up your notarized references.",
   path: "/gun-license/bronx",
 })
 
-/** The Bronx's angle: coordinating the humans — references and household affidavits. */
+/** The Bronx's angle: four references, and getting each of them to a notary. */
 
 const FAQS = [
   {
     q: "Does the Bronx have its own gun license requirements?",
-    a: "No. The NYPD License Division handles handgun licensing for all five boroughs under one set of rules. A Bronx applicant does the same 18 hours of training, provides the same four notarized character references, discloses the same history, and is investigated to the same standard as anyone else in New York City.",
+    a: "No. The NYPD License Division handles all five boroughs under one set of rules, with the same training, references, disclosures and standard.",
   },
   {
     q: "Who should I ask to be a character reference?",
-    a: "The rule is four character references, and they must be notarized. It does not hand you a list of names. The practical test is simple: pick people who will actually sit down, fill the form out completely, and get to a notary — because an application waits on its slowest reference. Someone who knows you well and follows through beats someone impressive who doesn't.",
+    a: "People who know you well and will actually get it done. For a carry license you need four, and at least two can't be family. Your application waits for the slowest one, so choose people who follow through.",
   },
   {
-    q: "What if a reference or a household member won't get their form notarized?",
-    a: "Then your application waits, because there is no version of this that skips them. Four notarized references and a notarized affidavit from every adult in your home are requirements, not preferences. If someone genuinely won't do it, you need to know that in week one and ask someone else — not discover it in month four.",
+    q: "What if a reference or someone at home won't get their form notarized?",
+    a: "Your application waits. The references and the household statements are both required. If someone won't do it, find out early. You can choose a different reference, but everyone 18 or older at home still has to sign.",
   },
   {
     q: "Everyone I'd ask lives in the neighborhood. Does that help?",
-    a: "It helps with logistics, not with the outcome. Nearby references are easier to get to a notary, and that is worth something real, because the paperwork stage is the only part of the timeline you control. It does not influence the NYPD's decision, which stays entirely within the License Division's investigative discretion.",
+    a: "It makes the notary trips easier, and the paperwork stage is the part you control. It doesn't affect the NYPD's decision.",
   },
 ]
 
@@ -39,84 +36,116 @@ export default function BronxGunLicensePage() {
   return (
     <>
       <JsonLd data={boroughServiceSchema("The Bronx")} />
-      <Breadcrumbs
-        items={[
-          { name: "Home", path: "/" },
-          { name: "Gun license by borough", path: "/gun-license" },
-          { name: "The Bronx", path: "/gun-license/bronx" },
-        ]}
-      />
-      <PageHero
-        eyebrow="The Bronx"
-        title="Gun license in The Bronx"
-        subtitle="Same citywide rules as everywhere else. The part that decides your timeline is other people's signatures."
-      />
-
-      <section className="mx-auto max-w-3xl px-4 pb-4 sm:px-6">
-        <DirectAnswer>
-          A gun license application from the Bronx is judged under the same citywide NYPD rules as
-          one from anywhere else in New York City — <strong>no borough has its own requirements</strong>.
-          What decides how long your application takes to assemble is not the rulebook; it is
-          coordination. Four notarized character references, plus a notarized affidavit from every
-          adult living in your home, means the largest obstacle between you and a complete file is
-          other people finding an hour and a notary. Nothing else in this process depends so heavily
-          on someone who is doing you a favor.
-        </DirectAnswer>
-      </section>
-
-      <section className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <h2 className="font-display text-2xl font-semibold tracking-tight">
-          The signatures are the schedule
-        </h2>
-        <p className="mt-3 text-text-mid">
-          Count the people before you count the weeks. Four character references, each of whom has to
-          complete a form and have it notarized. Then every adult who lives in your home, each of whom
-          signs a notarized affidavit. Depending on your household, that is commonly six, seven, or
-          eight separate human beings who each need to do a small errand they did not ask for. None of
-          them are in a hurry. All of them mean well.
-        </p>
-        <p className="mt-3 text-text-mid">
-          This is where applications die quietly — not rejected, just never finished. So treat it like
-          the project it is. Ask everyone up front, in one pass, and tell them plainly what you need
-          and roughly how long it takes. Choose references for reliability rather than for their title;
-          the form does not award points for impressiveness, and a reference who never gets to the
-          notary is worth nothing at all. Give people a deadline that isn&apos;t &ldquo;whenever.&rdquo;
-          Chase kindly and chase early.
-        </p>
-        <p className="mt-3 text-text-mid">
-          One order-of-operations note, because it costs Bronx applicants real money: your training
-          certificate has to be dated within six months of when you file. If you knock out the 18 hours
-          first and then spend the next five months chasing signatures, the certificate can expire
-          before the file is done and the hours start over. Gather the humans first. Book the training
-          once the end is in sight. The rules behind all of it, with sources:
-        </p>
-        <FactList
-          facts={[FACTS.references, FACTS.cohabitants, FACTS.trainingClock, FACTS.discretion]}
-        />
-      </section>
-
-      <FaqBlock faqs={FAQS} />
-
-      <section className="border-t border-hairline">
-        <div className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6">
-          <p className="mb-5 text-text-mid">
-            Know who you&apos;ll need to ask — and whether it&apos;s worth asking yet.
-          </p>
-          <Button asChild size="lg">
-            <Link href="/eligibility">Check your eligibility</Link>
-          </Button>
-        </div>
-      </section>
-
-      <RelatedLinks
-        links={[
-          { label: "What a NYC gun license costs", href: "/cost" },
-          { label: "Everything a NYC gun license requires", href: "/requirements" },
-          { label: "How long a NYC gun license takes", href: "/timeline" },
-          { label: "Gun license in Manhattan", href: "/gun-license/manhattan" },
-          { label: "Gun license in Queens", href: "/gun-license/queens" },
-        ]}
-      />
+    <GuidePage
+      name="bronx"
+      title="Gun license in The Bronx"
+      crumb={{ name: "The Bronx", path: "/gun-license/bronx" }}
+      under={{ name: "Gun license by borough", path: "/gun-license" }}
+      answer={{
+        big: "Four people vouch for you",
+        sub: "For a carry license, each signs in front of a notary.",
+        facts: [
+          ["Rules", "The same citywide"],
+          ["Family", "Two at most"],
+          ["Your application waits for", "The slowest one"],
+        ],
+      }}
+      notes={["Reviewed December 2026", "Primary sources linked"]}
+      intro="Nothing else in this process depends so much on someone doing you a favor."
+      sections={[
+        {
+          id: "article-answer",
+          heading: "The full answer",
+          label: "The full answer",
+          body: (
+            <>
+              <FullAnswer>A Bronx gun license is judged under the same citywide NYPD rules as any other. <strong>No borough has its own requirements.</strong> What decides how fast your application comes together is other people. A carry license takes four notarized character references, and at least two can&apos;t be family. Everyone 18 or older living in your home signs a notarized statement too. That can easily be six or seven people, each finding an hour and a notary.</FullAnswer>
+            </>
+          ),
+        },
+        {
+          id: "article-choose",
+          heading: "Choosing your four",
+          label: "Who to ask",
+          body: (
+            <>
+              <Cards
+                items={[
+                  {
+                    title: "Pick people who follow through",
+                    body: "An impressive title doesn't earn extra points. A form that never gets to a notary is worth nothing.",
+                  },
+                  {
+                    title: "Mix them up",
+                    body: "A neighbor, a coworker, an old friend. At least two have to be from outside your family.",
+                  },
+                  {
+                    title: "Ask a couple of extras",
+                    body: "People move, get busy or say no. A spare keeps you from starting over.",
+                  },
+                  {
+                    title: "Applying for a premises license?",
+                    body: "You need two references, and neither can be family.",
+                  },
+                ]}
+              />
+            </>
+          ),
+        },
+        {
+          id: "article-order",
+          heading: "Getting it done",
+          label: "What order",
+          body: (
+            <>
+              <Stages
+                items={[
+                  {
+                    title: "Ask everyone at once",
+                    when: "Week one",
+                    body: "Say what it is, that it needs a notary, and the date you need it back.",
+                  },
+                  {
+                    title: "Make the notary easy",
+                    when: "The same week",
+                    body: "A notary near them works, and so does an online one.",
+                  },
+                  {
+                    title: "Check each one as it comes in",
+                    when: "As they arrive",
+                    body: "Look for the signature, the notary stamp and the date.",
+                  },
+                  {
+                    title: "Then book your training",
+                    when: "When the last few are close",
+                    body: "Your certificate has to be dated within six months of filing, so don't start that clock too soon.",
+                  },
+                ]}
+              />
+            </>
+          ),
+        },
+        {
+          id: "article-rules",
+          heading: "The rules, with sources",
+          label: "The rules",
+          body: (
+            <>
+              <Rules facts={[FACTS.references, FACTS.cohabitants, FACTS.trainingClock, FACTS.discretion]} />
+            </>
+          ),
+        },
+      ]}
+      faqs={FAQS}
+      cta={{ note: "See if you qualify before you ask anyone for a favor.", label: "Check your eligibility", href: "/eligibility" }}
+      related={[
+        { label: "Everything a NYC gun license requires", href: "/requirements" },
+        { label: "What a NYC gun license costs", href: "/cost" },
+        { label: "How long a NYC gun license takes", href: "/timeline" },
+        { label: "Gun license in Manhattan", href: "/gun-license/manhattan" },
+        { label: "Gun license in Queens", href: "/gun-license/queens" },
+      ]}
+    />
     </>
   )
 }

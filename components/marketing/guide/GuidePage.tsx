@@ -24,6 +24,7 @@ export function GuidePage({
   name,
   title,
   crumb,
+  under,
   answer,
   notes,
   intro,
@@ -35,6 +36,8 @@ export function GuidePage({
   name: GuideKey
   title: string
   crumb: { name: string; path: string }
+  /** The guide this one sits under, if any. */
+  under?: { name: string; path: string }
   answer: Answer
   /** When it was reviewed, and what it is. */
   notes: string[]
@@ -44,7 +47,7 @@ export function GuidePage({
   cta: { note: string; label: string; href: string }
   related: { label: string; href: string }[]
 }) {
-  const trail = [{ name: "Home", path: "/" }, crumb]
+  const trail = [{ name: "Home", path: "/" }, ...(under ? [under] : []), crumb]
   const links = [...sections.map(({ id, heading, label }) => ({ id, label: label ?? heading })), { id: "questions", label: "Common questions" }]
   return (
     <article className={styles.page} data-guide={name}>
@@ -57,14 +60,8 @@ export function GuidePage({
           <nav aria-label="Breadcrumb">
             {trail.map((item, i) => (
               <Fragment key={item.path}>
-                {i ? (
-                  <>
-                    <span aria-hidden="true"> / </span>
-                    <span aria-current="page">{item.name}</span>
-                  </>
-                ) : (
-                  <Link href={item.path}>{item.name}</Link>
-                )}
+                {i > 0 && <span aria-hidden="true"> / </span>}
+                {i === trail.length - 1 ? <span aria-current="page">{item.name}</span> : <Link href={item.path}>{item.name}</Link>}
               </Fragment>
             ))}
           </nav>

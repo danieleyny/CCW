@@ -289,6 +289,30 @@
   --accent: #7fb0ba;
   --deep: #24606d;
 }
+.page[data-guide="boroughs"] {
+  --accent: #a9a0cc;
+  --deep: #544a86;
+}
+.page[data-guide="manhattan"] {
+  --accent: #dd9c84;
+  --deep: #8c4631;
+}
+.page[data-guide="brooklyn"] {
+  --accent: #d98a6a;
+  --deep: #93432a;
+}
+.page[data-guide="queens"] {
+  --accent: #86a6cc;
+  --deep: #2f5a8c;
+}
+.page[data-guide="bronx"] {
+  --accent: #82adb3;
+  --deep: #28606a;
+}
+.page[data-guide="staten"] {
+  --accent: #dfb268;
+  --deep: #7e5714;
+}
 .page :is(.section, .bill) p a {
   color: var(--ink);
   font-weight: 600;
@@ -350,6 +374,27 @@
   color: inherit;
   font: 500 25px/1.12 var(--font-serif);
   letter-spacing: -0.017em;
+}
+/* A card that leads somewhere is one big link. */
+.cards li:has(a) {
+  position: relative;
+  transition: background 0.25s;
+}
+.page .cards li:has(a):hover {
+  background: color-mix(in srgb, var(--accent) 36%, var(--paper));
+}
+.page .cards h3 a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.cards h3 a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  content: "";
 }
 .page :is(.cards, .stages) p {
   margin: 0;
@@ -695,6 +740,13 @@
   .art {
     z-index: -2;
     left: max(38%, calc(50% - 130px));
+  }
+  /* The two widest objects stand back a little, to clear the words and the edge. */
+  .page[data-guide="staten"] .object {
+    transform: translateX(clamp(-34px, (1180px - 100vw) * 0.13, 0px)) scale(0.85);
+  }
+  .page[data-guide="bronx"] .object {
+    transform: translateX(-1%) scale(0.9);
   }
   .words {
     width: min(500px, 43vw);

@@ -37,9 +37,10 @@ export const NEXT_QUESTIONS: Record<string, NextQuestion> = {
   "/contact": { ask: "Can I just ask someone?", short: "Yes. We reply in one business day.", answer: "Tell us your situation and we’ll show you the path. No pressure, no commitment.", cta: "Talk to our team" },
   "/gun-license": { ask: "Does my borough matter?", short: "No. Same rules citywide.", answer: "All five boroughs use the same forms and the same standard. What changes is practical, like small apartments and shared homes.", cta: "Find your borough" },
   "/gun-license/manhattan": { ask: "What about Manhattan?", short: "Same rules, smaller apartments.", answer: "How to store a handgun safely in a small apartment, and who counts as an adult in your household.", cta: READ },
-  "/gun-license/brooklyn": { ask: "What about Brooklyn?", short: "Same rules, fuller homes.", answer: "Every adult you live with signs a notarized form. Here’s how to handle that in a shared or multi-family home.", cta: READ },
+  "/gun-license/brooklyn": { ask: "What about Brooklyn?", short: "Same rules, fuller homes.", answer: "Everyone 18 or older you live with signs a notarized form. Here’s how to handle that in a shared or multi-family home.", cta: READ },
   "/gun-license/queens": { ask: "What about Queens?", short: "Same rules, longer trips.", answer: "How to fit 18 hours of training around a working week when the city is this spread out.", cta: READ },
   "/gun-license/bronx": { ask: "What about the Bronx?", short: "Same rules, more signatures.", answer: "The slow part is other people’s time. Here’s a practical way to line up your references and a notary.", cta: READ },
+  "/gun-license/staten-island": { ask: "What about Staten Island?", short: "Same rules, only a few trips.", answer: "Which steps you have to show up for in person, and everything you can do from home.", cta: READ },
 
   "/es": { ask: "¿Por dónde empiezo?", short: "Lo esencial, en una página.", answer: "Qué es la licencia de armas de NYC, cómo funciona el proceso y cómo le ayudamos.", cta: "Ver la guía" },
   "/es/requirements": { ask: "¿Qué necesito?", short: "Cuatro cosas, de principio a fin.", answer: "Tener al menos 21 años, tomar 18 horas de capacitación, reunir unas 19 cosas y presentar usted mismo la solicitud.", cta: "Ver la lista completa" },

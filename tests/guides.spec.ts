@@ -13,6 +13,12 @@ const GUIDES = [
   { path: "/requirements", object: "requirements", title: "NYC gun license requirements", answer: "Four things" },
   { path: "/disqualifiers", object: "disqualifiers", title: "What disqualifies you from a NYC gun license", answer: "Set by state law" },
   { path: "/premises-vs-carry", object: "premises", title: "Premises vs carry: which NYC license is which", answer: "One stays, one goes with you" },
+  { path: "/gun-license", object: "boroughs", title: "NYC gun license, by borough", answer: "One set of rules" },
+  { path: "/gun-license/manhattan", object: "manhattan", title: "Gun license in Manhattan", answer: "Same rules, smaller rooms" },
+  { path: "/gun-license/brooklyn", object: "brooklyn", title: "Gun license in Brooklyn", answer: "Everyone at home signs" },
+  { path: "/gun-license/queens", object: "queens", title: "Gun license in Queens", answer: "Find 18 hours" },
+  { path: "/gun-license/bronx", object: "bronx", title: "Gun license in The Bronx", answer: "Four people vouch for you" },
+  { path: "/gun-license/staten-island", object: "staten", title: "Gun license in Staten Island", answer: "Most of it happens at home" },
 ]
 const main = (page: Page) => page.locator("main")
 const object = (page: Page, state?: string) => page.locator(`[data-object]${state ? `[data-state="${state}"]` : ""}`)
@@ -76,6 +82,18 @@ test("every link at the top leads to its part of the guide", async ({ page }) =>
     const links = await main(page).getByRole("navigation", { name: "On this page" }).getByRole("link").evaluateAll((all) => all.map((link) => link.getAttribute("href")!))
     expect(links.length).toBeGreaterThan(2)
     for (const link of links) await expect(page.locator(link)).toHaveCount(1)
+  }
+})
+
+test("the borough guide leads to all five boroughs, and each leads back", async ({ page }) => {
+  await page.goto("/gun-license")
+  const cards = page.locator("#article-boroughs").getByRole("link")
+  await expect(cards).toHaveText(["Manhattan", "Brooklyn", "Queens", "The Bronx", "Staten Island"])
+  for (const name of ["Manhattan", "Brooklyn", "Queens", "The Bronx", "Staten Island"]) {
+    await page.goto("/gun-license")
+    await cards.filter({ hasText: name }).click()
+    await expect(main(page).getByRole("heading", { level: 1 })).toHaveText(`Gun license in ${name}`)
+    await expect(main(page).getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Gun license by borough" })).toHaveAttribute("href", "/gun-license")
   }
 })
 
