@@ -1,3 +1,4 @@
+import Link from "next/link"
 import type { ReactNode } from "react"
 import type { Fact } from "@/content/facts"
 import styles from "./guide.module.css"
@@ -36,12 +37,12 @@ export function Rules({ facts }: { facts: Fact[] }) {
   )
 }
 
-export function Cards({ items }: { items: { title: string; body: string }[] }) {
+export function Cards({ items }: { items: { title: string; body: string; href?: string }[] }) {
   return (
     <ul className={styles.cards}>
-      {items.map(({ title, body }) => (
+      {items.map(({ title, body, href }) => (
         <li key={title}>
-          <h3>{title}</h3>
+          <h3>{href ? <Link href={href}>{title}</Link> : title}</h3>
           <p>{body}</p>
         </li>
       ))}

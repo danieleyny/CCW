@@ -1,12 +1,7 @@
-import Link from "next/link"
-import { ArrowRight } from "lucide-react"
 import { FACTS } from "@/content/facts"
 import { buildMetadata } from "@/lib/seo"
-import { Button } from "@/components/ui/button"
-import { PageHero } from "@/components/marketing/page-hero"
-import { Breadcrumbs } from "@/components/marketing/breadcrumbs"
-import { DirectAnswer, FactList, FaqBlock, RelatedLinks } from "@/components/marketing/page-blocks"
-import { SectionEyebrow } from "@/components/shared/section-eyebrow"
+import { Cards, FullAnswer, Rules } from "@/components/marketing/guide/blocks"
+import { GuidePage } from "@/components/marketing/guide/GuidePage"
 
 export const metadata = buildMetadata({
   title: "NYC Gun License by Borough",
@@ -15,136 +10,114 @@ export const metadata = buildMetadata({
   path: "/gun-license",
 })
 
-/**
- * THE BOROUGH HUB — the pillar the five borough spokes were missing.
- *
- * The honest framing (same as the spokes): the NYPD License Division runs ONE
- * centralized process for all five boroughs. There is no borough-specific rule,
- * and inventing one would be both false and a legal problem. This page captures
- * the borough-agnostic head term ("NYC gun license by borough"), states the
- * single citywide standard, and routes to each borough's page for the practical
- * questions that borough actually raises. Every legal claim renders from the
- * sourced fact base (content/facts.ts) — nothing is asserted freehand.
- */
-
-const BOROUGHS: { name: string; path: string; angle: string }[] = [
-  { name: "Manhattan", path: "/gun-license/manhattan", angle: "Proximity to the License Division buys nothing — plus small-apartment storage and household questions." },
-  { name: "Brooklyn", path: "/gun-license/brooklyn", angle: "Multi-adult households and getting every cohabitant affidavit notarized on time." },
-  { name: "Queens", path: "/gun-license/queens", angle: "Fitting the full 18 hours of training around a working schedule." },
-  { name: "The Bronx", path: "/gun-license/bronx", angle: "Lining up and coordinating your four notarized references." },
-  { name: "Staten Island", path: "/gun-license/staten-island", angle: "Distance to appointments, and planning the in-person steps." },
-]
+/** The hub for the five borough guides. There is one citywide process, so nothing here may claim a borough has its own rule. */
 
 const FAQS = [
   {
     q: "Is the gun license process different in each NYC borough?",
-    a: "No. The NYPD License Division runs one centralized handgun-licensing process for all five boroughs. The same forms, the same 18 hours of training, the same four notarized references, the same investigation, and the same standard apply whether you live in Manhattan, Brooklyn, Queens, the Bronx, or Staten Island. Your borough is an address on the application, not a separate category or queue.",
+    a: "No. The NYPD License Division runs one process for all five boroughs. The forms, the training, the references, the investigation and the standard are the same wherever you live in the city.",
   },
   {
-    q: "Does my borough affect how long the process takes?",
-    a: "No. Roughly six months from a complete submission is typical citywide, and the NYPD keeps full investigative discretion over both the decision and its timing. No borough address moves you up a queue. The only part of the calendar anyone can influence is the part before you file — assembling a complete, correct application.",
+    q: "Does my borough affect how long it takes?",
+    a: "No. Roughly six months from a complete application is typical citywide, and the NYPD decides the timing. No address moves you up. What you can control is the part before you file: getting a complete, correct application together.",
   },
   {
     q: "Why have a page for each borough if the rules are the same?",
-    a: "Because the practical questions differ even when the rules don't. A studio raises different storage questions than a house; a shared apartment raises different household-affidavit questions than living alone. Each borough page covers the questions applicants there actually ask — the standard itself is identical everywhere.",
+    a: "Because people's homes and schedules differ. A studio raises different storage questions than a house, and a shared apartment means more people signing. Each page answers what people there usually ask.",
   },
   {
     q: "Do I have to live in the borough to apply through the NYPD?",
-    a: "NYC handgun licensing goes through the NYPD License Division for residents of the five boroughs. Non-residents who have a place of business in NYC, or who need a Special Carry license, are handled on a dedicated track rather than the standard resident process.",
+    a: "Residents of the five boroughs apply through the NYPD License Division. People who live elsewhere but have a business in the city, or who need a Special Carry license, follow a separate path.",
   },
 ]
 
 export default function GunLicenseHubPage() {
   return (
-    <>
-      <Breadcrumbs
-        items={[
-          { name: "Home", path: "/" },
-          { name: "Gun license by borough", path: "/gun-license" },
-        ]}
-      />
-      <PageHero
-        eyebrow="By borough"
-        title="NYC gun license, by borough"
-        subtitle="One process, one standard, all five boroughs. Here's the citywide answer — and where each borough's practical questions get answered."
-      />
-
-      <section className="mx-auto max-w-3xl px-4 pb-4 sm:px-6">
-        <DirectAnswer>
-          Getting a gun license in New York City works the same way in every borough. The{" "}
-          <strong>NYPD License Division handles handgun licensing centrally</strong>{" "}
-          for Manhattan, Brooklyn, Queens, the Bronx, and Staten Island — one set of forms, the same 18 hours of
-          training, the same four notarized references, the same investigation, and the same roughly
-          six-month wait from a complete submission. There is no borough-specific rule, no local desk,
-          and no queue your address moves you up or down. What changes borough to borough isn&apos;t
-          the standard — it&apos;s the practical questions your housing and household raise.
-        </DirectAnswer>
-      </section>
-
-      {/* Borough spokes */}
-      <section className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <SectionEyebrow>Your borough</SectionEyebrow>
-        <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight">
-          Same rules everywhere — different questions
-        </h2>
-        <ul className="mt-6 grid gap-3">
-          {BOROUGHS.map((b) => (
-            <li key={b.path}>
-              <Link
-                href={b.path}
-                className="group flex items-start justify-between gap-4 rounded-xl border border-hairline bg-card px-5 py-4 transition-colors hover:border-hairline-strong"
-              >
-                <span>
-                  <span className="font-display text-lg font-semibold text-text-hi">
-                    Gun license in {b.name}
-                  </span>
-                  <span className="mt-1 block text-sm text-text-mid">{b.angle}</span>
-                </span>
-                <ArrowRight className="mt-1 size-4 shrink-0 text-signal transition-transform group-hover:translate-x-0.5" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* The one citywide standard, sourced */}
-      <section className="mx-auto max-w-3xl px-4 pb-4 sm:px-6">
-        <h2 className="font-display text-2xl font-semibold tracking-tight">The one citywide standard</h2>
-        <p className="mt-3 text-text-mid">
-          These are the rules that apply the same in every borough. Each is set by an agency other
-          than us, with the primary source attached:
-        </p>
-        <FactList
-          facts={[
-            FACTS.age,
-            FACTS.training,
-            FACTS.references,
-            FACTS.cohabitants,
-            FACTS.timeline,
-            FACTS.youFile,
-          ]}
-        />
-      </section>
-
-      <FaqBlock faqs={FAQS} />
-
-      <section className="border-t border-hairline">
-        <div className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6">
-          <p className="mb-5 text-text-mid">Your borough doesn&apos;t decide where you stand. Your file does.</p>
-          <Button asChild size="lg">
-            <Link href="/eligibility">Check your eligibility</Link>
-          </Button>
-        </div>
-      </section>
-
-      <RelatedLinks
-        links={[
-          { label: "Everything a NYC gun license requires", href: "/requirements" },
-          { label: "What a NYC gun license costs", href: "/cost" },
-          { label: "How long a NYC gun license takes", href: "/timeline" },
-          { label: "How the whole process works", href: "/how-it-works" },
-        ]}
-      />
-    </>
+    <GuidePage
+      name="boroughs"
+      title="NYC gun license, by borough"
+      crumb={{ name: "Gun license by borough", path: "/gun-license" }}
+      answer={{
+        big: "One set of rules",
+        sub: "All five boroughs use the same process.",
+        facts: [
+          ["Forms and training", "The same everywhere"],
+          ["The wait", "About six months, everywhere"],
+          ["What changes", "Your home and who lives in it"],
+        ],
+      }}
+      notes={["Reviewed December 2026", "Primary sources linked"]}
+      intro="Your borough is an address on the application. It isn’t a separate line."
+      sections={[
+        {
+          id: "article-boroughs",
+          heading: "Pick your borough",
+          label: "Pick your borough",
+          body: (
+            <>
+              <p>The rules match. The questions people ask don&apos;t.</p>
+              <Cards
+                items={[
+                  {
+                    title: "Manhattan",
+                    body: "Where a safe goes in a small apartment, and which roommates sign.",
+                    href: "/gun-license/manhattan",
+                  },
+                  {
+                    title: "Brooklyn",
+                    body: "Getting everyone at home to a notary.",
+                    href: "/gun-license/brooklyn",
+                  },
+                  {
+                    title: "Queens",
+                    body: "Fitting 18 hours of training around work.",
+                    href: "/gun-license/queens",
+                  },
+                  {
+                    title: "The Bronx",
+                    body: "Lining up four people to vouch for you.",
+                    href: "/gun-license/bronx",
+                  },
+                  {
+                    title: "Staten Island",
+                    body: "Which steps need a trip, and which don't.",
+                    href: "/gun-license/staten-island",
+                  },
+                ]}
+              />
+            </>
+          ),
+        },
+        {
+          id: "article-answer",
+          heading: "The full answer",
+          label: "The full answer",
+          body: (
+            <>
+              <FullAnswer>Getting a gun license works the same way in every borough. The <strong>NYPD License Division handles handgun licensing centrally</strong> for Manhattan, Brooklyn, Queens, the Bronx and Staten Island. You use the same forms, take the same 18 hours of training for a carry license, give the same notarized references and wait the same roughly six months after you file a complete application. No borough has its own rule, its own desk or a faster line.</FullAnswer>
+            </>
+          ),
+        },
+        {
+          id: "article-rules",
+          heading: "The rules, with sources",
+          label: "The rules",
+          body: (
+            <>
+              <p>Each of these is set by someone other than us.</p>
+              <Rules facts={[FACTS.age, FACTS.training, FACTS.references, FACTS.cohabitants, FACTS.timeline, FACTS.youFile]} />
+            </>
+          ),
+        },
+      ]}
+      faqs={FAQS}
+      cta={{ note: "Your borough doesn’t decide where you stand. Two minutes will show you what does.", label: "Check your eligibility", href: "/eligibility" }}
+      related={[
+        { label: "Everything a NYC gun license requires", href: "/requirements" },
+        { label: "What a NYC gun license costs", href: "/cost" },
+        { label: "How long a NYC gun license takes", href: "/timeline" },
+        { label: "How the whole process works", href: "/how-it-works" },
+      ]}
+    />
   )
 }
