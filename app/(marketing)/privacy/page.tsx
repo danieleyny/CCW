@@ -42,6 +42,10 @@ const SECTIONS = [
     p: "If you ask us to introduce you to a training provider, such as YAD Tactical Academy, we save your name, email, mobile number, the class you chose and where you want to train. If you want the training at your home or office, we also save that address. We share these details with the provider only when you agree on the request form, so they can contact you about your class. You book with the provider and pay them directly, and their own privacy practices apply to what they hold. You don't need an account with us to do this. To see, correct or delete a request, email us.",
   },
   {
+    h: "How you found us, and how the site is used",
+    p: "When you open our site we save a small file, called a cookie, that notes what brought you here: the search engine, app, site or campaign, the first page you opened, and the date. It lasts 90 days. If you contact us, sign up or ask for a class, we save that note with your record so we know which of our efforts are working. It doesn't hold your name, the full address of the page you came from, or an advertising id. We also use Google Analytics to count visits and see which pages are used. Its advertising features are switched off. You can block or delete cookies in your browser.",
+  },
+  {
     h: "How we protect it",
     p: "Documents are held in private, access-controlled storage. Data is encrypted in transit and at rest, and links to your documents are short-lived. Actions on your case are written to an audit log. We test these controls with an automated suite that tries to read your records as another applicant and as an instructor, and fails the build if it ever succeeds.",
   },

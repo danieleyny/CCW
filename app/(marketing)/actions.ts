@@ -17,6 +17,8 @@ import { sendConsultConfirmation } from "@/lib/marketing/consult-confirmation"
 import { formatDateTime } from "@/lib/format"
 import { hasPhoneDigits, PHONE_MESSAGE } from "@/lib/eligibility/phone"
 import { sendEligibilityFollowup } from "@/lib/marketing/eligibility-followup"
+import { describeFound } from "@/lib/lead-source"
+import { readFound, recordFound } from "@/lib/lead-source-server"
 
 export type LeadState = {
   ok?: boolean
@@ -214,6 +216,8 @@ export async function captureLead(
     entity_id: client.id,
     detail: { source: leadSource, brand: requestBrand } as never,
   })
+  const found = await readFound()
+  await recordFound(admin, found, { clientId: client.id, caseId: kase?.id ?? null, via: leadSource, returning: !!(claimed || existing) })
 
   // Email the submission to the business inbox. Formspree works today (no key);
   // sendEmail stays as a second channel that lights up when RESEND_API_KEY is set.
@@ -224,6 +228,7 @@ export async function captureLead(
     borough: v.borough,
     track: v.track,
     message: v.message,
+    found_us_through: found ? describeFound(found) : undefined,
     consult_time: consultAt ? `${formatDateTime(consultAt)} (New York)` : undefined,
   })
   const { html, text } = renderEmail({
@@ -233,6 +238,7 @@ export async function captureLead(
     paragraphs: [
       `${v.email}${v.phone ? ` · ${v.phone}` : ""}`,
       `Source: ${leadSource}`,
+      ...(found ? [`Found us through: ${describeFound(found)}`] : []),
       ...(consultAt ? [`Asked for a call: ${formatDateTime(consultAt)} (New York)`] : []),
       ...(v.message ? [v.message] : []),
     ],

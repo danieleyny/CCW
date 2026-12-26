@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowRight, CalendarDays, CheckCircle2, Clock, FileCheck2, ShieldCheck, UserRound } from "lucide-react"
+import { ArrowRight, CalendarDays, CheckCircle2, Clock, Compass, FileCheck2, ShieldCheck, UserRound } from "lucide-react"
 import type { CasePreviewData } from "@/app/admin/cases/preview-actions"
 import type { MessageRow } from "@/components/shared/message-thread"
 import { formatDate, formatDateTime } from "@/lib/format"
@@ -23,6 +23,8 @@ interface OverviewProps {
   nypdRef: string | null
   licenseIssuedOn: string | null
   licenseExpiresOn: string | null
+  /** How they found us, or null if it wasn't recorded. */
+  foundThrough: string | null
   concierge?: React.ReactNode
 }
 
@@ -122,6 +124,7 @@ export function CaseOverview(props: OverviewProps) {
         <section className="rounded-2xl border border-hairline bg-card p-4">
           <h2 className="font-display text-lg">Vitals</h2>
           <dl className="mt-3 divide-y divide-hairline text-sm">
+            <Vital icon={Compass} label="Found us through" value={props.foundThrough ?? "Not recorded"} />
             <Vital icon={UserRound} label="Client last active" value={props.clientIdleDays == null ? "No activity yet" : `${props.clientIdleDays}d ago`} warn={props.clientIdleDays != null && props.clientIdleDays > 7} />
             <Vital icon={ShieldCheck} label="Training valid until" value={props.trainingExpiresOn ? formatDate(props.trainingExpiresOn) : "Not recorded"} warn={props.trainingDaysLeft != null && props.trainingDaysLeft <= 30} danger={props.trainingDaysLeft != null && props.trainingDaysLeft < 0} />
             <Vital icon={CalendarDays} label="Next appointment" value={props.nextAppointment ? formatDateTime(props.nextAppointment.scheduled_at) : "None scheduled"} />

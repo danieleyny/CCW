@@ -1,4 +1,5 @@
 import "server-only"
+import { readFound, recordFound } from "@/lib/lead-source-server"
 import type { createAdminClient } from "@/lib/supabase/admin"
 import type { BrandKey } from "@/config/brands"
 
@@ -99,6 +100,8 @@ export async function ensureClientCaseForProfile(
     .select("id")
     .single()
   if (caseErr || !kase) throw new Error(caseErr?.message ?? "Could not open case")
+
+  await recordFound(admin, await readFound(), { clientId: clientId!, caseId: kase.id, via: "self_signup" })
 
   if (matchingLeadId) {
     const task = await admin.from("tasks").insert({

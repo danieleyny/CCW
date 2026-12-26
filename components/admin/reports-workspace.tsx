@@ -1,3 +1,5 @@
+"use client"
+
 import Link from "next/link"
 import {
   ArrowDown,
@@ -248,15 +250,50 @@ function Overview({ data }: { data: OverviewReportData }) {
       {data.brands.map((brand) => <article key={brand.key} className="rounded-2xl border border-[var(--hairline)] bg-[var(--surface-1)] p-5 shadow-sm"><p className="font-mono text-[10px] font-semibold uppercase tracking-[.12em] text-[var(--text-low)]">{brand.key.toUpperCase()}</p><h2 className="mt-1 text-base font-semibold text-[var(--text-hi)]">{brand.label}</h2><dl className="mt-4 grid grid-cols-2 gap-3 text-xs"><div><dt className="text-[var(--text-low)]">New leads</dt><dd className="mt-1 font-mono text-lg font-semibold">{brand.leads}</dd></div><div><dt className="text-[var(--text-low)]">Became paid</dt><dd className="mt-1 font-mono text-lg font-semibold">{brand.paid}</dd></div><div><dt className="text-[var(--text-low)]">Collected</dt><dd className="mt-1 font-mono text-lg font-semibold">{money(brand.collectedCents)}</dd></div><div><dt className="text-[var(--text-low)]">Cases in view</dt><dd className="mt-1 font-mono text-lg font-semibold">{brand.stageCounts}</dd></div></dl></article>)}
       <article className="rounded-2xl border border-[var(--hairline)] bg-[var(--surface-1)] p-5 shadow-sm"><p className="font-mono text-[10px] font-semibold uppercase tracking-[.12em] text-[var(--text-low)]">Cross-brand</p><h2 className="mt-1 text-base font-semibold text-[var(--text-hi)]">FL → GLN upgrades</h2><p className="mt-4 font-[family-name:var(--font-title)] text-3xl font-semibold">{data.upgrades.count}</p><p className="mt-1 text-xs text-[var(--text-mid)]">{money(data.upgrades.collectedCents)} upgrade revenue</p></article>
     </section>
+    <Channels rows={data.channels} />
     <div className="mt-5 grid gap-5 xl:grid-cols-[1.15fr_.85fr]">
       {data.tooLittleData ? <NotEnough tab="overview" filters={data.filters} /> : <Funnel rows={data.funnel} rangeLabel={data.rangeLabel} />}
       <div className="hidden space-y-5 md:block">
         <section className="rounded-2xl border border-[var(--hairline)] bg-[var(--surface-1)] p-5 shadow-sm"><p className="font-mono text-[10px] font-semibold uppercase tracking-[.12em] text-[var(--text-low)]">Service mix</p><h2 className="mt-1 font-[family-name:var(--font-title)] text-2xl font-semibold">Concierge vs. self-guided</h2><div className="mt-4 grid grid-cols-2 gap-3">{data.services.map((service) => <article key={service.key} className="rounded-xl bg-[var(--surface-2)] p-4"><p className="text-sm font-semibold">{service.label}</p><p className="mt-2 font-[family-name:var(--font-title)] text-3xl font-semibold">{service.clients}</p><p className="mt-1 text-[11px] text-[var(--text-mid)]">{money(service.bookedCents)} booked · <span className="text-[var(--comp)]">{service.comps} comped</span></p></article>)}</div></section>
-        <section className="rounded-2xl border border-[var(--hairline)] bg-[var(--surface-1)] p-5 shadow-sm"><p className="font-mono text-[10px] font-semibold uppercase tracking-[.12em] text-[var(--text-low)]">Acquisition</p><h2 className="mt-1 font-[family-name:var(--font-title)] text-2xl font-semibold">Where leads come from</h2>{data.leadSources.length === 1 && data.leadSources[0].label === "Unknown" ? <p className="mt-5 rounded-xl bg-[var(--surface-2)] p-4 text-sm text-[var(--text-mid)]">Not tracked yet: sign-ups don&apos;t record a source.</p> : <div className="mt-4 space-y-3">{data.leadSources.map((source) => { const max = Math.max(1, ...data.leadSources.map((row) => row.count)); return <div key={source.label}><div className="mb-1 flex justify-between text-xs"><span>{source.label}</span><span className="font-mono">{source.count}</span></div><div className="h-2 rounded-full bg-[var(--surface-2)]"><div className="h-full rounded-full bg-[var(--brass)]" style={{ width: `${(source.count / max) * 100}%` }} /></div></div>})}</div>}</section>
+        <section className="rounded-2xl border border-[var(--hairline)] bg-[var(--surface-1)] p-5 shadow-sm"><p className="font-mono text-[10px] font-semibold uppercase tracking-[.12em] text-[var(--text-low)]">Acquisition</p><h2 className="mt-1 font-[family-name:var(--font-title)] text-2xl font-semibold">Which form they used</h2>{data.leadSources.length === 1 && data.leadSources[0].label === "Unknown" ? <p className="mt-5 rounded-xl bg-[var(--surface-2)] p-4 text-sm text-[var(--text-mid)]">Not tracked yet: sign-ups don&apos;t record a source.</p> : <div className="mt-4 space-y-3">{data.leadSources.map((source) => { const max = Math.max(1, ...data.leadSources.map((row) => row.count)); return <div key={source.label}><div className="mb-1 flex justify-between text-xs"><span>{source.label}</span><span className="font-mono">{source.count}</span></div><div className="h-2 rounded-full bg-[var(--surface-2)]"><div className="h-full rounded-full bg-[var(--brass)]" style={{ width: `${(source.count / max) * 100}%` }} /></div></div>})}</div>}</section>
       </div>
     </div>
     <div className="mt-5 hidden md:block">{data.tooLittleData ? <NotEnough tab="overview" filters={data.filters} /> : <StageChart stages={data.stages} />}</div>
   </>
+}
+
+/** What brought people in, and what it turned into. */
+function Channels({ rows }: { rows: OverviewReportData["channels"] }) {
+  const most = Math.max(1, ...rows.map((row) => row.leads))
+  const waiting = rows.every((row) => row.label === "Not recorded" || row.label === "Added by staff")
+  return (
+    <section aria-labelledby="channels-title" className="mt-5 rounded-2xl border border-[var(--hairline)] bg-[var(--surface-1)] p-5 shadow-sm">
+      <h2 id="channels-title" className="font-[family-name:var(--font-title)] text-2xl font-semibold">How people found us</h2>
+      <p className="mt-1 text-xs text-[var(--text-mid)]">New leads in this period, and what those same people have paid so far.</p>
+      {waiting ? (
+        <p className="mt-4 rounded-xl bg-[var(--surface-2)] p-4 text-sm text-[var(--text-mid)]">Nothing recorded for this period yet. We started saving this on December 26, 2026, so earlier leads don&apos;t have it.</p>
+      ) : (
+        <table className="mt-4 w-full text-sm">
+          <thead className="text-left text-xs text-[var(--text-low)]">
+            <tr><th scope="col" className="pb-2 font-medium">Found us through</th><th scope="col" className="pb-2 text-right font-medium">Leads</th><th scope="col" className="pb-2 pl-3 text-right font-medium">Paid</th><th scope="col" className="pb-2 pl-3 text-right font-medium">Collected</th></tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--hairline)]">
+            {rows.map((row) => (
+              <tr key={row.label}>
+                <th scope="row" className="py-3 pr-3 text-left font-medium text-[var(--text-hi)]">
+                  {row.label}
+                  <span aria-hidden className="mt-1.5 block h-1.5 max-w-md rounded-full bg-[var(--surface-2)]"><span className="block h-full rounded-full bg-[var(--brass)]" style={{ width: `${(row.leads / most) * 100}%` }} /></span>
+                </th>
+                <td className="py-3 text-right align-top font-mono">{row.leads}</td>
+                <td className="py-3 pl-3 text-right align-top font-mono">{row.paid}</td>
+                <td className="py-3 pl-3 text-right align-top font-mono">{money(row.collectedCents)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  )
 }
 
 function Bottlenecks({ data }: { data: BottlenecksReportData }) {

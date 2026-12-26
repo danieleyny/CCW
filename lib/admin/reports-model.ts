@@ -216,6 +216,11 @@ export function friendlyLeadSource(value: string | null) {
   if (["referral", "client_referral", "friend", "word_of_mouth"].includes(normalized)) return "Referral"
   if (["phone", "walk_in", "phone_walk_in", "call"].includes(normalized)) return "Phone / walk-in"
   if (normalized === "admin_manual") return "Added by staff"
+  if (normalized === "self_signup") return "Created an account"
+  if (normalized === "book") return "Booked a call"
+  if (normalized === "contact") return "Sent a message"
+  if (normalized === "armed_guard_interest") return "Armed guard form"
+  if (normalized === "sponsor") return "Company sponsor"
   return value.trim()
 }
 

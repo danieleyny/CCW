@@ -4,6 +4,8 @@ import { YAD_CONSENT, YAD_LIVE, YAD_PARTNER } from "@/content/training/yad"
 import { clientIpFrom, rateLimit } from "@/lib/rate-limit"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { PARTNER_LEAD_SCHEMA, partnerLeadValues } from "@/lib/training/partner-lead"
+import { credited } from "@/lib/lead-source"
+import { readFound } from "@/lib/lead-source-server"
 import { sendPartnerLeadEmails } from "@/lib/training/partner-lead-email"
 import { validPreviewCookie, YAD_COOKIE } from "@/lib/yad-preview/access"
 
@@ -47,8 +49,11 @@ export async function POST(request: NextRequest) {
       .limit(1)
       .maybeSingle()
     if (lookupError) throw lookupError
+    // Someone may have found us days ago and only opened this page today.
+    const found = await readFound()
     const record = {
       ...values,
+      utm: { ...values.utm, ...(found ? { found: credited(found) } : {}) },
       consent_text: YAD_CONSENT,
       consented_at: now.toISOString(),
       updated_at: now.toISOString(),
