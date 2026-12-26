@@ -1,10 +1,8 @@
 import Link from "next/link"
 import { FACTS } from "@/content/facts"
 import { buildMetadata } from "@/lib/seo"
-import { Button } from "@/components/ui/button"
-import { PageHero } from "@/components/marketing/page-hero"
-import { Breadcrumbs } from "@/components/marketing/breadcrumbs"
-import { DirectAnswer, FactList, FaqBlock, RelatedLinks } from "@/components/marketing/page-blocks"
+import { Cards, FullAnswer, Note, Rules } from "@/components/marketing/guide/blocks"
+import { GuidePage } from "@/components/marketing/guide/GuidePage"
 
 export const metadata = buildMetadata({
   title: "Retired LEO Carry in NYC (LEOSA)",
@@ -13,88 +11,107 @@ export const metadata = buildMetadata({
   path: "/retired-leo",
 })
 
-/**
- * Retired-LEO / LEOSA. The claim is from the sourced, attorney-approved fact base
- * (18 U.S.C. §926C). Framing is careful: LEOSA is FEDERAL and separate from a
- * NYC/NY license, it has conditions and limits, and specific eligibility is a
- * legal question routed to an attorney.
- */
+/** LEOSA (18 U.S.C. §926C) is federal and separate from a New York license. Whether one person qualifies is a legal question, so the page sends that to an attorney. */
+
 const FAQS = [
   {
     q: "Can a retired police officer carry a concealed firearm under LEOSA?",
-    a: "Under the federal Law Enforcement Officers Safety Act (18 U.S.C. §926C), a “qualified retired law enforcement officer” who meets the statute's conditions may carry a concealed firearm nationwide, subject to the statute's limits and to state laws about where carry is prohibited. Whether a specific person qualifies is a legal question.",
+    a: "A qualified retired officer who meets the law's conditions (18 U.S.C. §926C) may carry a concealed firearm nationwide. The law has limits, and state rules about where you can't carry still matter. Whether you qualify is a legal question.",
   },
   {
     q: "What are the main LEOSA requirements for a retired officer?",
-    a: "The statute's conditions include an aggregate of at least 10 years of law-enforcement service (or separation due to a service-connected disability), separation in good standing, current annual firearms qualification, and carrying the required photo identification. The exact requirements are set by federal law, not by us.",
+    a: "At least 10 years of service in total, or leaving because of a service-connected disability. Leaving in good standing. A current yearly firearms qualification. And carrying the required photo ID. Federal law sets the exact requirements.",
   },
   {
     q: "Is LEOSA the same as a NYC gun license?",
-    a: "No. LEOSA is a federal authority that exists separately from New York's licensing. A retired officer may still choose to hold a New York license, and how the NYPD License Division treats retired-law-enforcement applicants is a separate question from LEOSA itself.",
+    a: "No. LEOSA is federal and separate from New York's licensing. A retired officer can still choose to apply for a New York license.",
   },
   {
     q: "Does LEOSA override New York's sensitive-location rules?",
-    a: "LEOSA has limits and does not erase every state or local restriction on where a firearm may be carried. Because the interaction between federal LEOSA authority and New York's rules can be nuanced, a retired officer with specific questions should confirm them with a licensed attorney.",
+    a: "It doesn't erase every state or local limit on where you can carry. How the two fit together can be complicated, so ask an attorney about specific places.",
   },
 ]
 
 export default function RetiredLeoPage() {
   return (
-    <>
-      <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: "Retired law enforcement", path: "/retired-leo" }]} />
-      <PageHero
-        eyebrow="Retired law enforcement"
-        title="Retired law enforcement carry & LEOSA"
-        subtitle="How the federal Law Enforcement Officers Safety Act fits alongside New York's licensing — the general framework, sourced to the statute."
-      />
-
-      <section className="mx-auto max-w-3xl px-4 pb-4 sm:px-6">
-        <DirectAnswer>
-          The federal <strong>Law Enforcement Officers Safety Act (LEOSA)</strong> lets a{" "}
-          <strong>qualified retired law enforcement officer</strong> who meets its conditions carry a
-          concealed firearm — subject to the statute&apos;s limits and to state laws on where carry is
-          prohibited. LEOSA is <strong>federal and separate</strong> from a New York license. Whether a
-          particular person qualifies, and how LEOSA interacts with New York&apos;s rules, are legal
-          questions for an attorney.
-        </DirectAnswer>
-      </section>
-
-      <section className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <h2 className="font-display text-2xl font-semibold tracking-tight">The federal framework</h2>
-        <p className="mt-3 text-text-mid">
-          LEOSA is set by Congress, not by us. Here is the statute and what it broadly provides for
-          qualified retired officers:
-        </p>
-        <FactList facts={[FACTS.leosaRetired]} />
-        <p className="mt-6 rounded-lg border border-hairline bg-card p-4 text-sm text-text-mid">
-          This is general information, not legal advice. Retired-officer eligibility and the interplay
-          with New York&apos;s sensitive-location rules turn on specifics, so{" "}
-          <Link href="/do-i-need-a-lawyer" className="text-signal hover:underline">
-            speak with a licensed attorney
-          </Link>{" "}
-          for your situation.
-        </p>
-      </section>
-
-      <FaqBlock faqs={FAQS} />
-
-      <section className="border-t border-hairline">
-        <div className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6">
-          <p className="mb-5 text-text-mid">Considering a New York license as well? See where you stand.</p>
-          <Button asChild size="lg">
-            <Link href="/eligibility">Check your eligibility</Link>
-          </Button>
-        </div>
-      </section>
-
-      <RelatedLinks
-        links={[
-          { label: "Premises vs carry licenses", href: "/premises-vs-carry" },
-          { label: "Everything a NYC gun license requires", href: "/requirements" },
-          { label: "Reciprocity", href: "/reciprocity" },
-          { label: "Do I need a lawyer?", href: "/do-i-need-a-lawyer" },
-        ]}
-      />
-    </>
+    <GuidePage
+      name="retired"
+      title="Carrying as a retired officer"
+      crumb={{ name: "Retired officers", path: "/retired-leo" }}
+      answer={{
+        big: "Two separate paths",
+        sub: "A federal law called LEOSA, and a New York license.",
+        facts: [
+          ["LEOSA", "Federal, with its own conditions"],
+          ["A New York license", "From the NYPD, a separate process"],
+          ["Which one fits you", "A question for an attorney"],
+        ],
+      }}
+      notes={["Reviewed December 2026", "Primary sources linked"]}
+      intro="Having one doesn’t give you the other."
+      sections={[
+        {
+          id: "article-answer",
+          heading: "The full answer",
+          label: "The full answer",
+          body: (
+            <>
+              <FullAnswer>The federal <strong>Law Enforcement Officers Safety Act (LEOSA)</strong> lets a qualified retired officer who meets its conditions carry a concealed firearm. It has limits, and state laws on where you can&apos;t carry still matter. It&apos;s <strong>federal, and separate from a New York license</strong>. Whether you qualify, and how it fits with New York&apos;s rules, is a legal question for an attorney.</FullAnswer>
+            </>
+          ),
+        },
+        {
+          id: "article-conditions",
+          heading: "What LEOSA asks for",
+          label: "What it asks",
+          body: (
+            <>
+              <p>Congress sets these conditions. The main ones are:</p>
+              <Cards
+                items={[
+                  {
+                    title: "Your service",
+                    body: "At least 10 years in law enforcement in total, or you left because of a service-connected disability.",
+                  },
+                  {
+                    title: "How you left",
+                    body: "In good standing.",
+                  },
+                  {
+                    title: "Your shooting qualification",
+                    body: "Current, and renewed every year.",
+                  },
+                  {
+                    title: "Your ID",
+                    body: "The photo identification the law describes, carried with you.",
+                  },
+                ]}
+              />
+              <Note>
+                <p>This is general information, not legal advice. For your own situation, <Link href="/do-i-need-a-lawyer">talk to a New York attorney</Link>.</p>
+              </Note>
+            </>
+          ),
+        },
+        {
+          id: "article-rules",
+          heading: "The law, with its source",
+          label: "The law",
+          body: (
+            <>
+              <Rules facts={[FACTS.leosaRetired]} />
+            </>
+          ),
+        },
+      ]}
+      faqs={FAQS}
+      cta={{ note: "Thinking about a New York license as well? See where you stand.", label: "Check your eligibility", href: "/eligibility" }}
+      related={[
+        { label: "Premises or carry?", href: "/premises-vs-carry" },
+        { label: "Current government fees", href: "/fees" },
+        { label: "Does my other permit count?", href: "/reciprocity" },
+        { label: "Do I need a lawyer?", href: "/do-i-need-a-lawyer" },
+      ]}
+    />
   )
 }

@@ -19,6 +19,12 @@ const GUIDES = [
   { path: "/gun-license/queens", object: "queens", title: "Gun license in Queens", answer: "Find 18 hours" },
   { path: "/gun-license/bronx", object: "bronx", title: "Gun license in The Bronx", answer: "Four people vouch for you" },
   { path: "/gun-license/staten-island", object: "staten", title: "Gun license in Staten Island", answer: "Most of it happens at home" },
+  { path: "/fees", object: "fees", title: "Current NYC gun license fees", answer: "Two government fees" },
+  { path: "/renewal", object: "renewal", title: "NYC gun license renewal", answer: "Every three years" },
+  { path: "/reciprocity", object: "reciprocity", title: "Does my permit from another state count?", answer: "Not in New York" },
+  { path: "/retired-leo", object: "retired", title: "Carrying as a retired officer", answer: "Two separate paths" },
+  { path: "/non-resident-business", object: "business", title: "Gun licenses if you don’t live in the city", answer: "There’s a path for you" },
+  { path: "/denied-appeal", object: "denied", title: "If your gun license is denied", answer: "Call an attorney first" },
 ]
 const main = (page: Page) => page.locator("main")
 const object = (page: Page, state?: string) => page.locator(`[data-object]${state ? `[data-state="${state}"]` : ""}`)
@@ -133,4 +139,9 @@ test("the front door opens for carry and shuts for premises", async ({ page }) =
   await expect(pick("Premises")).toHaveAttribute("aria-pressed", "true")
   await pick("Carry").click()
   await expect(object(page, "end")).toBeAttached()
+})
+
+test("the fees page never prints the notes staff keep on a fee", async ({ page }) => {
+  await page.goto("/fees")
+  await expect(main(page)).not.toContainText(/likelier current|verify\)|P\.L\. §400|nyc\.gov shows/)
 })

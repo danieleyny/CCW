@@ -32,7 +32,7 @@ test("the menu leads to the classes, and Partners matches how classes are paid",
 
 test("labels can be read", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto("/fees")
+  await page.goto("/resources")
   const tag = await page.locator(".guide-hero .eyebrow").evaluate((node) => getComputedStyle(node).color)
   expect(tag).toBe("rgb(240, 203, 124)")
   await page.goto("/")
