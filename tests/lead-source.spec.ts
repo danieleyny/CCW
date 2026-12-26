@@ -74,7 +74,7 @@ test.describe("what is saved", () => {
 
   test("and staff can see which channels bring paying clients", async ({ page, request }) => {
     const at = new Date(Date.now() - 36e5).toISOString()
-    const kase = (id: string) => ({ id, client_id: id, stage: "lead", status: "active", service_mode: null, brand: "gln", brand_origin: "gln", created_at: at, updated_at: at, is_demo: false })
+    const kase = (id: string) => ({ id, client_id: id, stage: "lead", status: "active", service_mode: null, brand: "gln", brand_origin: "gln", created_at: at, updated_at: at, is_demo: false, license_issued_on: null, license_expires_on: null })
     await request.put(TABLES, {
       data: {
         profiles: [{ id: "user-1", role: "admin", full_name: "Test Owner", email: "test@example.test" }],
