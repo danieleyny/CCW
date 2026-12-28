@@ -20,7 +20,7 @@ const SLUG = "ethanbrecher"
 // A consultation request form is never a search-index target.
 export function generateMetadata(): Metadata {
   const partner = partnerBySlug(SLUG)
-  const name = partner ? partnerFullName(partner) : "our attorney partner"
+  const name = partner ? partnerFullName(partner) : "the independent attorney"
   return buildMetadata({
     title: `Request a consultation — ${name}`,
     description: `Request a consultation with ${name}, an independent New York-licensed attorney.`,
@@ -68,7 +68,7 @@ function ConsultationPageBody({ partner }: { partner: Partner }) {
       <Breadcrumbs
         items={[
           { name: "Home", path: "/" },
-          { name: "Partners", path: "/partners" },
+          { name: "Independent Professionals", path: "/partners" },
           { name: partnerFullName(partner), path: `/${partner.slug}` },
           { name: "Request a consultation", path: partnerConsultationPath(partner) },
         ]}

@@ -35,7 +35,7 @@ import { PartnerPreviewChip } from "@/components/marketing/partner-preview-chip"
 export function generateMetadata(): Metadata {
   // Indexed only once a partner is public; a coming-soon directory is noindex.
   return buildMetadata({
-    title: "Partners — legal & training",
+    title: "Independent Professionals — legal & training",
     description: "Independent legal and training professionals we make available to NYC gun-license applicants.",
     path: "/partners",
     noIndex: publishedPartners().length === 0 && publishedTrainingPartners().length === 0,
@@ -182,7 +182,7 @@ function Directory({
         <Breadcrumbs
           items={[
             { name: "Home", path: "/" },
-            { name: "Partners", path: "/partners" },
+            { name: "Independent Professionals", path: "/partners" },
           ]}
         />
         <div className={styles.wrap}>
@@ -192,7 +192,7 @@ function Directory({
             lines={LINES}
             heading={
               <>
-                <p className={styles.tag}>Our partners</p>
+                <p className={styles.tag}>Independent Professionals</p>
                 <h1>Tell us what you need. We’ll connect you.</h1>
                 <p className={styles.lede}>Tap a line and we’ll plug you in to the right person.</p>
               </>

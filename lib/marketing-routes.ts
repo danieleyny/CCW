@@ -75,7 +75,7 @@ export const MARKETING_ROUTES: MarketingRoute[] = [
   { path: "/about", label: "About us", priority: 0.7, changeFrequency: "monthly", lastReviewed: R, contentUpdated: "2026-11-22", footerGroup: "Service" },
   // Surfaced only when a partner is public — a coming-soon partner stays hidden.
   ...(publishedPartners().length > 0
-    ? [{ path: "/partners", label: "Our Partners", priority: 0.6, changeFrequency: "monthly" as const, lastReviewed: "2026-09-06", contentUpdated: "2026-11-22", footerGroup: "Service" as const, nav: true, llmsDescription: "Independent New York-licensed attorneys we refer applicants to when a case needs legal judgment we can't give — retaining one creates an attorney–client relationship with their firm alone, and we take no share of their fees." }]
+    ? [{ path: "/partners", label: "Professionals", priority: 0.6, changeFrequency: "monthly" as const, lastReviewed: "2026-09-06", contentUpdated: "2026-11-22", footerGroup: "Service" as const, nav: true, llmsDescription: "Independent New York-licensed attorneys we refer applicants to when a case needs legal judgment we can't give — retaining one creates an attorney–client relationship with their firm alone, and we take no share of their fees." }]
     : []),
   // ── Boroughs (hub + spokes) ──────────────────────────────────────────────
   { path: "/gun-license", label: "By borough — overview", priority: 0.7, changeFrequency: "monthly", lastReviewed: U, footerGroup: "Boroughs" },

@@ -160,7 +160,7 @@ export default function AboutPage() {
               href={partnerPath(confirmedLegalPartner)}
               className="mt-4 inline-flex text-signal hover:underline"
             >
-              Meet our legal partner
+              Meet Ethan A. Brecher
             </Link>
           </div>
         </section>

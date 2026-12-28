@@ -1,5 +1,5 @@
 /**
- * Our Partners: the switchboard.
+ * Professionals: the switchboard.
  *   PLAYWRIGHT_BASE_URL=http://localhost:3199 pnpm exec playwright test tests/partners.spec.ts
  */
 import { AxeBuilder } from "@axe-core/playwright"
@@ -60,7 +60,7 @@ test("keeps the legal notes, never links to YAD's own site, and reads well with 
     "We receive no share of his fees",
     "Attorney Advertising. Prior results do not guarantee a similar outcome.",
     "We are not attorneys",
-    "Gun License NYC partners with Ethan A. Brecher",
+    "Gun License NYC works with Ethan A. Brecher",
   ]) {
     await expect(main).toContainText(text)
   }

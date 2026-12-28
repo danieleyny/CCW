@@ -223,7 +223,7 @@ export const PARTNERS: Partner[] = [
         a: "Your consultation request goes straight to his office, and we never see it. What you tell him stays between you and his firm. We don't review your file for him, and we don't receive his advice to you.",
       },
     ],
-    rate: { amount: 350, unit: "hour" },
+    rate: { amount: 725, unit: "hour" },
     paymentMethods: ["Credit card", "Wire transfer", "Zelle"],
     // paymentUrl intentionally unset — a card link points to HIS OWN Stripe account,
     // set up separately; never our checkout / our Stripe.
@@ -282,4 +282,4 @@ export const partnerFullName = (p: Partner): string =>
 
 /** Owner-approved factual relationship sentence; shared by every public surface. */
 export const partnershipStatement = (p: Partner): string =>
-  `Gun License NYC partners with ${p.name} of the ${p.firm}.`
+  `Gun License NYC works with ${p.name} of the ${p.firm}.`

@@ -20,7 +20,7 @@ export function TrainingPartnerProfile({ partner }: { partner: TrainingPartner }
 
   return (
     <>
-      <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: "Partners", path: "/partners" }, { name: partner.name, path: trainingPartnerPath(partner) }]} />
+      <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: "Independent Professionals", path: "/partners" }, { name: partner.name, path: trainingPartnerPath(partner) }]} />
       <JsonLd data={trainingPartnerSchema(partner)} />
 
       <section className="border-b border-hairline">
@@ -141,7 +141,7 @@ export function TrainingPartnerProfile({ partner }: { partner: TrainingPartner }
         </div>
       </section>
 
-      <RelatedLinks links={[{ label: "Our partners", href: "/partners" }, { label: "NYC training requirements", href: "/requirements" }, { label: "Contact our team", href: "/contact" }]} />
+      <RelatedLinks links={[{ label: "Independent Professionals", href: "/partners" }, { label: "NYC training requirements", href: "/requirements" }, { label: "Contact our team", href: "/contact" }]} />
     </>
   )
 }

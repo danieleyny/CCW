@@ -17,14 +17,15 @@ import { MARKETING_ROUTES } from "@/lib/marketing-routes"
 import robots from "@/app/robots"
 import { buildMetadata } from "@/lib/seo"
 
-describe("confirmed public partnership", () => {
-  it("publishes the approved partner and one canonical relationship sentence", () => {
+describe("independent attorney listing", () => {
+  it("publishes the independent attorney and the current consultation rate", () => {
     const partner = partnerBySlug("ethanbrecher")
     expect(partner).not.toBeNull()
     expect(partner!.visibility).toBe("public")
     expect(publishedPartners()).toContainEqual(partner)
+    expect(partner!.rate).toEqual({ amount: 725, unit: "hour" })
     expect(partnershipStatement(partner!)).toBe(
-      "Gun License NYC partners with Ethan A. Brecher of the Law Office of Ethan A. Brecher, LLC."
+      "Gun License NYC works with Ethan A. Brecher of the Law Office of Ethan A. Brecher, LLC."
     )
     expect(MARKETING_ROUTES.some((route) => route.path === "/partners")).toBe(true)
   })

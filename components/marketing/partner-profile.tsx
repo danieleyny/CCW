@@ -38,7 +38,7 @@ export function PartnerProfile({ partner }: { partner: Partner }) {
       <Breadcrumbs
         items={[
           { name: "Home", path: "/" },
-          { name: "Partners", path: "/partners" },
+          { name: "Independent Professionals", path: "/partners" },
           { name: partnerFullName(partner), path: partnerPath(partner) },
         ]}
       />

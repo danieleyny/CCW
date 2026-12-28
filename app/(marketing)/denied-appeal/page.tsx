@@ -145,7 +145,7 @@ export default function DeniedAppealPage() {
       related={[
         { label: "Do I need a lawyer?", href: "/do-i-need-a-lawyer" },
         { label: "What can disqualify you", href: "/disqualifiers" },
-        { label: "Our legal partner", href: "/partners" },
+        { label: "Independent attorney", href: "/partners" },
         { label: "Official sources and forms", href: "/resources" },
       ]}
     />

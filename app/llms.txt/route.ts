@@ -19,7 +19,7 @@ export async function GET() {
   const partners = publishedPartners()
   const u = (p: string) => `${CANONICAL_ORIGIN}${p}`
   const partnerSection = partners.length
-    ? `## Confirmed legal partner
+    ? `## Independent attorney
 
 ${partners
   .map(
