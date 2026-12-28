@@ -35,7 +35,7 @@ import { PartnerPreviewChip } from "@/components/marketing/partner-preview-chip"
 export function generateMetadata(): Metadata {
   // Indexed only once a partner is public; a coming-soon directory is noindex.
   return buildMetadata({
-    title: "Independent Professionals — legal & training",
+    title: "Independent Professionals",
     description: "Independent legal and training professionals we make available to NYC gun-license applicants.",
     path: "/partners",
     noIndex: publishedPartners().length === 0 && publishedTrainingPartners().length === 0,
