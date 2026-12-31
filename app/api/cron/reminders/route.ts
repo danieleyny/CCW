@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { timingSafeEqual } from "node:crypto"
+import { runYearEnd } from "@/lib/marketing/year-end"
 import { runReminders } from "@/lib/reminders"
 import { runRenewals } from "@/lib/renewals"
 import { runRetention } from "@/lib/retention"
@@ -34,6 +35,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
   }
+
+  // Existing authenticated hourly trigger. Only two date-limited runs do work.
+  await runYearEnd().then(result => {
+    if (result) console.info("[year-end]", result)
+  }).catch(() => console.error("[year-end] campaign failed"))
 
   try {
     const [reminders, renewals] = await Promise.all([runReminders(), runRenewals()])

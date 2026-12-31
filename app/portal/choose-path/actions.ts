@@ -112,7 +112,7 @@ export async function redeemAccessCode(_prev: RedeemResult, formData: FormData):
     return { error: "That code is for a different service." }
   }
 
-  const matched = matchAccessCode(code, packageKey)
+  const matched = matchAccessCode(code, packageKey, { brand: caseBrand, caseId: myCase.id })
   if (!matched) {
     // Log the failure — with the input length only, never the raw attempt.
     await logActivity({

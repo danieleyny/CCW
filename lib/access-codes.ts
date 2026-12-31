@@ -1,4 +1,5 @@
 import "server-only"
+import { offerOpen, campaignLabel } from "./year-end"
 import { createHash, timingSafeEqual } from "node:crypto"
 
 /**
@@ -42,6 +43,7 @@ interface AccessCode {
 }
 
 export interface MatchedAccessCode {
+  campaign?: boolean
   label: string
   packageKey: string
   kind: AccessCodeKind
@@ -136,8 +138,8 @@ function parseCodes(): AccessCode[] {
 }
 
 /** Whether the feature is configured at all (drives whether the UI renders). */
-export function accessCodesEnabled(): boolean {
-  return parseCodes().length > 0
+export function accessCodesEnabled(brand?: string): boolean {
+  return offerOpen(brand) || parseCodes().length > 0
 }
 
 function sha256(s: string): Buffer {
@@ -151,9 +153,19 @@ function sha256(s: string): Buffer {
  * package; a right-code/wrong-package attempt returns null, identical to unknown,
  * so the field is never an oracle. Callers must surface ONE generic failure.
  */
-export function matchAccessCode(input: string, requestedPackage: string): MatchedAccessCode | null {
+export function matchAccessCode(input: string, requestedPackage: string, context?: { brand: string; caseId: string }): MatchedAccessCode | null {
   const normalised = normaliseAccessCode(input)
   if (!normalised) return null
+  // Reserve this public promotion even outside its window. Each case has its
+  // own claim, so retries reuse it without consuming another customer's slot.
+  if (normalised === "CCW50") {
+    if (!context?.caseId || !offerOpen(context.brand) || requestedPackage !== "full_concierge") return null
+    return {
+      label: campaignLabel, packageKey: requestedPackage, kind: "discount", flavor: "comp",
+      priceCents: 50000, maxUses: 1, campaign: true,
+      fingerprint: sha256(campaignLabel + ":" + context.caseId).toString("hex"),
+    }
+  }
   const target = sha256(normalised)
   let matched: AccessCode | null = null
   for (const c of parseCodes()) {

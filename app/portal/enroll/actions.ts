@@ -13,6 +13,7 @@ import { brandUrl } from "@/lib/brand/origin"
 import { getRequestBrandKey } from "@/lib/brand/server"
 import { BRANDS, type BrandKey } from "@/config/brands"
 import { logActivity } from "@/lib/activity"
+import { checkoutExpiry, offerOpen } from "@/lib/year-end"
 import { matchAccessCode } from "@/lib/access-codes"
 
 const startSchema = z.object({
@@ -68,13 +69,14 @@ export async function startCheckout(_prev: EnrollResult, formData: FormData): Pr
 
   // Never accept a price from the browser. Re-match the submitted code on the
   // server and use only its configured fixed price.
-  const discount = code ? matchAccessCode(code, pkg.key) : null
+  const discount = code ? matchAccessCode(code, pkg.key, { brand: caseBrand, caseId: myCase.id }) : null
   if (code && (!discount || discount.kind !== "discount")) {
     return { error: "That code isn't valid." }
   }
   if (
     discount &&
     (
+      (discount.campaign && pkg.priceCents !== 100000) ||
       !discount.priceCents ||
       !discount.maxUses ||
       discount.priceCents >= pkg.priceCents
@@ -183,9 +185,12 @@ export async function startCheckout(_prev: EnrollResult, formData: FormData): Pr
     client_id: myCase.client_id,
     ...(discount ? { discount_code_label: discount.label } : {}),
   }
+  const now = Date.now()
+  if (discount?.campaign && !offerOpen(caseBrand, now)) return { error: "This offer has expired." }
   const session = await stripe.checkout.sessions
     .create({
     mode: "payment",
+    ...(discount?.campaign ? { expires_at: checkoutExpiry(now) } : {}),
     ...(customerId ? { customer: customerId } : {}),
     line_items: [
       {

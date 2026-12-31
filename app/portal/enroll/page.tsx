@@ -152,7 +152,7 @@ export default async function EnrollPage({ searchParams }: { searchParams: Promi
           </p>
         ) : null
       }
-      code={accessCodesEnabled() ? <AccessCodeField packageKey={offer.key} planName={offer.name} /> : null}
+      code={accessCodesEnabled(myCase.brand) ? <AccessCodeField packageKey={offer.key} planName={offer.name} /> : null}
     >
       {details}
     </Checkout>

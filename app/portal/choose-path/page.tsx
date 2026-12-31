@@ -64,7 +64,7 @@ export default async function ChoosePathPage() {
   const packages = await getActivePackagesForBrand(supabase, myCase.brand as BrandKey)
   if (packages.length === 1) redirect(`/portal/enroll?package=${packages[0].key}`)
   const alreadyMode = (myCase.service_mode as "self_guided" | "concierge" | null) ?? null
-  const codesEnabled = accessCodesEnabled()
+  const codesEnabled = accessCodesEnabled(myCase.brand)
   // QA Phase 9 — don't attribute a STAFF-set path to the applicant.
   const { data: clientRow } = await supabase
     .from("clients")
